@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "modelId": "lama-carve-fp32-1faef530",
+  "repository": "Carve/LaMa-ONNX",
+  "revision": "c3c0c9e468934d62e79c329e35d82dd09ff8c444",
+  "file": "lama_fp32.onnx",
+  "size": 208044816,
+  "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+  "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+  "license": "Apache-2.0",
+  "input": [1, 3, 512, 512],
+  "mask": [1, 1, 512, 512]
+}

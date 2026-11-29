@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uitsnede maker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✂️</text></svg>" />
+  <style>
+    :root {
+      /* Huisstijl Schilder Flow: licht, blauw accent */
+      --bg: #eceef3;
+      --panel: #ffffff;
+      --panel-2: #f4f5f8;
+      --panel-3: #e4e7ee;
+      --line: #cfd4dd;
+      --text: #1d1f24;
+      --muted: #5d6270;
+      --accent: #2f5f8f;
+      --accent-soft: #dfe8f3;
+      --accent-2: #c98a1a;
+      --crop: #3d9be9;
+      --danger: #c0392b;
+      --shadow: 0 6px 18px rgba(0, 0, 0, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: Roboto, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button,
+    .file-picker {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      min-height: 40px;
+      padding: 9px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    button:hover:not(:disabled),
+    .file-picker:hover {
+      background: var(--panel-3);
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .45;
+    }
+
+    .primary {
+      background: linear-gradient(90deg, #3d9be9, #1565c0);
+      border-color: transparent;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .primary:hover:not(:disabled) {
+      background: linear-gradient(90deg, #3d9be9, #1565c0);
+      border-color: transparent;
+      filter: brightness(1.08);
+    }
+
+    .ghost {
+      background: transparent;
+    }
+
+    .file-picker input {
+      display: none;
+    }
+
+    .app {
+      width: min(1540px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 14px 0 26px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.2vw, 1.7rem);
+      line-height: 1.05;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-icon {
+      font-size: 1.6rem;
+      line-height: 1;
+    }
+
+    .lead {
+      margin: 6px 0 0;
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      padding: 14px;
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 760;
+    }
+
+    .group {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    .group:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset {
+      min-height: 44px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .preset small {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .segment button.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+    }
+
+    .field span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .field input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 40px;
+    }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .check-option {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      cursor: pointer;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .check-option input {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      accent-color: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .check-option strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .check-option small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .readout {
+      display: grid;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .readout strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .stage-panel {
+      position: sticky;
+      top: 14px;
+      min-height: calc(100dvh - 28px);
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: relative;
+      min-height: 520px;
+      height: calc(100dvh - 124px);
+      padding: 12px;
+      overflow: hidden;
+      background:
+        linear-gradient(45deg, #d7dbe3 25%, transparent 25%),
+        linear-gradient(-45deg, #d7dbe3 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d7dbe3 75%),
+        linear-gradient(-45deg, transparent 75%, #d7dbe3 75%),
+        #e4e7ee;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      background-size: 24px 24px;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .image-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .25);
+    }
+
+    .image-shell.drag-over {
+      outline: 2px solid var(--accent);
+      outline-offset: -5px;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 650;
+    }
+
+    #sourceImage {
+      display: none;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+    }
+
+    .shade {
+      position: absolute;
+      background: rgba(0, 0, 0, .58);
+    }
+
+    .crop-box {
+      position: absolute;
+      border: 2px solid var(--crop);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, .58), 0 12px 30px rgba(0, 0, 0, .35);
+      cursor: move;
+      pointer-events: auto;
+      min-width: 24px;
+      min-height: 24px;
+    }
+
+    .crop-box.fit-canvas {
+      cursor: move;
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, .58), 0 0 0 9999px rgba(0, 0, 0, .20);
+    }
+
+    .crop-box.fit-canvas .handle {
+      display: none;
+    }
+
+    /* Het vlak (doek/papier) achter de afbeelding in de modus Hele afbeelding behouden */
+    .paper {
+      position: absolute;
+      display: none;
+      background: #fff;
+      pointer-events: none;
+    }
+
+    .paper.transparent {
+      background:
+        linear-gradient(45deg, #c9ced8 25%, transparent 25%),
+        linear-gradient(-45deg, #c9ced8 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #c9ced8 75%),
+        linear-gradient(-45deg, transparent 75%, #c9ced8 75%),
+        #f4f5f8;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-size: 16px 16px;
+    }
+
+    .place-controls {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .place-hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .place-controls[hidden] {
+      display: none;
+    }
+
+    .field input[type="range"] {
+      padding: 0;
+      border: 0;
+      min-height: 0;
+      accent-color: var(--accent);
+    }
+
+    .crop-box::before,
+    .crop-box::after {
+      content: "";
+      position: absolute;
+      inset: 33.333% 0;
+      border-top: 1px solid rgba(255, 255, 255, .58);
+      border-bottom: 1px solid rgba(255, 255, 255, .58);
+      pointer-events: none;
+    }
+
+    .crop-box::after {
+      inset: 0 33.333%;
+      border: 0;
+      border-left: 1px solid rgba(255, 255, 255, .58);
+      border-right: 1px solid rgba(255, 255, 255, .58);
+    }
+
+    .handle {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #fff;
+      background: var(--crop);
+      border-radius: 50%;
+      z-index: 2;
+    }
+
+    .handle[data-handle="nw"] { left: -9px; top: -9px; cursor: nwse-resize; }
+    .handle[data-handle="ne"] { right: -9px; top: -9px; cursor: nesw-resize; }
+    .handle[data-handle="sw"] { left: -9px; bottom: -9px; cursor: nesw-resize; }
+    .handle[data-handle="se"] { right: -9px; bottom: -9px; cursor: nwse-resize; }
+    .handle[data-handle="n"] { left: calc(50% - 8px); top: -9px; cursor: ns-resize; }
+    .handle[data-handle="s"] { left: calc(50% - 8px); bottom: -9px; cursor: ns-resize; }
+    .handle[data-handle="w"] { left: -9px; top: calc(50% - 8px); cursor: ew-resize; }
+    .handle[data-handle="e"] { right: -9px; top: calc(50% - 8px); cursor: ew-resize; }
+
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 52px;
+    }
+
+    .status-good {
+      color: var(--accent);
+    }
+
+    .status-warn {
+      color: var(--accent-2);
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        width: min(100vw - 20px, 720px);
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-panel {
+        position: static;
+        min-height: 0;
+      }
+
+      .stage {
+        min-height: 420px;
+        height: min(70dvh, 620px);
+      }
+    }
+
+    @media (max-width: 540px) {
+      .preset-grid,
+      .custom-grid,
+      .tool-row {
+        grid-template-columns: 1fr;
+      }
+
+      .stage {
+        min-height: 340px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="title-icon" aria-hidden="true">✂️</span>
+          <h1>Uitsnede maker</h1>
+        </div>
+        <p class="lead">Snijd je referentiefoto bij op de verhouding van je doek of papier. Dan klopt de compositie al vóór je gaat schilderen, en kun je de uitsnede meteen doorsturen naar de foto-analyse.</p>
+        <div class="meta" id="imageMeta">Geen afbeelding geladen</div>
+      </div>
+      <div class="actions">
+        <label class="file-picker">
+          Afbeelding laden
+          <input id="fileInput" type="file" accept="image/*" />
+        </label>
+        <button id="centerBtn" type="button" class="ghost" disabled>Centreer kader</button>
+        <button id="saveAsBtn" type="button" class="ghost" disabled>Opslaan als</button>
+        <button id="analyseBtn" type="button" class="ghost" disabled title="Open de uitsnede in de foto-analyse van Schilder Flow">↦ Foto-analyse</button>
+        <button id="exportBtn" type="button" class="primary" disabled>Exporteer PNG</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <aside class="panel controls">
+        <div class="group">
+          <h2 class="panel-title">Formaat</h2>
+          <div class="preset-grid" id="presetGrid"></div>
+        </div>
+
+        <div class="group">
+          <span class="label">Richting</span>
+          <div class="segment">
+            <button type="button" class="active" data-orientation="portrait">Staand</button>
+            <button type="button" data-orientation="landscape">Liggend</button>
+          </div>
+        </div>
+
+        <div class="group" id="customGroup">
+          <span class="label">Eigen formaat</span>
+          <div class="custom-grid">
+            <label class="field">
+              <span>Breedte</span>
+              <input id="customWidth" type="number" min="1" step="0.1" value="40" />
+            </label>
+            <label class="field">
+              <span>Hoogte</span>
+              <input id="customHeight" type="number" min="1" step="0.1" value="50" />
+            </label>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="label">Passend maken</span>
+          <label class="check-option">
+            <input id="fitCanvasMode" type="checkbox" />
+            <span>
+              <strong>Vrij op het vlak plaatsen</strong>
+              <small>Zet de afbeelding vrij op het vlak: kleiner, met een rand eromheen, of groter, zodat ze over de rand valt. Sleep de afbeelding om haar te verplaatsen.</small>
+            </span>
+          </label>
+          <div class="place-controls" id="placeControls" hidden>
+            <label class="field">
+              <span>Grootte op het vlak: <strong id="placeScaleValue">100%</strong></span>
+              <input id="placeScale" type="range" min="20" max="300" step="1" value="100" list="placeScaleMarks" />
+              <datalist id="placeScaleMarks"><option value="100"></option></datalist>
+              <small class="place-hint">100% = de hele afbeelding past precies. Daaronder komt er een rand omheen, daarboven valt ze buiten het vlak.</small>
+            </label>
+            <div>
+              <span class="label">Rand</span>
+              <div class="segment">
+                <button type="button" class="active" data-border="white">Wit</button>
+                <button type="button" data-border="transparent">Transparant</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="label">Kader</span>
+          <div class="tool-row">
+            <button id="maxBtn" type="button" disabled>Maximaal</button>
+            <button id="resetBtn" type="button" disabled>Reset</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="label">Details</span>
+          <div class="readout">
+            <div>Verhouding: <strong id="ratioReadout">4:5</strong></div>
+            <div>Modus: <strong id="modeReadout">Echte uitsnede</strong></div>
+            <div>Resultaat: <strong id="cropReadout">-</strong></div>
+            <div>Rand: <strong id="paddingReadout">-</strong></div>
+            <div>Bestand: <strong id="fileReadout">-</strong></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel stage-panel">
+        <div class="stage">
+          <div class="image-shell" id="imageShell">
+            <div class="empty-state" id="emptyState">Geen afbeelding</div>
+            <div class="paper" id="paper"></div>
+            <img id="sourceImage" alt="" />
+            <div class="overlay" id="overlay">
+              <div class="shade" id="shadeTop"></div>
+              <div class="shade" id="shadeRight"></div>
+              <div class="shade" id="shadeBottom"></div>
+              <div class="shade" id="shadeLeft"></div>
+              <div class="crop-box" id="cropBox">
+                <span class="handle" data-handle="nw"></span>
+                <span class="handle" data-handle="n"></span>
+                <span class="handle" data-handle="ne"></span>
+                <span class="handle" data-handle="e"></span>
+                <span class="handle" data-handle="se"></span>
+                <span class="handle" data-handle="s"></span>
+                <span class="handle" data-handle="sw"></span>
+                <span class="handle" data-handle="w"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="stage-footer">
+          <span id="status">Klaar</span>
+          <span id="sizeStatus">-</span>
+        </footer>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = [
+      { id: "30x40", label: "30 x 40 cm", w: 30, h: 40, unit: "cm" },
+      { id: "40x50", label: "40 x 50 cm", w: 40, h: 50, unit: "cm" },
+      { id: "50x60", label: "50 x 60 cm", w: 50, h: 60, unit: "cm" },
+      { id: "a4", label: "A4", w: 210, h: 297, unit: "mm" },
+      { id: "a3", label: "A3", w: 297, h: 420, unit: "mm" },
+      { id: "24x34", label: "24 x 34 cm", w: 24, h: 34, unit: "cm" },
+      { id: "square", label: "Vierkant", w: 1, h: 1 },
+      { id: "custom", label: "Eigen formaat", w: 40, h: 50 }
+    ];
+
+    const els = {
+      fileInput: document.getElementById("fileInput"),
+      presetGrid: document.getElementById("presetGrid"),
+      customWidth: document.getElementById("customWidth"),
+      customHeight: document.getElementById("customHeight"),
+      fitCanvasMode: document.getElementById("fitCanvasMode"),
+      placeControls: document.getElementById("placeControls"),
+      placeScale: document.getElementById("placeScale"),
+      placeScaleValue: document.getElementById("placeScaleValue"),
+      paper: document.getElementById("paper"),
+      sourceImage: document.getElementById("sourceImage"),
+      emptyState: document.getElementById("emptyState"),
+      imageShell: document.getElementById("imageShell"),
+      overlay: document.getElementById("overlay"),
+      cropBox: document.getElementById("cropBox"),
+      shadeTop: document.getElementById("shadeTop"),
+      shadeRight: document.getElementById("shadeRight"),
+      shadeBottom: document.getElementById("shadeBottom"),
+      shadeLeft: document.getElementById("shadeLeft"),
+      imageMeta: document.getElementById("imageMeta"),
+      ratioReadout: document.getElementById("ratioReadout"),
+      modeReadout: document.getElementById("modeReadout"),
+      cropReadout: document.getElementById("cropReadout"),
+      paddingReadout: document.getElementById("paddingReadout"),
+      fileReadout: document.getElementById("fileReadout"),
+      status: document.getElementById("status"),
+      sizeStatus: document.getElementById("sizeStatus"),
+      exportBtn: document.getElementById("exportBtn"),
+      saveAsBtn: document.getElementById("saveAsBtn"),
+      analyseBtn: document.getElementById("analyseBtn"),
+      centerBtn: document.getElementById("centerBtn"),
+      maxBtn: document.getElementById("maxBtn"),
+      resetBtn: document.getElementById("resetBtn")
+    };
+
+    const state = {
+      image: null,
+      imageUrl: "",
+      fileName: "",
+      preset: "40x50",
+      orientation: "portrait",
+      fitCanvas: false,
+      // Hele afbeelding behouden: grootte op het vlak (1 = past precies) en plaats in de vrije ruimte (0-1)
+      place: { scale: 1, fx: 0.5, fy: 0.5 },
+      border: "white",
+      fitScale: 1,
+      crop: null,
+      drag: null
+    };
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function activePreset() {
+      return PRESETS.find((preset) => preset.id === state.preset) || PRESETS[0];
+    }
+
+    function rawDimensions() {
+      if (state.preset === "custom") {
+        return {
+          w: Number(els.customWidth.value) || 1,
+          h: Number(els.customHeight.value) || 1
+        };
+      }
+      const preset = activePreset();
+      return { w: preset.w, h: preset.h };
+    }
+
+    function activeRatio() {
+      const dims = rawDimensions();
+      if (state.preset === "square") return 1;
+      const shortSide = Math.max(1, Math.min(dims.w, dims.h));
+      const longSide = Math.max(1, Math.max(dims.w, dims.h));
+      return state.orientation === "portrait" ? shortSide / longSide : longSide / shortSide;
+    }
+
+    function ratioLabel() {
+      const dims = rawDimensions();
+      if (state.preset === "square") return "1:1";
+      const shortSide = Math.min(dims.w, dims.h);
+      const longSide = Math.max(dims.w, dims.h);
+      return state.orientation === "portrait"
+        ? `${formatNumber(shortSide)}:${formatNumber(longSide)}`
+        : `${formatNumber(longSide)}:${formatNumber(shortSide)}`;
+    }
+
+    function formatNumber(value) {
+      return Number(value).toLocaleString("nl-NL", {
+        maximumFractionDigits: 2
+      });
+    }
+
+    function renderPresets() {
+      els.presetGrid.innerHTML = "";
+      PRESETS.forEach((preset) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `preset${preset.id === state.preset ? " active" : ""}`;
+        button.dataset.preset = preset.id;
+        const label = document.createElement("span");
+        label.textContent = preset.label;
+        const ratio = document.createElement("small");
+        ratio.textContent = preset.id === "custom" ? "vrij" : preset.id === "square" ? "1:1" : `${formatNumber(Math.min(preset.w, preset.h))}:${formatNumber(Math.max(preset.w, preset.h))}`;
+        button.append(label, ratio);
+        els.presetGrid.appendChild(button);
+      });
+    }
+
+    function setPreset(id) {
+      state.preset = id;
+      renderPresets();
+      fitCrop();
+      updateStatus();
+    }
+
+    function setOrientation(orientation) {
+      state.orientation = orientation;
+      document.querySelectorAll("[data-orientation]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.orientation === orientation);
+      });
+      fitCrop();
+      updateStatus();
+    }
+
+    function setEnabled(enabled) {
+      els.exportBtn.disabled = !enabled;
+      els.saveAsBtn.disabled = !enabled;
+      els.analyseBtn.disabled = !enabled;
+      els.centerBtn.disabled = !enabled;
+      els.maxBtn.disabled = !enabled;
+      els.resetBtn.disabled = !enabled;
+    }
+
+    function setStatus(text, tone = "") {
+      els.status.textContent = text;
+      els.status.className = tone ? `status-${tone}` : "";
+    }
+
+    function fitCrop() {
+      if (!state.image) {
+        updateOverlay();
+        return;
+      }
+      if (state.fitCanvas) {
+        const fit = fitCanvasRect();
+        state.crop = {
+          x: -fit.offsetX,
+          y: -fit.offsetY,
+          w: fit.canvasW,
+          h: fit.canvasH
+        };
+        updateOverlay();
+        return;
+      }
+      const ratio = activeRatio();
+      const imageRatio = state.image.naturalWidth / state.image.naturalHeight;
+      let w;
+      let h;
+      if (imageRatio > ratio) {
+        h = state.image.naturalHeight;
+        w = h * ratio;
+      } else {
+        w = state.image.naturalWidth;
+        h = w / ratio;
+      }
+      state.crop = {
+        x: (state.image.naturalWidth - w) / 2,
+        y: (state.image.naturalHeight - h) / 2,
+        w,
+        h
+      };
+      updateOverlay();
+    }
+
+    const MAX_CANVAS_SIDE = 8000;
+
+    function fitCanvasRect() {
+      const ratio = activeRatio();
+      const imageW = state.image.naturalWidth;
+      const imageH = state.image.naturalHeight;
+      const imageRatio = imageW / imageH;
+      // Vlak waarop de hele afbeelding precies past (grootte 100%)
+      let baseW = imageW;
+      let baseH = imageH;
+
+      if (imageRatio > ratio) {
+        baseH = imageW / ratio;
+      } else if (imageRatio < ratio) {
+        baseW = imageH * ratio;
+      }
+
+      // Kleiner op het vlak = groter vlak, groter = kleiner vlak (de afbeelding valt erbuiten);
+      // de afbeelding houdt haar eigen resolutie, tenzij het vlak groter dan MAX_CANVAS_SIDE zou worden.
+      const scale = clamp(state.place.scale, 0.1, 3);
+      const shrink = Math.min(1, MAX_CANVAS_SIDE / (Math.max(baseW, baseH) / scale));
+      const canvasW = Math.max(1, Math.ceil(baseW / scale * shrink));
+      const canvasH = Math.max(1, Math.ceil(baseH / scale * shrink));
+      const drawW = Math.max(1, Math.round(imageW * shrink));
+      const drawH = Math.max(1, Math.round(imageH * shrink));
+      // bij 100% kan afronding 1 px te veel geven: dan gewoon passend houden
+      const fitW = scale <= 1 ? Math.min(canvasW, drawW) : drawW;
+      const fitH = scale <= 1 ? Math.min(canvasH, drawH) : drawH;
+
+      return {
+        canvasW,
+        canvasH,
+        drawW: fitW,
+        drawH: fitH,
+        // vrije ruimte (negatief = wat buiten het vlak valt), verdeeld volgens fx/fy
+        offsetX: Math.round((canvasW - fitW) * state.place.fx),
+        offsetY: Math.round((canvasH - fitH) * state.place.fy)
+      };
+    }
+
+    // Rand in de maat van het formaat (cm of mm), anders in procenten; negatief = valt buiten het vlak
+    function borderLabel(fit) {
+      const right = fit.canvasW - fit.drawW - fit.offsetX;
+      const bottom = fit.canvasH - fit.drawH - fit.offsetY;
+      if (!fit.offsetX && !fit.offsetY && !right && !bottom) return "geen";
+      const preset = activePreset();
+      const dims = rawDimensions();
+      const shortSide = Math.min(dims.w, dims.h);
+      const longSide = Math.max(dims.w, dims.h);
+      const formatW = state.preset === "square" ? 1 : state.orientation === "portrait" ? shortSide : longSide;
+      const unit = preset.unit || "";
+      const fmt = (px) => unit
+        ? `${formatNumber(Math.round(px / fit.canvasW * formatW * (unit === "mm" ? 1 : 10)) / (unit === "mm" ? 1 : 10))} ${unit}`
+        : `${formatNumber(Math.round(px / fit.canvasW * 1000) / 10)}%`;
+      const side = (px) => px >= 0 ? fmt(px) : `${fmt(-px)} erbuiten`;
+      return `links ${side(fit.offsetX)} · rechts ${side(right)} · boven ${side(fit.offsetY)} · onder ${side(bottom)}` +
+        (unit ? "" : " van de breedte");
+    }
+
+    function resetImagePreviewStyle() {
+      Object.assign(els.sourceImage.style, {
+        position: "",
+        left: "",
+        top: "",
+        width: "",
+        height: "",
+        maxWidth: "",
+        maxHeight: ""
+      });
+    }
+
+    function resetPlace() {
+      state.place = { scale: 1, fx: 0.5, fy: 0.5 };
+      els.placeScale.value = 100;
+      els.placeScaleValue.textContent = "100%";
+    }
+
+    function centerCrop() {
+      if (!state.image || !state.crop) return;
+      if (state.fitCanvas) {
+        state.place.fx = 0.5;
+        state.place.fy = 0.5;
+        updateOverlay();
+        setStatus("Afbeelding gecentreerd op het vlak", "good");
+        return;
+      }
+      state.crop.x = (state.image.naturalWidth - state.crop.w) / 2;
+      state.crop.y = (state.image.naturalHeight - state.crop.h) / 2;
+      updateOverlay();
+      setStatus("Kader gecentreerd", "good");
+    }
+
+    function displayedImageRect() {
+      if (!state.image) return null;
+      const imageRect = els.sourceImage.getBoundingClientRect();
+      const shellRect = els.imageShell.getBoundingClientRect();
+      return {
+        left: imageRect.left - shellRect.left,
+        top: imageRect.top - shellRect.top,
+        width: imageRect.width,
+        height: imageRect.height
+      };
+    }
+
+    function updateOverlay() {
+      const hasImage = Boolean(state.image && state.crop);
+      els.overlay.style.display = hasImage ? "block" : "none";
+      els.sourceImage.style.display = state.image ? "block" : "none";
+      els.emptyState.style.display = state.image ? "none" : "block";
+      setEnabled(hasImage);
+
+      els.ratioReadout.textContent = ratioLabel();
+      els.modeReadout.textContent = state.fitCanvas ? "Vrij op het vlak" : "Echte uitsnede";
+      els.cropBox.classList.toggle("fit-canvas", state.fitCanvas);
+      els.placeControls.hidden = !state.fitCanvas;
+      els.paper.style.display = hasImage && state.fitCanvas ? "block" : "none";
+      els.paper.classList.toggle("transparent", state.border === "transparent");
+
+      if (!hasImage) {
+        els.cropReadout.textContent = "-";
+        els.paddingReadout.textContent = "-";
+        els.sizeStatus.textContent = "-";
+        resetImagePreviewStyle();
+        return;
+      }
+
+      if (state.fitCanvas) {
+        const shellRect = els.imageShell.getBoundingClientRect();
+        const fit = fitCanvasRect();
+        const shellW = els.imageShell.clientWidth;
+        const shellH = els.imageShell.clientHeight;
+        const maxW = shellW * .94;
+        const maxH = shellH * .94;
+        const canvasRatio = fit.canvasW / fit.canvasH;
+        let displayW = maxW;
+        let displayH = displayW / canvasRatio;
+        if (displayH > maxH) {
+          displayH = maxH;
+          displayW = displayH * canvasRatio;
+        }
+        const canvasLeft = (shellW - displayW) / 2;
+        const canvasTop = (shellH - displayH) / 2;
+        const scale = displayW / fit.canvasW;
+        state.fitScale = scale;
+
+        Object.assign(els.paper.style, {
+          left: `${canvasLeft}px`,
+          top: `${canvasTop}px`,
+          width: `${displayW}px`,
+          height: `${displayH}px`
+        });
+
+        Object.assign(els.sourceImage.style, {
+          position: "absolute",
+          left: `${canvasLeft + fit.offsetX * scale}px`,
+          top: `${canvasTop + fit.offsetY * scale}px`,
+          width: `${fit.drawW * scale}px`,
+          height: `${fit.drawH * scale}px`,
+          maxWidth: "none",
+          maxHeight: "none"
+        });
+
+        Object.assign(els.cropBox.style, {
+          left: `${canvasLeft}px`,
+          top: `${canvasTop}px`,
+          width: `${displayW}px`,
+          height: `${displayH}px`
+        });
+
+        Object.assign(els.shadeTop.style, {
+          left: "0px",
+          top: "0px",
+          width: `${shellRect.width}px`,
+          height: `${canvasTop}px`
+        });
+        Object.assign(els.shadeBottom.style, {
+          left: "0px",
+          top: `${canvasTop + displayH}px`,
+          width: `${shellRect.width}px`,
+          height: `${Math.max(0, shellH - canvasTop - displayH)}px`
+        });
+        Object.assign(els.shadeLeft.style, {
+          left: "0px",
+          top: `${canvasTop}px`,
+          width: `${canvasLeft}px`,
+          height: `${displayH}px`
+        });
+        Object.assign(els.shadeRight.style, {
+          left: `${canvasLeft + displayW}px`,
+          top: `${canvasTop}px`,
+          width: `${Math.max(0, shellW - canvasLeft - displayW)}px`,
+          height: `${displayH}px`
+        });
+
+        els.cropReadout.textContent = `${fit.canvasW} x ${fit.canvasH} px`;
+        els.paddingReadout.textContent = borderLabel(fit);
+        els.sizeStatus.textContent = `${fit.canvasW} x ${fit.canvasH} px`;
+        return;
+      }
+
+      resetImagePreviewStyle();
+      const rect = displayedImageRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      const scaleX = rect.width / state.image.naturalWidth;
+      const scaleY = rect.height / state.image.naturalHeight;
+      const cropLeft = rect.left + state.crop.x * scaleX;
+      const cropTop = rect.top + state.crop.y * scaleY;
+      const cropWidth = state.crop.w * scaleX;
+      const cropHeight = state.crop.h * scaleY;
+
+      Object.assign(els.cropBox.style, {
+        left: `${cropLeft}px`,
+        top: `${cropTop}px`,
+        width: `${cropWidth}px`,
+        height: `${cropHeight}px`
+      });
+
+      Object.assign(els.shadeTop.style, {
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        height: `${Math.max(0, cropTop - rect.top)}px`
+      });
+      Object.assign(els.shadeBottom.style, {
+        left: `${rect.left}px`,
+        top: `${cropTop + cropHeight}px`,
+        width: `${rect.width}px`,
+        height: `${Math.max(0, rect.top + rect.height - cropTop - cropHeight)}px`
+      });
+      Object.assign(els.shadeLeft.style, {
+        left: `${rect.left}px`,
+        top: `${cropTop}px`,
+        width: `${Math.max(0, cropLeft - rect.left)}px`,
+        height: `${cropHeight}px`
+      });
+      Object.assign(els.shadeRight.style, {
+        left: `${cropLeft + cropWidth}px`,
+        top: `${cropTop}px`,
+        width: `${Math.max(0, rect.left + rect.width - cropLeft - cropWidth)}px`,
+        height: `${cropHeight}px`
+      });
+
+      const outW = Math.round(state.crop.w);
+      const outH = Math.round(state.crop.h);
+      els.cropReadout.textContent = `${outW} x ${outH} px`;
+      els.paddingReadout.textContent = "geen";
+      els.sizeStatus.textContent = `${outW} x ${outH} px`;
+    }
+
+    function updateStatus() {
+      els.ratioReadout.textContent = ratioLabel();
+      updateOverlay();
+    }
+
+    function naturalDelta(pointerEvent, startEvent) {
+      const rect = displayedImageRect();
+      return {
+        dx: (pointerEvent.clientX - startEvent.clientX) / (rect.width / state.image.naturalWidth),
+        dy: (pointerEvent.clientY - startEvent.clientY) / (rect.height / state.image.naturalHeight)
+      };
+    }
+
+    function moveCrop(dx, dy) {
+      const crop = state.drag.startCrop;
+      state.crop = {
+        x: clamp(crop.x + dx, 0, state.image.naturalWidth - crop.w),
+        y: clamp(crop.y + dy, 0, state.image.naturalHeight - crop.h),
+        w: crop.w,
+        h: crop.h
+      };
+    }
+
+    function resizeCrop(handle, dx, dy) {
+      const start = state.drag.startCrop;
+      const ratio = activeRatio();
+      const minW = Math.min(80, state.image.naturalWidth);
+      const minH = minW / ratio;
+      const west = handle.includes("w");
+      const east = handle.includes("e");
+      const north = handle.includes("n");
+      const south = handle.includes("s");
+      const signX = east ? 1 : west ? -1 : 0;
+      const signY = south ? 1 : north ? -1 : 0;
+
+      let w;
+      let h;
+      let x;
+      let y;
+
+      if ((west || east) && (north || south)) {
+        const anchorX = west ? start.x + start.w : start.x;
+        const anchorY = north ? start.y + start.h : start.y;
+        const proposedW = Math.max(minW, start.w + signX * dx);
+        const proposedH = Math.max(minH, start.h + signY * dy);
+        const widthDriven = Math.abs(proposedW - start.w) / Math.max(1, start.w) >= Math.abs(proposedH - start.h) / Math.max(1, start.h);
+        w = widthDriven ? proposedW : proposedH * ratio;
+        const maxByX = west ? anchorX : state.image.naturalWidth - anchorX;
+        const maxByY = north ? anchorY : state.image.naturalHeight - anchorY;
+        const maxW = Math.max(minW, Math.min(maxByX, maxByY * ratio));
+        w = clamp(w, minW, maxW);
+        h = w / ratio;
+        x = west ? anchorX - w : anchorX;
+        y = north ? anchorY - h : anchorY;
+      } else if (west || east) {
+        const anchorX = west ? start.x + start.w : start.x;
+        const centerY = start.y + start.h / 2;
+        const maxByX = west ? anchorX : state.image.naturalWidth - anchorX;
+        const maxByY = 2 * Math.min(centerY, state.image.naturalHeight - centerY);
+        const maxW = Math.max(minW, Math.min(maxByX, maxByY * ratio));
+        w = clamp(start.w + signX * dx, minW, maxW);
+        h = w / ratio;
+        x = west ? anchorX - w : anchorX;
+        y = centerY - h / 2;
+      } else {
+        const anchorY = north ? start.y + start.h : start.y;
+        const centerX = start.x + start.w / 2;
+        const maxByY = north ? anchorY : state.image.naturalHeight - anchorY;
+        const maxByX = 2 * Math.min(centerX, state.image.naturalWidth - centerX);
+        const maxH = Math.max(minH, Math.min(maxByY, maxByX / ratio));
+        h = clamp(start.h + signY * dy, minH, maxH);
+        w = h * ratio;
+        x = centerX - w / 2;
+        y = north ? anchorY - h : anchorY;
+      }
+
+      state.crop = { x, y, w, h };
+    }
+
+    // Hele afbeelding behouden: de afbeelding over het vlak schuiven
+    function movePlace(event) {
+      const drag = state.drag;
+      const slackX = drag.fit.canvasW - drag.fit.drawW;
+      const slackY = drag.fit.canvasH - drag.fit.drawH;
+      const dx = (event.clientX - drag.startEvent.clientX) / drag.scale;
+      const dy = (event.clientY - drag.startEvent.clientY) / drag.scale;
+      // slack < 0: de afbeelding is groter dan het vlak en schuift tussen slack en 0
+      const move = (offset, d, slack) => slack !== 0
+        ? clamp(offset + d, Math.min(0, slack), Math.max(0, slack)) / slack
+        : 0.5;
+      state.place.fx = move(drag.fit.offsetX, dx, slackX);
+      state.place.fy = move(drag.fit.offsetY, dy, slackY);
+    }
+
+    function onPointerMove(event) {
+      if (!state.drag) return;
+      event.preventDefault();
+      if (state.drag.mode === "place") {
+        movePlace(event);
+        updateOverlay();
+        return;
+      }
+      const delta = naturalDelta(event, state.drag.startEvent);
+      if (state.drag.mode === "move") {
+        moveCrop(delta.dx, delta.dy);
+      } else {
+        resizeCrop(state.drag.mode, delta.dx, delta.dy);
+      }
+      updateOverlay();
+    }
+
+    function onPointerUp() {
+      if (!state.drag) return;
+      state.drag = null;
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    }
+
+    function beginDrag(event) {
+      if (!state.image || !state.crop) return;
+      event.preventDefault();
+      if (state.fitCanvas) {
+        state.drag = {
+          mode: "place",
+          startEvent: { clientX: event.clientX, clientY: event.clientY },
+          fit: fitCanvasRect(),
+          scale: state.fitScale || 1
+        };
+        els.cropBox.setPointerCapture?.(event.pointerId);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        return;
+      }
+      const handle = event.target.dataset.handle;
+      state.drag = {
+        mode: handle || "move",
+        startEvent: { clientX: event.clientX, clientY: event.clientY },
+        startCrop: { ...state.crop }
+      };
+      els.cropBox.setPointerCapture?.(event.pointerId);
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+    }
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        setStatus("Kies een afbeeldingsbestand", "warn");
+        return;
+      }
+
+      if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
+      state.imageUrl = URL.createObjectURL(file);
+      state.fileName = file.name;
+      const image = new Image();
+      image.onload = () => {
+        state.image = image;
+        els.sourceImage.src = state.imageUrl;
+        els.imageMeta.textContent = `${file.name} - ${image.naturalWidth} x ${image.naturalHeight} px`;
+        els.fileReadout.textContent = file.name;
+        fitCrop();
+        setStatus("Afbeelding geladen", "good");
+      };
+      image.onerror = () => {
+        setStatus("Afbeelding kon niet worden geladen", "warn");
+      };
+      image.src = state.imageUrl;
+    }
+
+    function makeExportCanvas() {
+      if (!state.image || !state.crop) return null;
+      const baseName = (state.fileName || "uitsnede").replace(/\.[^.]+$/, "");
+      if (state.fitCanvas) {
+        const fit = fitCanvasRect();
+        const canvas = document.createElement("canvas");
+        canvas.width = fit.canvasW;
+        canvas.height = fit.canvasH;
+        const ctx = canvas.getContext("2d", { alpha: true });
+        if (state.border === "white") {
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(state.image, fit.offsetX, fit.offsetY, fit.drawW, fit.drawH);
+        const size = Math.round(state.place.scale * 100);
+        return {
+          canvas,
+          fileName: `${baseName}-${state.preset}-${state.orientation}-passend${size !== 100 ? `-${size}pct` : ""}-${fit.canvasW}x${fit.canvasH}.png`
+        };
+      }
+      const sx = clamp(Math.round(state.crop.x), 0, state.image.naturalWidth - 1);
+      const sy = clamp(Math.round(state.crop.y), 0, state.image.naturalHeight - 1);
+      const sw = clamp(Math.round(state.crop.w), 1, state.image.naturalWidth - sx);
+      const sh = clamp(Math.round(state.crop.h), 1, state.image.naturalHeight - sy);
+      const canvas = document.createElement("canvas");
+      canvas.width = sw;
+      canvas.height = sh;
+      const ctx = canvas.getContext("2d", { alpha: true });
+      ctx.drawImage(state.image, sx, sy, sw, sh, 0, 0, sw, sh);
+      return {
+        canvas,
+        fileName: `${baseName}-${state.preset}-${state.orientation}-${sw}x${sh}.png`
+      };
+    }
+
+    function downloadCanvas(canvas, fileName) {
+      const link = document.createElement("a");
+      link.download = fileName;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            resolve(blob);
+          } else {
+            reject(new Error("PNG kon niet worden gemaakt"));
+          }
+        }, "image/png");
+      });
+    }
+
+    function exportCrop() {
+      const exportData = makeExportCanvas();
+      if (!exportData) return;
+      downloadCanvas(exportData.canvas, exportData.fileName);
+      setStatus(state.fitCanvas ? "PNG van het vlak geexporteerd" : "PNG geexporteerd", "good");
+    }
+
+    async function saveAsCrop() {
+      const exportData = makeExportCanvas();
+      if (!exportData) return;
+
+      if (!window.showSaveFilePicker) {
+        downloadCanvas(exportData.canvas, exportData.fileName);
+        setStatus("Opslaan als niet beschikbaar; PNG gedownload", "warn");
+        return;
+      }
+
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: exportData.fileName,
+          types: [{
+            description: "PNG afbeelding",
+            accept: { "image/png": [".png"] }
+          }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(await canvasToBlob(exportData.canvas));
+        await writable.close();
+        setStatus("PNG opgeslagen", "good");
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          setStatus("Opslaan geannuleerd", "warn");
+          return;
+        }
+        setStatus("Opslaan als is mislukt", "warn");
+      }
+    }
+
+    // Doorgeven aan de foto-analyse (zelfde browser), zoals het Verzamelbord:
+    // via localStorage "sf-handoff", daarna de hoofdapp openen met ?handoff=1.
+    // Verkleind tot max. 1600 px als JPEG, zodat het in localStorage past
+    // (de analyse rekent toch op 640 px). Transparante rand wordt wit.
+    function sendToAnalysis() {
+      const exportData = makeExportCanvas();
+      if (!exportData) return;
+      const source = exportData.canvas;
+      const scale = Math.min(1, 1600 / Math.max(source.width, source.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(source.width * scale));
+      canvas.height = Math.max(1, Math.round(source.height * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      try {
+        localStorage.setItem("sf-handoff", canvas.toDataURL("image/jpeg", 0.9));
+        localStorage.setItem("sf-handoff-naam", exportData.fileName.replace(/\.[^.]+$/, ""));
+        window.open("../index-v2.html?handoff=1", "_blank");
+        setStatus("Uitsnede doorgegeven aan de foto-analyse", "good");
+      } catch (error) {
+        setStatus("Doorgeven lukte niet; exporteer de PNG en kies hem in de foto-analyse", "warn");
+      }
+    }
+
+    els.fileInput.addEventListener("change", (event) => {
+      loadFile(event.target.files[0]);
+      event.target.value = "";
+    });
+
+    els.presetGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-preset]");
+      if (!button) return;
+      setPreset(button.dataset.preset);
+    });
+
+    document.querySelectorAll("[data-orientation]").forEach((button) => {
+      button.addEventListener("click", () => setOrientation(button.dataset.orientation));
+    });
+
+    [els.customWidth, els.customHeight].forEach((input) => {
+      input.addEventListener("input", () => {
+        if (state.preset !== "custom") setPreset("custom");
+        fitCrop();
+      });
+    });
+
+    els.fitCanvasMode.addEventListener("change", () => {
+      state.fitCanvas = els.fitCanvasMode.checked;
+      fitCrop();
+      setStatus(state.fitCanvas ? "Vrij op het vlak: maak de afbeelding kleiner of groter en sleep haar" : "Echte uitsnede-modus actief", "good");
+    });
+
+    els.placeScale.addEventListener("input", () => {
+      state.place.scale = Number(els.placeScale.value) / 100;
+      els.placeScaleValue.textContent = `${els.placeScale.value}%`;
+      updateOverlay();
+    });
+
+    document.querySelectorAll("[data-border]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.border = button.dataset.border;
+        document.querySelectorAll("[data-border]").forEach((b) => b.classList.toggle("active", b === button));
+        updateOverlay();
+      });
+    });
+
+    els.cropBox.addEventListener("pointerdown", beginDrag);
+    els.centerBtn.addEventListener("click", centerCrop);
+    els.maxBtn.addEventListener("click", () => {
+      if (state.fitCanvas) resetPlace();
+      fitCrop();
+      setStatus("Maximaal kader", "good");
+    });
+    els.resetBtn.addEventListener("click", () => {
+      if (state.fitCanvas) resetPlace();
+      fitCrop();
+      setStatus("Kader gereset", "good");
+    });
+    els.saveAsBtn.addEventListener("click", saveAsCrop);
+    els.exportBtn.addEventListener("click", exportCrop);
+    els.analyseBtn.addEventListener("click", sendToAnalysis);
+
+    els.imageShell.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      els.imageShell.classList.add("drag-over");
+    });
+
+    els.imageShell.addEventListener("dragleave", () => {
+      els.imageShell.classList.remove("drag-over");
+    });
+
+    els.imageShell.addEventListener("drop", (event) => {
+      event.preventDefault();
+      els.imageShell.classList.remove("drag-over");
+      loadFile(event.dataTransfer.files[0]);
+    });
+
+    window.addEventListener("resize", updateOverlay);
+
+    // Beeld meegegeven door de workflow (stap 5): ?bron=/stap5-beelden/<naam>.
+    // Werkt alleen als de app via de workflow-server draait (niet via file://).
+    (async function loadFromParam() {
+      const bron = new URLSearchParams(location.search).get("bron");
+      if (!bron || !bron.startsWith("/")) return;
+      try {
+        const response = await fetch(bron);
+        if (!response.ok) throw new Error(response.status);
+        const blob = await response.blob();
+        const name = decodeURIComponent(bron.split("/").pop()) || "beeld.png";
+        loadFile(new File([blob], name, { type: blob.type || "image/png" }));
+      } catch (error) {
+        setStatus("Het meegegeven beeld kon niet worden geladen; kies het met Afbeelding laden", "warn");
+      }
+    })();
+
+    renderPresets();
+    updateStatus();
+  </script>
+</body>
+</html>

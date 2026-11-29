@@ -1,0 +1,3365 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gecombineerde Editor - Collage & Embleem</title>
+    <style>
+        :root {
+            --bg-color: #d7d7d7;
+            --canvas-preview-bg: #eeeeee;
+            --panel-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --accent-color: #007bff;
+            --accent-hover: #0056b3;
+            --border-color: #333;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --left-panel-width: 248px;
+            --right-panel-width: 264px;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        body {
+            box-sizing: border-box;
+            display: grid;
+            grid-template-rows: 40px minmax(0, 1fr);
+            gap: 8px;
+            padding: 8px;
+        }
+
+        #workspace-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        #workspace-toolbar h1 {
+            margin: 0 0 0 8px;
+            color: #30353a;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .layout-actions { display: flex; gap: 6px; }
+
+        /* 28 okt: workflow, bewerkte collage terugzetten */
+        .ptp-terug { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+        .ptp-terug span { color: #30353a; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ptp-terug button {
+            border: 1px solid #1e7e34;
+            border-radius: 5px;
+            background: var(--success-color);
+            color: #fff;
+            padding: 8px 12px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ptp-terug button:hover { background: #218838; }
+        .ptp-terug button:disabled { opacity: .6; cursor: wait; }
+        .ptp-terug[hidden] { display: none; }
+
+        .layout-actions button,
+        .sidebar-tabs button {
+            border: 1px solid #505050;
+            border-radius: 5px;
+            background: #303030;
+            color: #eee;
+            padding: 8px 10px;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .layout-actions button[aria-expanded="true"],
+        .layout-actions button[aria-pressed="true"],
+        .sidebar-tabs button[aria-pressed="true"] {
+            background: #174b80;
+            border-color: #337db8;
+            color: #fff;
+        }
+
+        button:focus-visible { outline: 2px solid #62b5ff; outline-offset: 2px; }
+        .sidebar-tabs button:disabled { color: #888; cursor: default; }
+
+        #editor-layout {
+            display: grid;
+            grid-template-columns: var(--left-panel-width) minmax(0, 1fr) var(--right-panel-width);
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #editor-layout.left-collapsed { --left-panel-width: 0px; }
+        #editor-layout.right-collapsed { --right-panel-width: 0px; }
+        #editor-layout [hidden] { display: none !important; }
+
+        #left-sidebar {
+            grid-column: 1;
+            grid-row: 1;
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 8px;
+            margin-right: 8px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #right-sidebar {
+            grid-column: 3;
+            grid-row: 1;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr);
+            margin-left: 8px;
+            min-width: 0;
+            min-height: 0;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-tabs button { flex: 1; min-width: 0; }
+        #selection-panel { min-height: 0; overflow: auto; }
+
+        /* === CANVAS LAYOUT === */
+        #canvas-container {
+            grid-column: 2;
+            grid-row: 1;
+            min-width: 0;
+            min-height: 0;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+
+        #canvas {
+            background-color: var(--canvas-preview-bg);
+            box-shadow: 0 0 0 1px #9a9a9a, 0 12px 40px rgba(0, 0, 0, 0.28);
+        }
+
+        .canvas-container {
+            flex: 0 0 auto;
+        }
+
+        /* === MAIN CONTROLS (RIGHT) === */
+        #controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--panel-bg);
+            padding: 12px;
+            min-height: 0;
+            min-width: 0;
+            overflow-y: auto;
+        }
+
+        /* Scrollbar styling for panels */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #777;
+        }
+
+        #controls button {
+            width: 100%;
+            padding: 10px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: #333;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        #controls button:hover {
+            background-color: #444;
+            transform: translateX(-2px);
+        }
+
+        #controls button:active {
+            transform: translateX(0);
+        }
+
+        #controls #editBackgroundBtn.active {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .panel-section {
+            border-top: 1px solid var(--border-color);
+            padding-top: 10px;
+            margin-top: 2px;
+        }
+
+        .panel-section:first-child {
+            border-top: none;
+            padding-top: 0;
+        }
+
+        .panel-title {
+            color: #a9cfff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        #controls label,
+        #layers-panel label {
+            color: #bbb;
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        #controls input,
+        #controls select {
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 8px;
+            background: #2a2a2a;
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 6px;
+            border-radius: 4px;
+        }
+
+        #controls .checkbox-label {
+            align-items: center;
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        #controls .checkbox-label input {
+            width: auto;
+            margin: 0;
+        }
+
+        #controls .control-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* === OBJECT CONTROLS (RIGHT, SEPARATE VIEW) === */
+        #object-controls {
+            background: var(--panel-bg);
+            padding: 12px;
+            min-width: 0;
+            display: none;
+        }
+
+        #layers-panel {
+            min-width: 0;
+            min-height: 0;
+            overflow: auto;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+
+        #layers-panel h4 {
+            color: var(--accent-color);
+            font-size: 16px;
+            letter-spacing: 1px;
+            margin: 0 0 12px;
+            text-transform: uppercase;
+        }
+
+        .layer-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            gap: 6px;
+            align-items: center;
+            padding: 7px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: #252525;
+            margin-bottom: 6px;
+        }
+
+        .layer-row.active {
+            border-color: var(--accent-color);
+            background: #20344d;
+        }
+
+        .layer-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .layer-row button {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #333;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        .layer-empty {
+            color: #888;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        #object-controls h4 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #object-controls label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #bbb;
+        }
+
+        #object-controls .filter-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #object-controls input[type="range"],
+        #object-controls input[type="number"],
+        #object-controls select,
+        #object-controls input[type="color"] {
+            width: 100%;
+            margin-bottom: 15px;
+            background: #2a2a2a;
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 5px;
+            border-radius: 3px;
+            box-sizing: border-box;
+        }
+
+        #object-controls input[type="range"] {
+            -webkit-appearance: none;
+            height: 6px;
+            background: #444;
+            border-radius: 3px;
+            padding: 0;
+        }
+
+        #object-controls input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        #object-controls .checkbox-label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        #object-controls .checkbox-label input {
+            width: auto;
+            margin-right: 8px;
+            margin-bottom: 0;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .control-row button {
+            flex: 1;
+            padding: 8px;
+            background: #333;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .control-row button:hover {
+            background: #444;
+        }
+
+        /* === EMBLEEM MODAL === */
+        #emblem-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        #emblem-modal-content {
+            background: var(--panel-bg);
+            padding: 24px 30px 0;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 90%;
+            max-height: calc(100vh - 32px);
+            box-sizing: border-box;
+            overflow: hidden;
+            color: var(--text-color);
+        }
+
+        #emblem-modal-content h2 {
+            margin-top: 0;
+            color: var(--accent-color);
+        }
+
+        #emblemCanvas {
+            border: 2px solid var(--border-color);
+            touch-action: none;
+            background: white;
+            /* Canvas keeps white bg for drawing */
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #emblem-editor-layout {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            margin-top: 20px;
+            max-width: 100%;
+            max-height: calc(100vh - 170px);
+            min-height: 0;
+            flex: 1 1 auto;
+            overflow: auto;
+            padding-bottom: 16px;
+        }
+
+        .emblem-control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 180px;
+        }
+
+        .emblem-control-panel button {
+            width: 100%;
+            padding: 10px;
+            font-size: 13px;
+            background: #333;
+            color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .emblem-control-panel button:hover {
+            background: #444;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        #emblem-modal-actions {
+            margin-top: 0;
+            padding: 16px 0 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            width: 100%;
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            position: sticky;
+            bottom: 0;
+            flex-shrink: 0;
+        }
+
+        #confirmEmblemBtn {
+            background-color: var(--success-color);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #confirmEmblemBtn:hover {
+            background-color: #218838;
+        }
+
+        #cancelEmblemBtn {
+            background-color: var(--danger-color);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #cancelEmblemBtn:hover {
+            background-color: #c82333;
+        }
+
+        /* === PROJECTWERKMAP EN BEELDBIBLIOTHEEK === */
+        #workspace-panel {
+            min-width: 0;
+            min-height: 0;
+            overflow: auto;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--panel-bg);
+        }
+
+        #workspace-panel h4 {
+            margin: 0 0 8px;
+            color: var(--accent-color);
+            font-size: 16px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        #workspaceStatus {
+            margin: 0 0 10px;
+            color: #aaa;
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        #workspaceStatus.ready { color: #8de0a4; }
+        #workspaceStatus.warning { color: #f4c66a; }
+
+        .workspace-actions {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 7px;
+            margin-bottom: 10px;
+        }
+
+        .workspace-actions button,
+        .asset-card {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background: #333;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        #assetLibrary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+        }
+
+        .asset-card {
+            position: relative;
+            padding: 0;
+            overflow: hidden;
+            aspect-ratio: 1;
+            background:
+                linear-gradient(45deg, #444 25%, transparent 25%),
+                linear-gradient(-45deg, #444 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #444 75%),
+                linear-gradient(-45deg, transparent 75%, #444 75%), #555;
+            background-size: 14px 14px;
+            background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+        }
+
+        .asset-card img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .asset-card span {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            padding: 4px;
+            background: rgba(0, 0, 0, 0.72);
+            font-size: 10px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .asset-empty {
+            grid-column: 1 / -1;
+            margin: 0;
+            color: #777;
+            font-size: 12px;
+        }
+
+        /* === GEINTEGREERDE ACHTERGRONDBEWERKER === */
+        #background-editor-overlay,
+        #object-removal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(5px);
+        }
+
+        #background-editor,
+        #object-removal-editor {
+            width: min(1180px, 96vw);
+            max-height: 94vh;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 245px;
+            gap: 18px;
+            padding: 18px;
+            box-sizing: border-box;
+            overflow: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--panel-bg);
+            box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .background-editor-stage {
+            min-width: 0;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            border-radius: 7px;
+            background:
+                linear-gradient(45deg, #c9c9c9 25%, transparent 25%),
+                linear-gradient(-45deg, #c9c9c9 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #c9c9c9 75%),
+                linear-gradient(-45deg, transparent 75%, #c9c9c9 75%), #eee;
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+        }
+
+        #backgroundEditorCanvas,
+        #objectRemovalCanvas {
+            max-width: 100%;
+            max-height: 78vh;
+            touch-action: none;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+        }
+
+        .background-editor-controls h2 {
+            margin: 0 0 6px;
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+
+        .background-editor-controls p {
+            margin: 0 0 14px;
+            color: #aaa;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .background-editor-controls label {
+            display: block;
+            margin: 10px 0 4px;
+            color: #bbb;
+            font-size: 12px;
+        }
+
+        .background-editor-controls input[type="range"] { width: 100%; }
+
+        .background-editor-controls button {
+            width: 100%;
+            margin-top: 7px;
+            padding: 9px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background: #333;
+            color: white;
+            cursor: pointer;
+        }
+
+        .background-editor-controls button.active {
+            border-color: var(--accent-color);
+            background: #174b80;
+        }
+
+        #backgroundEditorApply { background: var(--success-color); }
+        #backgroundEditorCancel { background: #683138; }
+        #objectRemovalApply { background: var(--success-color); }
+        #objectRemovalCancel { background: #683138; }
+
+        #objectRemovalMaskCanvas { display: none; }
+
+        #objectRemovalStatus {
+            min-height: 34px;
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            background: #171717;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        #workspaceToast {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            z-index: 4000;
+            display: none;
+            transform: translateX(-50%);
+            padding: 10px 14px;
+            border-radius: 6px;
+            background: rgba(22, 28, 34, 0.95);
+            color: #eaf6ee;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.45);
+            font-size: 13px;
+        }
+
+        @media (max-width: 900px) {
+            :root {
+                --left-panel-width: 224px;
+                --right-panel-width: 240px;
+            }
+
+            #emblem-modal-content {
+                padding: 18px;
+                max-height: 92vh;
+            }
+
+            #emblem-editor-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .emblem-control-panel {
+                width: min(100%, 500px);
+            }
+
+            #emblemCanvas {
+                max-width: 100%;
+                height: auto;
+            }
+        }
+
+        @media (max-width: 800px) {
+            #workspace-toolbar h1 { display: none; }
+            #workspace-toolbar { justify-content: center; }
+            .layout-actions { width: 100%; }
+            .layout-actions button { flex: 1; padding: 8px 6px; }
+
+            #editor-layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) minmax(0, 42%);
+                row-gap: 8px;
+            }
+
+            #editor-layout.left-collapsed.right-collapsed {
+                grid-template-rows: minmax(0, 1fr);
+                row-gap: 0;
+            }
+
+            #canvas-container { grid-column: 1; padding: 8px; }
+            #left-sidebar,
+            #right-sidebar {
+                grid-column: 1;
+                grid-row: 2;
+                margin: 0;
+            }
+
+            #left-sidebar {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr);
+            }
+
+            #background-editor,
+            #object-removal-editor {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header id="workspace-toolbar">
+        <h1>Collage &amp; Embleem</h1>
+        <div class="ptp-terug" id="ptpTerug" hidden>
+            <span id="ptpTerugInfo"></span>
+            <button id="ptpTerugBtn" type="button" title="Zet deze compositie terug in de workflow, op de plek van de collage. Het origineel blijft daar bewaard.">&#8617; Terug naar de workflow</button>
+        </div>
+        <div class="layout-actions" role="group" aria-label="Werkruimte indelen">
+            <button id="toggleLeftPanelBtn" type="button" aria-controls="left-sidebar" aria-expanded="true">Beelden &amp; lagen</button>
+            <button id="toggleRightPanelBtn" type="button" aria-controls="right-sidebar" aria-expanded="true">Gereedschap</button>
+            <button id="focusCanvasBtn" type="button" aria-pressed="false" title="Beide panelen verbergen of de vorige indeling herstellen">Canvasruimte</button>
+        </div>
+    </header>
+
+    <main id="editor-layout">
+    <aside id="left-sidebar" aria-label="Beeldbibliotheek en lagen">
+        <section id="workspace-panel" aria-labelledby="workspacePanelTitle">
+            <h4 id="workspacePanelTitle">Werkmap</h4>
+            <p id="workspaceStatus" class="warning">Start via localhost en kies een werkmap.</p>
+            <div class="workspace-actions">
+                <button id="workspaceChooseSmallBtn">Map kiezen</button>
+                <button id="workspaceRefreshBtn" title="Beeldbibliotheek verversen">&#8635;</button>
+            </div>
+            <div id="assetLibrary"><p class="asset-empty">Nog geen werkmap gekozen.</p></div>
+        </section>
+        <section id="layers-panel" aria-labelledby="layersPanelTitle">
+            <h4 id="layersPanelTitle">Lagen</h4>
+            <div id="layersList"></div>
+        </section>
+    </aside>
+
+    <div id="canvas-container" role="region" aria-label="Collagecanvas"><canvas id="canvas"></canvas></div>
+
+    <aside id="right-sidebar" aria-label="Gereedschap en selectie">
+        <div class="sidebar-tabs" role="group" aria-label="Instellingen kiezen">
+            <button id="toolsTabBtn" type="button" aria-controls="controls" aria-pressed="true">Gereedschap</button>
+            <button id="selectionTabBtn" type="button" aria-controls="selection-panel" aria-pressed="false" disabled>Selectie</button>
+        </div>
+    <!-- Hoofdknoppen Collage -->
+    <div id="controls">
+        <div class="panel-section">
+            <div class="panel-title">Project</div>
+            <button id="chooseWorkspaceBtn">Werkmap kiezen</button>
+            <button id="saveProjectBtn">Project opslaan</button>
+            <button id="openProjectBtn">Project openen</button>
+        </div>
+        <div class="panel-section">
+            <div class="panel-title">Canvas</div>
+            <label for="canvasPreset">Formaat</label>
+            <select id="canvasPreset">
+                <option value="50x40">50 x 40 cm</option>
+                <option value="60x50">60 x 50 cm</option>
+                <option value="21x29.7">A4</option>
+                <option value="29.7x42">A3</option>
+                <option value="24x34">24 x 34 cm</option>
+                <option value="40x40">Vierkant</option>
+                <option value="custom">Eigen formaat</option>
+            </select>
+            <label for="canvasOrientation">Richting</label>
+            <select id="canvasOrientation">
+                <option value="portrait">Staand</option>
+                <option value="landscape">Liggend</option>
+            </select>
+            <div class="control-row">
+                <input type="number" id="canvasWidthInput" min="1" max="500" step="0.1" value="40" placeholder="Breedte cm" aria-label="Canvas breedte in centimeter">
+                <input type="number" id="canvasHeightInput" min="1" max="500" step="0.1" value="50" placeholder="Hoogte cm" aria-label="Canvas hoogte in centimeter">
+            </div>
+            <button id="applyCanvasSizeBtn">Formaat toepassen</button>
+        </div>
+        <div class="panel-section">
+            <div class="panel-title">Maken</div>
+            <button id="loadBackgroundBtn">Achtergrond laden</button>
+            <button id="editBackgroundBtn" style="display:none;">Bewerk Achtergrond</button>
+            <button id="addImageBtn">Afbeelding toevoegen</button>
+            <button id="removeBgPrepBtn">Achtergrond verwijderen</button>
+            <button id="removeObjectBtn">Element wegvegen</button>
+            <button id="addTextBtn">Tekstvak toevoegen</button>
+            <button id="addEmblemBtn">Embleem toevoegen</button>
+        </div>
+        <div class="panel-section">
+            <div class="panel-title">Bewerken</div>
+            <button id="bringForwardBtn">Naar voren</button>
+            <button id="sendBackBtn">Naar achter</button>
+            <button id="deleteObjectBtn">Verwijder selectie (Del)</button>
+            <button id="grayscaleBtn">Zwart-wit filter</button>
+            <button id="sepiaBtn">Sepia filter</button>
+            <button id="undoBtn">Ongedaan maken (Ctrl+Z)</button>
+            <button id="redoBtn">Opnieuw (Ctrl+Y)</button>
+        </div>
+        <div class="panel-section">
+            <div class="panel-title">Export</div>
+            <label for="exportFormatInput">Bestandstype</label>
+            <select id="exportFormatInput">
+                <option value="png">PNG</option>
+                <option value="jpg">JPG</option>
+            </select>
+            <label for="exportScaleInput">Schaal</label>
+            <select id="exportScaleInput">
+                <option value="1">1x</option>
+                <option value="2">2x</option>
+                <option value="4">4x</option>
+            </select>
+            <label for="jpgQualityInput">JPG kwaliteit: <span id="jpgQualityValue">95%</span></label>
+            <input type="range" id="jpgQualityInput" min="0.4" max="1" step="0.01" value="0.95">
+            <label class="checkbox-label"><input type="checkbox" id="transparentPngInput" checked> PNG transparant houden</label>
+            <label class="checkbox-label"><input type="checkbox" id="limitExportSizeInput" checked> Automatisch onder 2 MB verkleinen</label>
+            <button id="saveAsBtn">Opslaan als...</button>
+            <button id="saveImageBtn">Opslaan als PNG</button>
+            <button id="saveJpgBtn">Opslaan als JPG</button>
+            <button id="sendSplitterBtn">Naar Splitter</button>
+            <button id="sendAestheticBtn">Naar Aesthetic</button>
+            <button id="sendClairBtn">Naar Clair-Obscura</button>
+        </div>
+    </div>
+
+    <!-- Paneel voor objectinstellingen (Collage) -->
+    <section id="selection-panel" aria-label="Instellingen van de selectie" hidden>
+    <div id="object-controls">
+        <!-- Wordt dynamisch gevuld -->
+    </div>
+    </section>
+    </aside>
+    </main>
+
+    <!-- Verborgen bestandsinputs -->
+    <input type="file" id="backgroundInput" accept="image/*" style="display:none">
+    <input type="file" id="imageInput" accept="image/*" style="display:none">
+    <input type="file" id="projectInput" accept="application/json,.json" style="display:none">
+
+    <!-- ACHTERGROND VERWIJDEREN BINNEN DEZELFDE APP -->
+    <div id="background-editor-overlay" role="dialog" aria-modal="true" aria-labelledby="backgroundEditorTitle">
+        <div id="background-editor">
+            <div class="background-editor-stage">
+                <canvas id="backgroundEditorCanvas"></canvas>
+            </div>
+            <div class="background-editor-controls">
+                <h2 id="backgroundEditorTitle">Achtergrond verwijderen</h2>
+                <p>Klik op een achtergrondkleur en kies daarna “Verwijder gekozen kleur”. Werk de rand zo nodig bij met het penseel.</p>
+                <label for="backgroundTolerance">Kleurtolerantie: <span id="backgroundToleranceValue">42</span></label>
+                <input id="backgroundTolerance" type="range" min="5" max="130" value="42">
+                <button id="backgroundPickBtn" class="active">1. Achtergrond aanwijzen</button>
+                <button id="backgroundAutoBtn">2. Verwijder gekozen kleur</button>
+                <label for="backgroundBrushSize">Penseelgrootte: <span id="backgroundBrushSizeValue">32</span> px</label>
+                <input id="backgroundBrushSize" type="range" min="4" max="160" value="32">
+                <button id="backgroundEraseBtn">Handmatig wissen</button>
+                <button id="backgroundRestoreBtn">Terugschilderen</button>
+                <button id="backgroundResetBtn">Herstel origineel</button>
+                <button id="backgroundEditorApply">Gebruik in collage</button>
+                <button id="backgroundEditorCancel">Annuleren</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ELEMENTEN WEGWERKEN MET EEN MASKER EN DE LOKALE PYTHON-SERVER -->
+    <div id="object-removal-overlay" role="dialog" aria-modal="true" aria-labelledby="objectRemovalTitle">
+        <div id="object-removal-editor">
+            <div class="background-editor-stage">
+                <canvas id="objectRemovalCanvas"></canvas>
+                <canvas id="objectRemovalMaskCanvas"></canvas>
+            </div>
+            <div class="background-editor-controls">
+                <h2 id="objectRemovalTitle">Element wegvegen</h2>
+                <p>Schilder rood over het hele element. Python vult de schildering op met kleuren en structuur uit de omgeving.</p>
+                <label for="objectRemovalBrushSize">Penseelgrootte: <span id="objectRemovalBrushSizeValue">36</span> px</label>
+                <input id="objectRemovalBrushSize" type="range" min="4" max="220" value="36">
+                <label for="objectRemovalRadius">Vulbereik: <span id="objectRemovalRadiusValue">5</span></label>
+                <input id="objectRemovalRadius" type="range" min="1" max="15" value="5">
+                <button id="objectRemovalUndo">Laatste penseelstreek terug</button>
+                <button id="objectRemovalReset">Masker wissen</button>
+                <button id="objectRemovalApply">Wegwerken en gebruiken</button>
+                <button id="objectRemovalCancel">Annuleren</button>
+                <div id="objectRemovalStatus">Schilder eerst over het ongewenste element.</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="workspaceToast" role="status" aria-live="polite"></div>
+
+    <!-- EMBLEEM EDITOR MODAL -->
+    <div id="emblem-modal-overlay">
+        <div id="emblem-modal-content">
+            <h2>Embleem Editor</h2>
+
+            <!-- AANGEPAST: Nieuwe HTML-structuur voor een 3-koloms layout -->
+            <div id="emblem-editor-layout">
+                <!-- Linker paneel -->
+                <div id="emblem-controls-left" class="emblem-control-panel">
+                    <button id="emblemIncreaseCanvasBtn">Vergroot Canvas</button>
+                    <button id="emblemDecreaseCanvasBtn">Verklein Canvas</button>
+                    <button id="emblemUndoBtn">Ongedaan maken</button>
+                    <button id="emblemRedoBtn">Opnieuw</button>
+                </div>
+
+                <!-- Canvas in het midden -->
+                <canvas id="emblemCanvas"></canvas>
+
+                <!-- Rechter paneel -->
+                <div id="emblem-controls-right" class="emblem-control-panel">
+                    <label for="emblemLineWidthInput">Lijndikte:</label>
+                    <input type="number" id="emblemLineWidthInput" min="1" max="10" value="2">
+
+                    <label for="emblemSegmentInput">Random weghalen:</label>
+                    <div class="emblem-input-group">
+                        <input type="number" id="emblemSegmentInput" min="1" max="100" value="1">
+                        <button id="emblemRandomRemoveBtn">Random weghalen</button>
+                    </div>
+
+                    <button id="emblemSaveBtn" style="margin-top: auto;">Opslaan als PNG</button>
+                </div>
+            </div>
+
+            <div id="emblem-modal-actions">
+                <button id="cancelEmblemBtn">Annuleren</button>
+                <button id="confirmEmblemBtn">Gebruik Embleem</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fabric.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+    <script>
+        /* ========================================================= */
+        /* === COLLAGE EDITOR LOGICA (Fabric.js)                 === */
+        /* ========================================================= */
+
+        if (fabric.Canvas2dFilterBackend) {
+            fabric.filterBackend = new fabric.Canvas2dFilterBackend();
+        }
+
+        const canvas = new fabric.Canvas('canvas', { selection: true, preserveObjectStacking: true });
+        const filters = fabric.Image.filters;
+        let isRestoring = false;
+        const stateHistory = [];
+        let currentState = -1;
+        let originalBgWidth = 0;
+        let originalBgHeight = 0;
+        let isEditingBackground = false; // Houdt bij of we de achtergrond bewerken
+        const CM_PER_INCH = 2.54;
+        const PRINT_DPI = 150;
+        let artboardWidthCm = 40;
+        let artboardHeightCm = 50;
+        let artboardWidth = cmToPx(artboardWidthCm);
+        let artboardHeight = cmToPx(artboardHeightCm);
+        let layerIdCounter = 1;
+        const filePickerId = 'collage-embleem-afbeeldingen';
+        const recentHandleStore = 'settings';
+        const recentImageOpenKey = 'recent-image-open-handle';
+        const recentImageSaveKey = 'recent-image-save-handle';
+        const projectOpenKey = 'recent-project-open-handle';
+        const projectSaveKey = 'recent-project-save-handle';
+        const workspaceHandleKey = 'collage-workspace-handle';
+        let workspaceHandle = null;
+        let workspaceAutoSaveTimer = null;
+        let workspaceToastTimer = null;
+        let isLoadingWorkspace = false;
+        let workspaceSaveQueue = Promise.resolve();
+
+        const imagePickerTypes = [{
+            description: 'Afbeeldingen',
+            accept: {
+                'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif']
+            }
+        }];
+
+        function adjustBackgroundToCanvas() {
+            if (!canvas.backgroundImage) return;
+            const bg = canvas.backgroundImage;
+            const bgWidth = originalBgWidth || bg._element?.naturalWidth || bg.width;
+            const bgHeight = originalBgHeight || bg._element?.naturalHeight || bg.height;
+            if (!bgWidth || !bgHeight) return;
+
+            const scale = Math.min(canvas.width / bgWidth, canvas.height / bgHeight);
+
+            bg.scaleX = scale;
+            bg.scaleY = scale;
+            bg.left = (canvas.width - bgWidth * scale) / 2;
+            bg.top = (canvas.height - bgHeight * scale) / 2;
+            bg.setCoords();
+        }
+
+        function refreshBackgroundDisplay() {
+            const bg = canvas.backgroundImage;
+            if (!bg) return;
+
+            if (originalBgWidth && originalBgHeight) {
+                bg.set({
+                    width: originalBgWidth,
+                    height: originalBgHeight,
+                    cropX: 0,
+                    cropY: 0,
+                    originX: 'left',
+                    originY: 'top'
+                });
+            }
+
+            adjustBackgroundToCanvas();
+            canvas.requestRenderAll();
+        }
+
+        function cmToPx(cm) {
+            return Math.max(1, Math.round((Number(cm) / CM_PER_INCH) * PRINT_DPI));
+        }
+
+        function pxToCm(px) {
+            return (Number(px) / PRINT_DPI) * CM_PER_INCH;
+        }
+
+        function formatCm(value) {
+            const rounded = Math.round(Number(value) * 10) / 10;
+            return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+        }
+
+        function getPresetCmSize() {
+            const value = document.getElementById('canvasPreset').value;
+            if (value === 'custom') return getCustomCanvasSizeFromInputs();
+            const [width, height] = value.split('x').map(Number);
+            return { widthCm: width, heightCm: height };
+        }
+
+        function orientCmSize(widthCm, heightCm) {
+            const orientation = document.getElementById('canvasOrientation').value;
+            const shortSide = Math.min(widthCm, heightCm);
+            const longSide = Math.max(widthCm, heightCm);
+            if (Math.abs(widthCm - heightCm) < 0.001) {
+                return { widthCm, heightCm };
+            }
+            return orientation === 'landscape'
+                ? { widthCm: longSide, heightCm: shortSide }
+                : { widthCm: shortSide, heightCm: longSide };
+        }
+
+        function updateCanvasSizeInputs() {
+            document.getElementById('canvasWidthInput').value = formatCm(artboardWidthCm);
+            document.getElementById('canvasHeightInput').value = formatCm(artboardHeightCm);
+        }
+
+        function resizeCanvas() {
+            canvas.setWidth(artboardWidth);
+            canvas.setHeight(artboardHeight);
+            refreshBackgroundDisplay();
+            fitCanvasToWorkspace();
+        }
+
+        function fitCanvasToWorkspace() {
+            const workspace = document.getElementById('canvas-container');
+            if (!workspace || !canvas.wrapperEl) return;
+
+            const styles = window.getComputedStyle(workspace);
+            const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+            const verticalPadding = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+            const availableWidth = Math.max(1, workspace.clientWidth - horizontalPadding);
+            const availableHeight = Math.max(1, workspace.clientHeight - verticalPadding);
+            const displayScale = Math.min(1, availableWidth / artboardWidth, availableHeight / artboardHeight);
+            const displayWidth = Math.max(1, Math.floor(artboardWidth * displayScale));
+            const displayHeight = Math.max(1, Math.floor(artboardHeight * displayScale));
+
+            canvas.wrapperEl.style.width = `${displayWidth}px`;
+            canvas.wrapperEl.style.height = `${displayHeight}px`;
+            canvas.lowerCanvasEl.style.width = `${displayWidth}px`;
+            canvas.lowerCanvasEl.style.height = `${displayHeight}px`;
+            canvas.upperCanvasEl.style.width = `${displayWidth}px`;
+            canvas.upperCanvasEl.style.height = `${displayHeight}px`;
+            canvas.calcOffset();
+        }
+        window.addEventListener('resize', () => {
+            fitCanvasToWorkspace();
+        });
+
+        const editorLayout = document.getElementById('editor-layout');
+        const compactWorkspace = window.matchMedia('(max-width: 800px)');
+        let leftPanelOpen = !compactWorkspace.matches;
+        let rightPanelOpen = !compactWorkspace.matches;
+        let panelsBeforeFocus = null;
+
+        function updateWorkspaceLayout() {
+            editorLayout.classList.toggle('left-collapsed', !leftPanelOpen);
+            editorLayout.classList.toggle('right-collapsed', !rightPanelOpen);
+            document.getElementById('left-sidebar').hidden = !leftPanelOpen;
+            document.getElementById('right-sidebar').hidden = !rightPanelOpen;
+            document.getElementById('toggleLeftPanelBtn').setAttribute('aria-expanded', String(leftPanelOpen));
+            document.getElementById('toggleRightPanelBtn').setAttribute('aria-expanded', String(rightPanelOpen));
+            const canvasOnly = !leftPanelOpen && !rightPanelOpen;
+            document.getElementById('focusCanvasBtn').setAttribute('aria-pressed', String(canvasOnly));
+            document.getElementById('focusCanvasBtn').textContent = canvasOnly ? 'Panelen terug' : 'Canvasruimte';
+            requestAnimationFrame(fitCanvasToWorkspace);
+        }
+
+        document.getElementById('toggleLeftPanelBtn').onclick = () => {
+            panelsBeforeFocus = null;
+            leftPanelOpen = !leftPanelOpen;
+            if (compactWorkspace.matches && leftPanelOpen) rightPanelOpen = false;
+            updateWorkspaceLayout();
+        };
+        document.getElementById('toggleRightPanelBtn').onclick = () => {
+            panelsBeforeFocus = null;
+            rightPanelOpen = !rightPanelOpen;
+            if (compactWorkspace.matches && rightPanelOpen) leftPanelOpen = false;
+            updateWorkspaceLayout();
+        };
+        document.getElementById('focusCanvasBtn').onclick = () => {
+            if (leftPanelOpen || rightPanelOpen) {
+                panelsBeforeFocus = { left: leftPanelOpen, right: rightPanelOpen };
+                leftPanelOpen = rightPanelOpen = false;
+            } else {
+                leftPanelOpen = panelsBeforeFocus ? panelsBeforeFocus.left : !compactWorkspace.matches;
+                rightPanelOpen = panelsBeforeFocus ? panelsBeforeFocus.right : true;
+                panelsBeforeFocus = null;
+            }
+            updateWorkspaceLayout();
+        };
+        compactWorkspace.addEventListener('change', () => {
+            leftPanelOpen = rightPanelOpen = !compactWorkspace.matches;
+            panelsBeforeFocus = null;
+            updateWorkspaceLayout();
+        });
+
+        function showSidebarSection(section) {
+            const selection = section === 'selection';
+            document.getElementById('controls').hidden = selection;
+            document.getElementById('selection-panel').hidden = !selection;
+            document.getElementById('toolsTabBtn').setAttribute('aria-pressed', String(!selection));
+            document.getElementById('selectionTabBtn').setAttribute('aria-pressed', String(selection));
+        }
+        document.getElementById('toolsTabBtn').onclick = () => showSidebarSection('tools');
+        document.getElementById('selectionTabBtn').onclick = () => showSidebarSection('selection');
+        updateWorkspaceLayout();
+        if (window.ResizeObserver) {
+            const workspaceResizeObserver = new ResizeObserver(fitCanvasToWorkspace);
+            workspaceResizeObserver.observe(document.getElementById('canvas-container'));
+        }
+
+        function applyCanvasSize(widthCm, heightCm, shouldSave = true) {
+            const safeWidthCm = Math.max(1, Math.min(500, Number(widthCm) || artboardWidthCm));
+            const safeHeightCm = Math.max(1, Math.min(500, Number(heightCm) || artboardHeightCm));
+            artboardWidthCm = safeWidthCm;
+            artboardHeightCm = safeHeightCm;
+            artboardWidth = cmToPx(artboardWidthCm);
+            artboardHeight = cmToPx(artboardHeightCm);
+            updateCanvasSizeInputs();
+            resizeCanvas();
+            if (shouldSave) saveState({ type: 'canvasSizeChanged' });
+        }
+
+        function getCustomCanvasSizeFromInputs() {
+            const widthCm = parseFloat(String(document.getElementById('canvasWidthInput').value).replace(',', '.'));
+            const heightCm = parseFloat(String(document.getElementById('canvasHeightInput').value).replace(',', '.'));
+            return { widthCm, heightCm };
+        }
+
+        /* === Historie (Collage) === */
+        /* === Historie (Collage) === */
+        function getProjectProperties() {
+            return ['opacity', 'filters', 'fontSize', 'fontFamily', 'fill', 'backgroundColor', 'originalBgWidth', 'originalBgHeight', 'selectable', 'evented', 'flipX', 'flipY', 'angle', 'globalCompositeOperation', 'layerId', 'layerName', 'sourceName', 'visible', 'lockMovementX', 'lockMovementY', 'lockScalingX', 'lockScalingY', 'lockRotation'];
+        }
+
+        function getObjectTypeLabel(obj) {
+            if (obj instanceof fabric.IText) return 'Tekst';
+            if (obj instanceof fabric.Image) return 'Afbeelding';
+            return 'Object';
+        }
+
+        function ensureLayerMeta(obj) {
+            if (!obj) return;
+            if (!obj.layerId) {
+                obj.layerId = `laag-${layerIdCounter++}`;
+            }
+            if (!obj.layerName) {
+                const label = getObjectTypeLabel(obj);
+                obj.layerName = obj.text ? `${label}: ${String(obj.text).slice(0, 24)}` : `${label} ${layerIdCounter - 1}`;
+            }
+        }
+
+        function ensureAllLayerMeta() {
+            canvas.getObjects().forEach(ensureLayerMeta);
+        }
+
+        function getProjectJSON() {
+            ensureAllLayerMeta();
+            const json = canvas.toJSON(getProjectProperties());
+            json.originalBgWidth = originalBgWidth;
+            json.originalBgHeight = originalBgHeight;
+            json.artboardWidth = artboardWidth;
+            json.artboardHeight = artboardHeight;
+            json.artboardWidthCm = artboardWidthCm;
+            json.artboardHeightCm = artboardHeightCm;
+            return json;
+        }
+
+        function saveState(event) {
+            if (isRestoring) return;
+            // Ignore selection events for history
+            if (event && (event.type === 'selection:created' || event.type === 'selection:updated' || event.type === 'selection:cleared')) return;
+            if (event && event.type === 'object:modified' && event.target instanceof fabric.IText && event.transform && event.transform.action === 'editing') return;
+
+            const json = getProjectJSON();
+
+            // Remove future history if we diverge
+            if (currentState < stateHistory.length - 1) {
+                stateHistory.splice(currentState + 1);
+            }
+
+            stateHistory.push(json);
+            currentState++;
+
+            // Limit history size to prevent memory issues
+            if (stateHistory.length > 50) {
+                stateHistory.shift();
+                currentState--;
+            }
+
+            updateUndoRedoButtons();
+            updateLayersPanel();
+            scheduleWorkspaceAutosave();
+        }
+
+        function restoreState(idx) {
+            if (isRestoring || isLoadingWorkspace || idx < 0 || idx >= stateHistory.length) return;
+            clearTimeout(workspaceAutoSaveTimer);
+            workspaceAutoSaveTimer = null;
+            isRestoring = true;
+            const stateToRestore = stateHistory[idx];
+            currentState = idx;
+
+            canvas.loadFromJSON(stateToRestore, () => {
+                originalBgWidth = stateToRestore.originalBgWidth || 0;
+                originalBgHeight = stateToRestore.originalBgHeight || 0;
+                artboardWidth = stateToRestore.artboardWidth || canvas.width || artboardWidth;
+                artboardHeight = stateToRestore.artboardHeight || canvas.height || artboardHeight;
+                artboardWidthCm = stateToRestore.artboardWidthCm || pxToCm(artboardWidth);
+                artboardHeightCm = stateToRestore.artboardHeightCm || pxToCm(artboardHeight);
+                artboardWidth = cmToPx(artboardWidthCm);
+                artboardHeight = cmToPx(artboardHeightCm);
+                updateCanvasSizeInputs();
+                resizeCanvas();
+                ensureAllLayerMeta();
+
+                // Re-apply background logic
+                if (canvas.backgroundImage) {
+                    document.getElementById('editBackgroundBtn').style.display = 'inline-block';
+                    refreshBackgroundDisplay();
+                } else {
+                    document.getElementById('editBackgroundBtn').style.display = 'none';
+                }
+
+                canvas.renderAll();
+                isRestoring = false;
+
+                // Update UI based on selection
+                const activeObject = canvas.getActiveObject();
+                if (activeObject) {
+                    showObjectPanel(activeObject);
+                } else if (isEditingBackground) {
+                    showBackgroundPanel();
+                } else {
+                    hidePanel();
+                }
+                updateUndoRedoButtons();
+                updateLayersPanel();
+                scheduleWorkspaceAutosave();
+            });
+        }
+
+        function updateUndoRedoButtons() {
+            const undoBtn = document.getElementById('undoBtn');
+            const redoBtn = document.getElementById('redoBtn');
+            undoBtn.disabled = currentState <= 0;
+            undoBtn.style.opacity = undoBtn.disabled ? "0.5" : "1";
+
+            redoBtn.disabled = currentState >= stateHistory.length - 1;
+            redoBtn.style.opacity = redoBtn.disabled ? "0.5" : "1";
+        }
+
+        function isTypingInField(event) {
+            const target = event.target;
+            if (!target) return false;
+            return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+        }
+
+        function undo() { if (currentState > 0) { restoreState(currentState - 1); } }
+        function redo() { if (currentState < stateHistory.length - 1) { restoreState(currentState + 1); } }
+        function deleteSelection() {
+            const activeObject = canvas.getActiveObject();
+            if (!activeObject || activeObject.isEditing) return;
+
+            isRestoring = true;
+            if (activeObject.type === 'activeSelection') {
+                activeObject.forEachObject(obj => canvas.remove(obj));
+            } else {
+                canvas.remove(activeObject);
+            }
+            isRestoring = false;
+
+            canvas.discardActiveObject();
+            hidePanel();
+            canvas.requestRenderAll();
+            saveState({ type: 'objectDeleted' });
+        }
+
+        document.addEventListener('keydown', e => {
+            if (isLoadingWorkspace || isRestoring || isTypingInField(e)) return;
+
+            const key = e.key.toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && key === 'z') {
+                e.preventDefault();
+                undo();
+            } else if ((e.ctrlKey || e.metaKey) && key === 'y') {
+                e.preventDefault();
+                redo();
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault();
+                deleteSelection();
+            }
+        });
+        document.getElementById('undoBtn').onclick = undo;
+        document.getElementById('redoBtn').onclick = redo;
+        document.getElementById('deleteObjectBtn').onclick = deleteSelection;
+        canvas.on('object:modified', e => { if (e.target) ensureLayerMeta(e.target); saveState(e); updateLayersPanel(); });
+        canvas.on('object:added', e => { if (e.target) ensureLayerMeta(e.target); saveState(e); updateLayersPanel(); });
+        canvas.on('object:removed', e => { saveState(e); updateLayersPanel(); });
+
+        function getFallbackStoredDataURL(key) {
+            const raw = localStorage.getItem(`ptp-image-workflow:${key}`);
+            if (!raw) return null;
+            try {
+                return JSON.parse(raw);
+            } catch (err) {
+                console.error(err);
+                return null;
+            }
+        }
+
+        async function getWorkflowValue(key) {
+            try {
+                const db = await openWorkflowDb();
+                return await new Promise((resolve, reject) => {
+                    const tx = db.transaction(recentHandleStore, 'readonly');
+                    const request = tx.objectStore(recentHandleStore).get(key);
+                    request.onsuccess = () => resolve(request.result || null);
+                    request.onerror = () => reject(request.error);
+                    tx.oncomplete = () => db.close();
+                    tx.onerror = () => {
+                        db.close();
+                        reject(tx.error);
+                    };
+                });
+            } catch (err) {
+                console.error(err);
+                return null;
+            }
+        }
+
+        async function saveWorkflowValue(key, value) {
+            try {
+                const db = await openWorkflowDb();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(recentHandleStore, 'readwrite');
+                    tx.objectStore(recentHandleStore).put(value, key);
+                    tx.oncomplete = () => {
+                        db.close();
+                        resolve();
+                    };
+                    tx.onerror = () => {
+                        db.close();
+                        reject(tx.error);
+                    };
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function showWorkspaceToast(message) {
+            const toast = document.getElementById('workspaceToast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            clearTimeout(workspaceToastTimer);
+            workspaceToastTimer = setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2800);
+        }
+
+        function setWorkspaceStatus(message, state = '') {
+            const status = document.getElementById('workspaceStatus');
+            status.textContent = message;
+            status.className = state;
+        }
+
+        async function hasWorkspacePermission(handle, request = false) {
+            if (!handle) return false;
+            const options = { mode: 'readwrite' };
+            if ((await handle.queryPermission(options)) === 'granted') return true;
+            if (request && (await handle.requestPermission(options)) === 'granted') return true;
+            return false;
+        }
+
+        function setWorkspaceLoading(loading) {
+            isLoadingWorkspace = loading;
+            ['workspace-toolbar', 'left-sidebar', 'right-sidebar', 'controls', 'canvas-container', 'object-controls', 'layers-panel', 'workspace-panel'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.inert = loading;
+            });
+        }
+
+        async function readWorkspaceProject(handle) {
+            let fileHandle;
+            try {
+                fileHandle = await handle.getFileHandle('collage-project.json');
+            } catch (err) {
+                if (err.name === 'NotFoundError') return null;
+                throw err;
+            }
+            const file = await fileHandle.getFile();
+            const project = JSON.parse(await file.text());
+            const canvasData = project && (project.canvas || project);
+            if (!canvasData || !Array.isArray(canvasData.objects)) {
+                throw new Error('Het bestaande collage-project.json is geen geldig collageproject en is niet overschreven.');
+            }
+            return project;
+        }
+
+        async function openWorkspace(handle, saveIfEmpty = false) {
+            setWorkspaceLoading(true);
+            const hasPendingSave = workspaceAutoSaveTimer !== null;
+            clearTimeout(workspaceAutoSaveTimer);
+            workspaceAutoSaveTimer = null;
+            try {
+                // Finish writes to the previous map before reading or switching maps.
+                if (hasPendingSave && workspaceHandle && !(await saveProjectToWorkspace(true))) {
+                    throw new Error('Sla het huidige project eerst op; de vorige werkmap kon niet worden bijgewerkt.');
+                }
+                await workspaceSaveQueue;
+                const project = await readWorkspaceProject(handle);
+                if (project) await loadProjectData(project);
+                workspaceHandle = handle;
+                await saveWorkflowValue(workspaceHandleKey, handle);
+                setWorkspaceStatus(`Werkmap: ${handle.name}`, 'ready');
+                await refreshAssetLibrary();
+                if (!project && saveIfEmpty && !(await saveProjectToWorkspace(true))) {
+                    throw new Error('Het project kon niet in de nieuwe werkmap worden opgeslagen.');
+                }
+                return Boolean(project);
+            } finally {
+                setWorkspaceLoading(false);
+            }
+        }
+
+        async function chooseWorkspace() {
+            if (isLoadingWorkspace || isRestoring) return;
+            if (!window.showDirectoryPicker) {
+                alert('De werkmap werkt in Chrome of Edge via localhost. Start de app via controller.py en open de collage daar.');
+                return;
+            }
+            try {
+                const handle = await window.showDirectoryPicker({
+                    id: 'ptp-collage-werkmap',
+                    mode: 'readwrite'
+                });
+                if (!(await hasWorkspacePermission(handle, true))) return;
+                const loaded = await openWorkspace(handle, true);
+                showWorkspaceToast(loaded ? 'Werkmap gekoppeld en bestaand project geopend' : 'Werkmap gekoppeld en project opgeslagen');
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.error(err);
+                alert(`De werkmap kon niet worden geopend: ${err.message || err}`);
+            }
+        }
+
+        async function restoreWorkspace() {
+            if (!window.showDirectoryPicker) {
+                setWorkspaceStatus('Open via localhost in Chrome of Edge om een werkmap te gebruiken.', 'warning');
+                return;
+            }
+            setWorkspaceLoading(true);
+            try {
+                const handle = await getWorkflowValue(workspaceHandleKey);
+                if (!handle) {
+                    setWorkspaceStatus('Kies een werkmap om beelden en projecten in te bewaren.', 'warning');
+                    return;
+                }
+                if (await hasWorkspacePermission(handle, false)) {
+                    await openWorkspace(handle);
+                } else {
+                    setWorkspaceStatus(`Werkmap '${handle.name}' opnieuw toestemming geven via Map kiezen.`, 'warning');
+                }
+            } catch (err) {
+                console.error(err);
+                setWorkspaceStatus(`Werkmap niet hersteld: ${err.message || err}`, 'warning');
+            } finally {
+                setWorkspaceLoading(false);
+            }
+        }
+
+        function safeFileName(name, fallback = 'afbeelding.png') {
+            const cleaned = String(name || fallback)
+                .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return cleaned || fallback;
+        }
+
+        function timestampForFile() {
+            const d = new Date();
+            const pad = value => String(value).padStart(2, '0');
+            return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+        }
+
+        async function writeWorkspaceFile(fileName, data, handle = workspaceHandle) {
+            if (!handle || !(await hasWorkspacePermission(handle, false))) return false;
+            const fileHandle = await handle.getFileHandle(safeFileName(fileName), { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(data);
+            await writable.close();
+            return true;
+        }
+
+        async function archiveOriginalFile(file) {
+            if (!file || !workspaceHandle) return;
+            try {
+                const name = `${timestampForFile()}_${safeFileName(file.name)}`;
+                await writeWorkspaceFile(name, file);
+                await refreshAssetLibrary();
+            } catch (err) {
+                console.error(err);
+                setWorkspaceStatus('Werkmap is gekoppeld, maar het origineel kon niet worden bewaard.', 'warning');
+            }
+        }
+
+        async function listWorkspaceImages() {
+            const files = [];
+            if (!workspaceHandle) return files;
+            for await (const entry of workspaceHandle.values()) {
+                if (entry.kind !== 'file' || !/\.(png|jpe?g|webp|gif|bmp)$/i.test(entry.name)) continue;
+                const file = await entry.getFile();
+                files.push({ file, modified: file.lastModified });
+            }
+            return files;
+        }
+
+        async function refreshAssetLibrary() {
+            const library = document.getElementById('assetLibrary');
+            if (!workspaceHandle || !(await hasWorkspacePermission(workspaceHandle, false))) {
+                library.innerHTML = '<p class="asset-empty">Nog geen toegankelijke werkmap.</p>';
+                return;
+            }
+            library.innerHTML = '<p class="asset-empty">Beelden laden...</p>';
+            try {
+                const images = (await listWorkspaceImages())
+                    .sort((a, b) => b.modified - a.modified).slice(0, 60);
+                library.innerHTML = '';
+                if (!images.length) {
+                    library.innerHTML = '<p class="asset-empty">Geopende en bewerkte beelden verschijnen hier.</p>';
+                    return;
+                }
+                images.forEach(({ file }) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'asset-card';
+                    button.title = `Beeld: ${file.name}\nKlik om aan de collage toe te voegen.`;
+                    const image = document.createElement('img');
+                    const objectUrl = URL.createObjectURL(file);
+                    image.src = objectUrl;
+                    image.alt = file.name;
+                    image.onload = () => URL.revokeObjectURL(objectUrl);
+                    const label = document.createElement('span');
+                    label.textContent = file.name;
+                    button.append(image, label);
+                    button.onclick = () => addImageFromFile(file);
+                    library.appendChild(button);
+                });
+            } catch (err) {
+                console.error(err);
+                library.innerHTML = '<p class="asset-empty">De beeldbibliotheek kon niet worden gelezen.</p>';
+            }
+        }
+
+        function getProjectData() {
+            return {
+                app: 'collage-embleem',
+                version: 2,
+                savedAt: new Date().toISOString(),
+                exportOptions: getExportOptions(),
+                canvas: getProjectJSON()
+            };
+        }
+
+        async function saveProjectToWorkspace(silent = false) {
+            const handle = workspaceHandle;
+            if (!handle || isRestoring) return false;
+            try {
+                const json = JSON.stringify(getProjectData(), null, 2);
+                const save = workspaceSaveQueue.then(() => writeWorkspaceFile('collage-project.json', json, handle));
+                workspaceSaveQueue = save.catch(() => {});
+                if (!(await save)) return false;
+                if (!silent) showWorkspaceToast('Project opgeslagen in de werkmap');
+                return true;
+            } catch (err) {
+                console.error(err);
+                if (!silent) alert(`Project opslaan in de werkmap is mislukt: ${err.message || err}`);
+                return false;
+            }
+        }
+
+        function scheduleWorkspaceAutosave() {
+            if (!workspaceHandle || isRestoring || isLoadingWorkspace) return;
+            clearTimeout(workspaceAutoSaveTimer);
+            const handle = workspaceHandle;
+            workspaceAutoSaveTimer = setTimeout(() => {
+                workspaceAutoSaveTimer = null;
+                if (workspaceHandle === handle && !isRestoring && !isLoadingWorkspace) saveProjectToWorkspace(true);
+            }, 1400);
+        }
+
+        async function getRecentPickerStartIn(primaryKey, fallbackKey) {
+            const primaryHandle = await getWorkflowValue(primaryKey);
+            if (primaryHandle) return primaryHandle;
+            if (!fallbackKey) return undefined;
+            return await getWorkflowValue(fallbackKey) || undefined;
+        }
+
+        async function pickImageFile(fallbackInput, handleKey = recentImageOpenKey) {
+            if (!window.showOpenFilePicker) {
+                fallbackInput.click();
+                return null;
+            }
+
+            try {
+                const pickerOptions = {
+                    id: `${filePickerId}-${handleKey}`,
+                    types: imagePickerTypes,
+                    excludeAcceptAllOption: false,
+                    multiple: false
+                };
+                const startIn = await getRecentPickerStartIn(handleKey, recentImageSaveKey);
+                if (startIn) pickerOptions.startIn = startIn;
+
+                const [fileHandle] = await window.showOpenFilePicker(pickerOptions);
+                await saveWorkflowValue(handleKey, fileHandle);
+                await saveWorkflowValue(recentImageOpenKey, fileHandle);
+                return await fileHandle.getFile();
+            } catch (err) {
+                if (err && err.name === 'AbortError') return null;
+                console.error(err);
+                fallbackInput.click();
+                return null;
+            }
+        }
+
+        function loadFabricImageFromFile(file, callback) {
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = event => {
+                fabric.Image.fromURL(event.target.result, callback, { crossOrigin: 'anonymous' });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setBackgroundFromFile(file) {
+            loadFabricImageFromFile(file, img => {
+                originalBgWidth = img.width;
+                originalBgHeight = img.height;
+                img.set({ selectable: false, evented: false, originX: 'left', originY: 'top', filters: [], sourceName: file.name || 'achtergrond.png' });
+                canvas.setBackgroundImage(img, () => {
+                    resizeCanvas();
+                    editBackgroundBtn.style.display = 'inline-block';
+                    saveState({ type: 'backgroundLoaded' });
+                });
+            });
+        }
+
+        function addImageFromFile(file) {
+            loadFabricImageFromFile(file, img => {
+                img.set({ left: canvas.getWidth() / 2, top: canvas.getHeight() / 2, originX: 'center', originY: 'center', selectable: true, sourceName: file.name || 'afbeelding.png' });
+                img.scaleToWidth(Math.min(250, canvas.getWidth() * 0.3));
+                canvas.add(img);
+                canvas.setActiveObject(img);
+                canvas.renderAll();
+            });
+        }
+
+        /* === Achtergrond === */
+        const bgInput = document.getElementById('backgroundInput');
+        const editBackgroundBtn = document.getElementById('editBackgroundBtn');
+        document.getElementById('loadBackgroundBtn').onclick = async () => {
+            const file = await pickImageFile(bgInput, 'recent-background-open-handle');
+            if (file) {
+                await archiveOriginalFile(file);
+                setBackgroundFromFile(file);
+            }
+        };
+        bgInput.addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) {
+                archiveOriginalFile(file);
+                setBackgroundFromFile(file);
+            }
+            e.target.value = null;
+        });
+
+        editBackgroundBtn.onclick = function () {
+            if (!canvas.backgroundImage) return;
+            isEditingBackground = !isEditingBackground; // Toggle state
+            if (isEditingBackground) {
+                canvas.discardActiveObject(); // Deselect any active object
+                refreshBackgroundDisplay();
+                this.classList.add('active');
+                showBackgroundPanel();
+            } else {
+                this.classList.remove('active');
+                hidePanel();
+            }
+        };
+
+        /* === Afbeelding toevoegen === */
+        const imgInput = document.getElementById('imageInput');
+        document.getElementById('addImageBtn').onclick = async () => {
+            const file = await pickImageFile(imgInput, 'recent-object-open-handle');
+            if (file) {
+                await archiveOriginalFile(file);
+                addImageFromFile(file);
+            }
+        };
+        imgInput.addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) {
+                archiveOriginalFile(file);
+                addImageFromFile(file);
+            }
+            e.target.value = null;
+        });
+
+        /* === Tekst toevoegen === */
+        document.getElementById('addTextBtn').onclick = () => {
+            const text = prompt('Voer tekst in:', 'Tekst');
+            if (text === null || text.trim() === '') return;
+
+            const txt = new fabric.IText(text.trim(), {
+                left: canvas.getWidth() / 2,
+                top: canvas.getHeight() / 2,
+                originX: 'center',
+                originY: 'center',
+                fontSize: 40,
+                fill: '#000',
+                selectable: true,
+                padding: 5,
+                backgroundColor: 'transparent'
+            });
+
+            canvas.add(txt);
+            canvas.setActiveObject(txt);
+            canvas.renderAll();
+        };
+
+        /* === Lagen en opslaan === */
+        document.getElementById('bringForwardBtn').onclick = () => { const obj = canvas.getActiveObject(); if (obj) { canvas.bringForward(obj); canvas.renderAll(); saveState({ type: 'layerMoved' }); updateLayersPanel(); } };
+        document.getElementById('sendBackBtn').onclick = () => { const obj = canvas.getActiveObject(); if (obj) { canvas.sendBackwards(obj); canvas.renderAll(); saveState({ type: 'layerMoved' }); updateLayersPanel(); } };
+        document.getElementById('removeBgPrepBtn').onclick = openBackgroundEditor;
+        document.getElementById('removeObjectBtn').onclick = openObjectRemovalEditor;
+        document.getElementById('chooseWorkspaceBtn').onclick = chooseWorkspace;
+        document.getElementById('workspaceChooseSmallBtn').onclick = chooseWorkspace;
+        document.getElementById('workspaceRefreshBtn').onclick = refreshAssetLibrary;
+        document.getElementById('saveProjectBtn').onclick = saveProject;
+        document.getElementById('openProjectBtn').onclick = async () => {
+            const file = await pickProjectFile();
+            if (file) await openProjectFromFile(file);
+        };
+        document.getElementById('projectInput').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) openProjectFromFile(file);
+            e.target.value = null;
+        });
+        document.getElementById('canvasPreset').onchange = function () {
+            if (this.value === 'custom') return;
+            const { widthCm, heightCm } = orientCmSize(...this.value.split('x').map(Number));
+            applyCanvasSize(widthCm, heightCm);
+        };
+        document.getElementById('canvasOrientation').onchange = () => {
+            const { widthCm, heightCm } = getPresetCmSize();
+            const oriented = orientCmSize(widthCm, heightCm);
+            applyCanvasSize(oriented.widthCm, oriented.heightCm);
+        };
+        document.getElementById('applyCanvasSizeBtn').onclick = () => {
+            document.getElementById('canvasPreset').value = 'custom';
+            const { widthCm, heightCm } = getCustomCanvasSizeFromInputs();
+            const oriented = orientCmSize(widthCm, heightCm);
+            applyCanvasSize(oriented.widthCm, oriented.heightCm);
+        };
+        document.getElementById('jpgQualityInput').oninput = function () {
+            document.getElementById('jpgQualityValue').textContent = `${Math.round(parseFloat(this.value) * 100)}%`;
+        };
+        document.getElementById('saveAsBtn').onclick = () => {
+            const format = document.getElementById('exportFormatInput').value === 'jpg' ? 'jpg' : 'png';
+            saveComposite(format);
+        };
+        document.getElementById('saveImageBtn').onclick = () => saveComposite('png');
+        document.getElementById('saveJpgBtn').onclick = () => saveComposite('jpg');
+        document.getElementById('sendSplitterBtn').onclick = () => sendCompositeToTool('beeld_splitter.html', 'Beeld Splitter');
+        document.getElementById('sendAestheticBtn').onclick = () => sendCompositeToTool('aesthetic_filter_studio.html', 'Aesthetic Filter Studio');
+        /* via de workflow (poort 8765) gaat de compositie naar stap 2 en Flux clair-obscur. */
+        const viaPtpWorkflow = location.port === '8765';
+        if (viaPtpWorkflow) document.getElementById('sendClairBtn').textContent = 'Naar Flux clair-obscur (stap 2)';
+        document.getElementById('sendClairBtn').onclick = () => viaPtpWorkflow
+            ? naarFluxClairObscur()
+            : sendCompositeToTool('clair_obscura_studio.html', 'Clair-Obscura Studio');
+
+        async function naarFluxClairObscur() {
+            const id = new URLSearchParams(location.search).get('ptp') || '';
+            const venster = window.open('about:blank', '_blank');
+            try {
+                const beeld = exportCompositeDataURL('png');
+                const r = await fetch('/api/collagemaker-flux', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, beeld, sterkte: 'sterk' })
+                });
+                const antwoord = await r.json();
+                if (!r.ok || antwoord.fout) throw new Error(antwoord.fout || r.status);
+                showWorkspaceToast(`${antwoord.naam} staat in stap 2; Flux clair-obscur loopt`);
+                if (venster) venster.location.href = '/workflow.html#stap2'; else window.open('/workflow.html#stap2', '_blank');
+            } catch (err) {
+                if (venster) venster.close();
+                console.error(err);
+                alert(`Naar Flux clair-obscur mislukt: ${err.message || err}`);
+            }
+        }
+
+        // === Opslaan (PNG/JPG) met map-keuze (File System Access API) ===
+        function dataURLToBlob(dataURL) {
+            const parts = dataURL.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+            const bstr = atob(parts[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) u8arr[n] = bstr.charCodeAt(n);
+            return new Blob([u8arr], { type: mime });
+        }
+
+        const maxExportBytes = 2 * 1024 * 1024;
+
+        function loadImageFromDataURL(dataURL) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = dataURL;
+            });
+        }
+
+        function canvasToBlob(sourceCanvas, mimeType, quality) {
+            return new Promise(resolve => {
+                sourceCanvas.toBlob(blob => resolve(blob), mimeType, quality);
+            });
+        }
+
+        async function renderScaledExportBlob(img, scale, mimeType, quality) {
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            exportCanvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+
+            const exportCtx = exportCanvas.getContext('2d');
+            if (mimeType === 'image/jpeg') {
+                exportCtx.fillStyle = '#ffffff';
+                exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            }
+            exportCtx.imageSmoothingEnabled = true;
+            exportCtx.imageSmoothingQuality = 'high';
+            exportCtx.drawImage(img, 0, 0, exportCanvas.width, exportCanvas.height);
+
+            return await canvasToBlob(exportCanvas, mimeType, quality);
+        }
+
+        async function makeExportBlobUnderLimit(dataURL, format, shouldLimit = true) {
+            const firstBlob = dataURLToBlob(dataURL);
+            if (!shouldLimit) return firstBlob;
+            if (firstBlob.size <= maxExportBytes) return firstBlob;
+
+            const img = await loadImageFromDataURL(dataURL);
+            const isJpeg = format === 'jpg';
+            const mimeType = isJpeg ? 'image/jpeg' : 'image/png';
+            let bestBlob = firstBlob;
+
+            if (isJpeg) {
+                let scale = 1;
+                let quality = 0.88;
+
+                for (let attempt = 0; attempt < 24; attempt += 1) {
+                    const blob = await renderScaledExportBlob(img, scale, mimeType, quality);
+                    if (blob && blob.size < bestBlob.size) bestBlob = blob;
+                    if (blob && blob.size <= maxExportBytes) return blob;
+
+                    if (quality > 0.52) {
+                        quality -= 0.08;
+                    } else {
+                        scale *= 0.86;
+                        quality = 0.82;
+                    }
+                }
+            } else {
+                let scale = Math.min(0.94, Math.sqrt(maxExportBytes / firstBlob.size) * 0.96);
+
+                for (let attempt = 0; attempt < 24; attempt += 1) {
+                    const blob = await renderScaledExportBlob(img, scale, mimeType);
+                    if (blob && blob.size < bestBlob.size) bestBlob = blob;
+                    if (blob && blob.size <= maxExportBytes) return blob;
+                    scale *= 0.84;
+                }
+            }
+
+            if (bestBlob.size > maxExportBytes) {
+                alert('De export is zo complex dat 2 MB niet exact haalbaar was zonder extreem te verkleinen. Er wordt de kleinste versie opgeslagen die de browser kon maken.');
+            }
+            return bestBlob;
+        }
+
+        function openWorkflowDb() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('ptp-image-workflow', 3);
+                let settled = false;
+                const fail = error => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timeoutId);
+                    reject(error);
+                };
+                const timeoutId = setTimeout(() => fail(new Error(
+                    'De werkopslag reageert niet. Sluit andere appvensters en probeer opnieuw.'
+                )), 10000);
+                request.onupgradeneeded = () => {
+                    if (settled) {
+                        request.transaction.abort();
+                        return;
+                    }
+                    for (const storeName of ['handoff', 'settings']) {
+                        if (!request.result.objectStoreNames.contains(storeName)) {
+                            request.result.createObjectStore(storeName);
+                        }
+                    }
+                };
+                request.onsuccess = () => {
+                    const db = request.result;
+                    db.onversionchange = () => db.close();
+                    if (settled) {
+                        db.close();
+                        return;
+                    }
+                    settled = true;
+                    clearTimeout(timeoutId);
+                    resolve(db);
+                };
+                request.onerror = () => fail(request.error);
+                request.onblocked = () => fail(new Error(
+                    'De werkopslag is geblokkeerd. Sluit andere appvensters en probeer opnieuw.'
+                ));
+            });
+        }
+
+        async function saveWorkflowHandoff(payload) {
+            const db = await openWorkflowDb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('handoff', 'readwrite');
+                tx.objectStore('handoff').put(payload, 'latest');
+                tx.oncomplete = () => {
+                    db.close();
+                    resolve();
+                };
+                tx.onerror = () => {
+                    db.close();
+                    reject(tx.error);
+                };
+            });
+        }
+
+        function blobToDataURL(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function saveBlobWithPickerOrDownload(blob, suggestedName, pickerTypes) {
+            // In Chromium (Chrome/Edge) op https/localhost kan je via "Opslaan als..." zelf een map kiezen.
+            if (window.showSaveFilePicker) {
+                try {
+                    const pickerOptions = {
+                        id: `${filePickerId}-opslaan`,
+                        suggestedName,
+                        types: pickerTypes,
+                        excludeAcceptAllOption: false
+                    };
+                    const startIn = await getRecentPickerStartIn(recentImageSaveKey, recentImageOpenKey);
+                    if (startIn) pickerOptions.startIn = startIn;
+
+                    const handle = await window.showSaveFilePicker(pickerOptions);
+                    const writable = await handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    await saveWorkflowValue(recentImageSaveKey, handle);
+                    return true;
+                } catch (err) {
+                    // Annuleren door de gebruiker = gewoon stoppen
+                    if (err && err.name === 'AbortError') return false;
+                    console.error(err);
+                }
+            }
+
+            // Fallback: gewone download (browser gebruikt je standaard downloadmap)
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = suggestedName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return true;
+        }
+
+        async function saveTextFile(text, suggestedName, pickerTypes) {
+            const blob = new Blob([text], { type: 'application/json' });
+            if (window.showSaveFilePicker) {
+                try {
+                    const pickerOptions = {
+                        id: `${filePickerId}-project-opslaan`,
+                        suggestedName,
+                        types: pickerTypes,
+                        excludeAcceptAllOption: false
+                    };
+                    const startIn = await getRecentPickerStartIn(projectSaveKey, projectOpenKey);
+                    if (startIn) pickerOptions.startIn = startIn;
+                    const handle = await window.showSaveFilePicker(pickerOptions);
+                    const writable = await handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    await saveWorkflowValue(projectSaveKey, handle);
+                    return true;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return false;
+                    console.error(err);
+                }
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = suggestedName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return true;
+        }
+
+        async function pickProjectFile() {
+            const fallbackInput = document.getElementById('projectInput');
+            if (!window.showOpenFilePicker) {
+                fallbackInput.click();
+                return null;
+            }
+            try {
+                const pickerOptions = {
+                    id: `${filePickerId}-project-openen`,
+                    types: [{ description: 'Collage project', accept: { 'application/json': ['.json'] } }],
+                    excludeAcceptAllOption: false,
+                    multiple: false
+                };
+                const startIn = await getRecentPickerStartIn(projectOpenKey, projectSaveKey);
+                if (startIn) pickerOptions.startIn = startIn;
+                const [handle] = await window.showOpenFilePicker(pickerOptions);
+                await saveWorkflowValue(projectOpenKey, handle);
+                return await handle.getFile();
+            } catch (err) {
+                if (err && err.name === 'AbortError') return null;
+                console.error(err);
+                fallbackInput.click();
+                return null;
+            }
+        }
+
+        async function saveProject() {
+            if (await saveProjectToWorkspace(false)) return;
+            const project = getProjectData();
+            await saveTextFile(
+                JSON.stringify(project, null, 2),
+                'collage-project.json',
+                [{ description: 'Collage project', accept: { 'application/json': ['.json'] } }]
+            );
+        }
+
+        async function loadProjectData(project) {
+            const canvasData = project && (project.canvas || project);
+            if (!canvasData || !Array.isArray(canvasData.objects)) {
+                throw new Error('Dit projectbestand lijkt geen geldige collage te bevatten.');
+            }
+            clearTimeout(workspaceAutoSaveTimer);
+            workspaceAutoSaveTimer = null;
+            isRestoring = true;
+            try {
+                await new Promise((resolve, reject) => {
+                    try {
+                        canvas.loadFromJSON(canvasData, resolve);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+                originalBgWidth = canvasData.originalBgWidth || 0;
+                originalBgHeight = canvasData.originalBgHeight || 0;
+                artboardWidth = canvasData.artboardWidth || canvasData.width || artboardWidth;
+                artboardHeight = canvasData.artboardHeight || canvasData.height || artboardHeight;
+                artboardWidthCm = canvasData.artboardWidthCm || pxToCm(artboardWidth);
+                artboardHeightCm = canvasData.artboardHeightCm || pxToCm(artboardHeight);
+                artboardWidth = cmToPx(artboardWidthCm);
+                artboardHeight = cmToPx(artboardHeightCm);
+                updateCanvasSizeInputs();
+                resizeCanvas();
+                ensureAllLayerMeta();
+                if (project.exportOptions) setExportOptions(project.exportOptions);
+                editBackgroundBtn.style.display = canvas.backgroundImage ? 'inline-block' : 'none';
+                isEditingBackground = false;
+                editBackgroundBtn.classList.remove('active');
+                canvas.discardActiveObject();
+                canvas.renderAll();
+                hidePanel();
+            } finally {
+                isRestoring = false;
+            }
+            stateHistory.length = 0;
+            currentState = -1;
+            saveState({ type: 'projectLoaded' });
+            return true;
+        }
+
+        async function openProjectFromFile(file) {
+            if (!file) return;
+            try {
+                const text = await file.text();
+                await loadProjectData(JSON.parse(text));
+            } catch (err) {
+                console.error(err);
+                alert('Het project kon niet worden geopend. Controleer of dit een geldig JSON-projectbestand is.');
+            }
+        }
+
+        const backgroundEditorState = {
+            target: null,
+            original: null,
+            working: null,
+            pickedColor: null,
+            pickedPoint: null,
+            mode: 'pick',
+            drawing: false,
+            session: 0,
+            applying: false
+        };
+
+        function replaceEditedImage(target, image, resultName) {
+            const previousFilters = target.filters;
+            const previousElement = target._originalElement;
+            const isBackground = target === canvas.backgroundImage;
+            const displayWidth = target.getScaledWidth();
+            const displayHeight = target.getScaledHeight();
+            // The editor's pixels already include the filters. setElement applies
+            // any filters still attached to the object, so clear them first.
+            target.filters = [];
+            try {
+                target.setElement(image);
+            } catch (err) {
+                target.filters = previousFilters;
+                if (previousElement) target.setElement(previousElement);
+                throw err;
+            }
+            target.sourceName = resultName;
+            if (isBackground) {
+                originalBgWidth = target.width;
+                originalBgHeight = target.height;
+                target.set({ selectable: false, evented: false, originX: 'left', originY: 'top' });
+                refreshBackgroundDisplay();
+            } else {
+                target.set({ scaleX: displayWidth / target.width, scaleY: displayHeight / target.height });
+                target.setCoords();
+            }
+            canvas.requestRenderAll();
+        }
+
+        async function archiveEditorResult(resultName, blob, handle) {
+            if (!handle) return false;
+            try {
+                const saved = await writeWorkspaceFile(resultName, blob, handle);
+                if (saved && workspaceHandle === handle) await refreshAssetLibrary();
+                return saved;
+            } catch (err) {
+                console.error(err);
+                setWorkspaceStatus('De bewerking staat in de collage, maar kon niet in de werkmap worden bewaard.', 'warning');
+                return false;
+            }
+        }
+
+        function setBackgroundEditorMode(mode) {
+            backgroundEditorState.mode = mode;
+            document.getElementById('backgroundPickBtn').classList.toggle('active', mode === 'pick');
+            document.getElementById('backgroundEraseBtn').classList.toggle('active', mode === 'erase');
+            document.getElementById('backgroundRestoreBtn').classList.toggle('active', mode === 'restore');
+        }
+
+        function renderBackgroundEditor() {
+            const editorCanvas = document.getElementById('backgroundEditorCanvas');
+            if (!backgroundEditorState.working) return;
+            editorCanvas.getContext('2d').putImageData(backgroundEditorState.working, 0, 0);
+        }
+
+        function copyImageData(imageData) {
+            return new ImageData(new Uint8ClampedArray(imageData.data), imageData.width, imageData.height);
+        }
+
+        function getBackgroundEditorPoint(event) {
+            const editorCanvas = document.getElementById('backgroundEditorCanvas');
+            const rect = editorCanvas.getBoundingClientRect();
+            return {
+                x: Math.max(0, Math.min(editorCanvas.width - 1, Math.floor((event.clientX - rect.left) * editorCanvas.width / rect.width))),
+                y: Math.max(0, Math.min(editorCanvas.height - 1, Math.floor((event.clientY - rect.top) * editorCanvas.height / rect.height)))
+            };
+        }
+
+        function chooseBackgroundPixel(point) {
+            const data = backgroundEditorState.original.data;
+            const offset = (point.y * backgroundEditorState.original.width + point.x) * 4;
+            backgroundEditorState.pickedPoint = point;
+            backgroundEditorState.pickedColor = [data[offset], data[offset + 1], data[offset + 2]];
+            const [r, g, b] = backgroundEditorState.pickedColor;
+            const button = document.getElementById('backgroundPickBtn');
+            button.textContent = `Gekozen kleur: rgb(${r}, ${g}, ${b})`;
+            button.style.boxShadow = `inset 5px 0 rgb(${r}, ${g}, ${b})`;
+            showWorkspaceToast('Achtergrondkleur gekozen');
+        }
+
+        function removePickedBackground() {
+            const state = backgroundEditorState;
+            if (!state.pickedColor || !state.pickedPoint || !state.original) {
+                alert('Klik eerst in de afbeelding op het deel dat transparant moet worden.');
+                setBackgroundEditorMode('pick');
+                return;
+            }
+            const width = state.original.width;
+            const height = state.original.height;
+            const source = state.original.data;
+            const result = copyImageData(state.original);
+            const tolerance = Number(document.getElementById('backgroundTolerance').value);
+            const limit = tolerance * tolerance * 3;
+            const [red, green, blue] = state.pickedColor;
+            const visited = new Uint8Array(width * height);
+            const stack = new Int32Array(width * height);
+            let stackSize = 0;
+            const startIndex = state.pickedPoint.y * width + state.pickedPoint.x;
+            visited[startIndex] = 1;
+            stack[stackSize++] = startIndex;
+            const queuePixel = index => {
+                if (visited[index]) return;
+                visited[index] = 1;
+                stack[stackSize++] = index;
+            };
+
+            while (stackSize) {
+                const index = stack[--stackSize];
+                const offset = index * 4;
+                const dr = source[offset] - red;
+                const dg = source[offset + 1] - green;
+                const db = source[offset + 2] - blue;
+                if ((dr * dr + dg * dg + db * db) > limit) continue;
+                result.data[offset + 3] = 0;
+                const x = index % width;
+                const y = Math.floor(index / width);
+                if (x > 0) queuePixel(index - 1);
+                if (x + 1 < width) queuePixel(index + 1);
+                if (y > 0) queuePixel(index - width);
+                if (y + 1 < height) queuePixel(index + width);
+            }
+            state.working = result;
+            renderBackgroundEditor();
+            setBackgroundEditorMode('erase');
+        }
+
+        function paintBackgroundMask(point) {
+            const state = backgroundEditorState;
+            if (!state.working || !state.original) return;
+            const radius = Number(document.getElementById('backgroundBrushSize').value) / 2;
+            const minX = Math.max(0, Math.floor(point.x - radius));
+            const maxX = Math.min(state.working.width - 1, Math.ceil(point.x + radius));
+            const minY = Math.max(0, Math.floor(point.y - radius));
+            const maxY = Math.min(state.working.height - 1, Math.ceil(point.y + radius));
+            const radiusSquared = radius * radius;
+            for (let y = minY; y <= maxY; y += 1) {
+                for (let x = minX; x <= maxX; x += 1) {
+                    const dx = x - point.x;
+                    const dy = y - point.y;
+                    if ((dx * dx + dy * dy) > radiusSquared) continue;
+                    const offset = (y * state.working.width + x) * 4 + 3;
+                    state.working.data[offset] = state.mode === 'erase' ? 0 : state.original.data[offset];
+                }
+            }
+            renderBackgroundEditor();
+        }
+
+        function closeBackgroundEditor() {
+            backgroundEditorState.session += 1;
+            document.getElementById('background-editor-overlay').style.display = 'none';
+            backgroundEditorState.target = null;
+            backgroundEditorState.original = null;
+            backgroundEditorState.working = null;
+            backgroundEditorState.drawing = false;
+            backgroundEditorState.applying = false;
+        }
+
+        async function openBackgroundEditor() {
+            const target = isEditingBackground ? canvas.backgroundImage : canvas.getActiveObject();
+            if (!target || !(target instanceof fabric.Image) || target.type === 'activeSelection') {
+                alert("Selecteer eerst een afbeelding, of kies 'Bewerk Achtergrond' voor de achtergrond.");
+                return;
+            }
+
+            closeBackgroundEditor();
+            const session = backgroundEditorState.session;
+            const dataURL = target.toDataURL({
+                format: 'png',
+                multiplier: 1,
+                enableRetinaScaling: false,
+                withoutTransform: true,
+                withoutShadow: true
+            });
+            const image = await loadImageFromDataURL(dataURL);
+            if (session !== backgroundEditorState.session) return;
+            const editorCanvas = document.getElementById('backgroundEditorCanvas');
+            editorCanvas.width = image.naturalWidth || image.width;
+            editorCanvas.height = image.naturalHeight || image.height;
+            const context = editorCanvas.getContext('2d', { willReadFrequently: true });
+            context.clearRect(0, 0, editorCanvas.width, editorCanvas.height);
+            context.drawImage(image, 0, 0);
+            const imageData = context.getImageData(0, 0, editorCanvas.width, editorCanvas.height);
+            backgroundEditorState.target = target;
+            backgroundEditorState.original = copyImageData(imageData);
+            backgroundEditorState.working = copyImageData(imageData);
+            backgroundEditorState.pickedColor = null;
+            backgroundEditorState.pickedPoint = null;
+            document.getElementById('backgroundPickBtn').textContent = '1. Achtergrond aanwijzen';
+            document.getElementById('backgroundPickBtn').style.boxShadow = '';
+            setBackgroundEditorMode('pick');
+            document.getElementById('backgroundEditorApply').disabled = false;
+            document.getElementById('background-editor-overlay').style.display = 'flex';
+        }
+
+        async function applyBackgroundEditorResult() {
+            const target = backgroundEditorState.target;
+            if (!target || !backgroundEditorState.working || backgroundEditorState.applying) return;
+            const session = backgroundEditorState.session;
+            const handle = workspaceHandle;
+            const isCurrent = () => session === backgroundEditorState.session && target === backgroundEditorState.target;
+            backgroundEditorState.applying = true;
+            document.getElementById('backgroundEditorApply').disabled = true;
+            const editorCanvas = document.getElementById('backgroundEditorCanvas');
+            const resultUrl = editorCanvas.toDataURL('image/png');
+            try {
+                const image = await loadImageFromDataURL(resultUrl);
+                if (!isCurrent()) return;
+                const blob = dataURLToBlob(resultUrl);
+                const stem = safeFileName(target.sourceName || 'afbeelding.png').replace(/\.[^.]+$/, '');
+                const resultName = `${timestampForFile()}_${stem}_zonder-achtergrond.png`;
+                replaceEditedImage(target, image, resultName);
+                saveState({ type: 'backgroundRemoved' });
+                closeBackgroundEditor();
+                showWorkspaceToast('Bewerking in de collage gezet');
+                await archiveEditorResult(resultName, blob, handle);
+            } catch (err) {
+                if (!isCurrent()) return;
+                console.error(err);
+                backgroundEditorState.applying = false;
+                document.getElementById('backgroundEditorApply').disabled = false;
+                alert('De bewerking kon niet worden toegepast. Probeer het opnieuw.');
+            }
+        }
+
+        const backgroundEditorCanvas = document.getElementById('backgroundEditorCanvas');
+        backgroundEditorCanvas.addEventListener('pointerdown', event => {
+            const point = getBackgroundEditorPoint(event);
+            if (backgroundEditorState.mode === 'pick') {
+                chooseBackgroundPixel(point);
+                return;
+            }
+            backgroundEditorState.drawing = true;
+            backgroundEditorCanvas.setPointerCapture(event.pointerId);
+            paintBackgroundMask(point);
+        });
+        backgroundEditorCanvas.addEventListener('pointermove', event => {
+            if (backgroundEditorState.drawing) paintBackgroundMask(getBackgroundEditorPoint(event));
+        });
+        backgroundEditorCanvas.addEventListener('pointerup', () => { backgroundEditorState.drawing = false; });
+        backgroundEditorCanvas.addEventListener('pointercancel', () => { backgroundEditorState.drawing = false; });
+        document.getElementById('backgroundPickBtn').onclick = () => setBackgroundEditorMode('pick');
+        document.getElementById('backgroundAutoBtn').onclick = removePickedBackground;
+        document.getElementById('backgroundEraseBtn').onclick = () => setBackgroundEditorMode('erase');
+        document.getElementById('backgroundRestoreBtn').onclick = () => setBackgroundEditorMode('restore');
+        document.getElementById('backgroundResetBtn').onclick = () => {
+            backgroundEditorState.working = copyImageData(backgroundEditorState.original);
+            renderBackgroundEditor();
+        };
+        document.getElementById('backgroundEditorApply').onclick = applyBackgroundEditorResult;
+        document.getElementById('backgroundEditorCancel').onclick = closeBackgroundEditor;
+        document.getElementById('backgroundTolerance').oninput = function () {
+            document.getElementById('backgroundToleranceValue').textContent = this.value;
+        };
+        document.getElementById('backgroundBrushSize').oninput = function () {
+            document.getElementById('backgroundBrushSizeValue').textContent = this.value;
+        };
+
+        const objectRemovalState = {
+            target: null,
+            image: null,
+            sourceDataURL: '',
+            drawing: false,
+            lastPoint: null,
+            history: [],
+            session: 0,
+            abortController: null
+        };
+
+        function renderObjectRemovalMask() {
+            const visibleCanvas = document.getElementById('objectRemovalCanvas');
+            const maskCanvas = document.getElementById('objectRemovalMaskCanvas');
+            if (!objectRemovalState.image) return;
+            const context = visibleCanvas.getContext('2d');
+            context.clearRect(0, 0, visibleCanvas.width, visibleCanvas.height);
+            context.drawImage(objectRemovalState.image, 0, 0, visibleCanvas.width, visibleCanvas.height);
+            context.save();
+            context.globalAlpha = 0.48;
+            context.drawImage(maskCanvas, 0, 0);
+            context.restore();
+            document.getElementById('objectRemovalUndo').disabled = !objectRemovalState.history.length;
+        }
+
+        function getObjectRemovalPoint(event) {
+            const visibleCanvas = document.getElementById('objectRemovalCanvas');
+            const rect = visibleCanvas.getBoundingClientRect();
+            return {
+                x: Math.max(0, Math.min(visibleCanvas.width - 1, (event.clientX - rect.left) * visibleCanvas.width / rect.width)),
+                y: Math.max(0, Math.min(visibleCanvas.height - 1, (event.clientY - rect.top) * visibleCanvas.height / rect.height))
+            };
+        }
+
+        function paintObjectRemovalMask(from, to, size = Number(document.getElementById('objectRemovalBrushSize').value), shouldRender = true) {
+            const maskCanvas = document.getElementById('objectRemovalMaskCanvas');
+            const context = maskCanvas.getContext('2d');
+            context.save();
+            context.globalCompositeOperation = 'source-over';
+            context.strokeStyle = 'rgba(255, 50, 50, 1)';
+            context.fillStyle = 'rgba(255, 50, 50, 1)';
+            context.lineWidth = size;
+            context.lineCap = 'round';
+            context.lineJoin = 'round';
+            context.beginPath();
+            context.moveTo(from.x, from.y);
+            context.lineTo(to.x, to.y);
+            context.stroke();
+            context.beginPath();
+            context.arc(to.x, to.y, size / 2, 0, Math.PI * 2);
+            context.fill();
+            context.restore();
+            if (shouldRender) renderObjectRemovalMask();
+        }
+
+        function redrawObjectRemovalStrokes() {
+            const maskCanvas = document.getElementById('objectRemovalMaskCanvas');
+            maskCanvas.getContext('2d').clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            objectRemovalState.history.forEach(stroke => {
+                stroke.points.forEach((point, index) => {
+                    const previous = index ? stroke.points[index - 1] : point;
+                    paintObjectRemovalMask(previous, point, stroke.size, false);
+                });
+            });
+            renderObjectRemovalMask();
+        }
+
+        function closeObjectRemovalEditor() {
+            objectRemovalState.session += 1;
+            if (objectRemovalState.abortController) objectRemovalState.abortController.abort();
+            objectRemovalState.abortController = null;
+            document.getElementById('object-removal-overlay').style.display = 'none';
+            objectRemovalState.target = null;
+            objectRemovalState.image = null;
+            objectRemovalState.sourceDataURL = '';
+            objectRemovalState.drawing = false;
+            objectRemovalState.history = [];
+        }
+
+        async function openObjectRemovalEditor() {
+            const target = isEditingBackground ? canvas.backgroundImage : canvas.getActiveObject();
+            if (!target || !(target instanceof fabric.Image) || target.type === 'activeSelection') {
+                alert("Selecteer eerst een afbeelding, of kies 'Bewerk Achtergrond' voor de achtergrond.");
+                return;
+            }
+            closeObjectRemovalEditor();
+            const session = objectRemovalState.session;
+            const sourceDataURL = target.toDataURL({
+                format: 'png',
+                multiplier: 1,
+                enableRetinaScaling: false,
+                withoutTransform: true,
+                withoutShadow: true
+            });
+            const image = await loadImageFromDataURL(sourceDataURL);
+            if (session !== objectRemovalState.session) return;
+            const visibleCanvas = document.getElementById('objectRemovalCanvas');
+            const maskCanvas = document.getElementById('objectRemovalMaskCanvas');
+            visibleCanvas.width = image.naturalWidth || image.width;
+            visibleCanvas.height = image.naturalHeight || image.height;
+            maskCanvas.width = visibleCanvas.width;
+            maskCanvas.height = visibleCanvas.height;
+            maskCanvas.getContext('2d').clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            objectRemovalState.target = target;
+            objectRemovalState.image = image;
+            objectRemovalState.sourceDataURL = sourceDataURL;
+            objectRemovalState.history = [];
+            objectRemovalState.lastPoint = null;
+            document.getElementById('objectRemovalStatus').textContent = 'Schilder eerst over het ongewenste element.';
+            document.getElementById('objectRemovalApply').disabled = false;
+            renderObjectRemovalMask();
+            document.getElementById('object-removal-overlay').style.display = 'flex';
+        }
+
+        async function applyObjectRemoval() {
+            const target = objectRemovalState.target;
+            const maskCanvas = document.getElementById('objectRemovalMaskCanvas');
+            if (!target || !objectRemovalState.sourceDataURL || objectRemovalState.abortController) return;
+            const maskContext = maskCanvas.getContext('2d');
+            const maskPixels = maskContext.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
+            let hasMask = false;
+            for (let index = 3; index < maskPixels.length; index += 4) {
+                if (maskPixels[index]) {
+                    hasMask = true;
+                    break;
+                }
+            }
+            if (!hasMask) {
+                alert('Schilder eerst rood over het element dat moet verdwijnen.');
+                return;
+            }
+
+            const applyButton = document.getElementById('objectRemovalApply');
+            const status = document.getElementById('objectRemovalStatus');
+            const session = objectRemovalState.session;
+            const handle = workspaceHandle;
+            const controller = new AbortController();
+            objectRemovalState.abortController = controller;
+            const isCurrent = () => session === objectRemovalState.session && target === objectRemovalState.target && !controller.signal.aborted;
+            applyButton.disabled = true;
+            status.textContent = 'Python werkt het geschilderde gebied weg...';
+            try {
+                const response = await fetch('/api/inpaint', {
+                    method: 'POST',
+                    signal: controller.signal,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image: objectRemovalState.sourceDataURL,
+                        mask: maskCanvas.toDataURL('image/png'),
+                        radius: Number(document.getElementById('objectRemovalRadius').value)
+                    })
+                });
+                if (!isCurrent()) return;
+                const result = await response.json();
+                if (!isCurrent()) return;
+                if (!response.ok || !result.ok || !result.image) {
+                    throw new Error(result.error || 'De Python-bewerking is mislukt.');
+                }
+
+                const image = await loadImageFromDataURL(result.image);
+                if (!isCurrent()) return;
+                const blob = dataURLToBlob(result.image);
+                const stem = safeFileName(target.sourceName || 'afbeelding.png').replace(/\.[^.]+$/, '');
+                const resultName = `${timestampForFile()}_${stem}_element-weggewerkt.png`;
+                // No asynchronous work may separate the final session check from
+                // this commit. Annuleren invalidates all earlier pending work.
+                replaceEditedImage(target, image, resultName);
+                saveState({ type: 'objectRemovedWithBrush' });
+                closeObjectRemovalEditor();
+                showWorkspaceToast(`Element weggewerkt met ${result.engine || 'Python'}`);
+                await archiveEditorResult(resultName, blob, handle);
+            } catch (err) {
+                if (!isCurrent()) return;
+                console.error(err);
+                objectRemovalState.abortController = null;
+                status.textContent = `Niet gelukt: ${err.message || err}. Start de collage via controller.py.`;
+                applyButton.disabled = false;
+            }
+        }
+
+        const objectRemovalCanvas = document.getElementById('objectRemovalCanvas');
+        objectRemovalCanvas.addEventListener('pointerdown', event => {
+            objectRemovalState.drawing = true;
+            objectRemovalState.lastPoint = getObjectRemovalPoint(event);
+            objectRemovalState.history.push({
+                size: Number(document.getElementById('objectRemovalBrushSize').value),
+                points: [objectRemovalState.lastPoint]
+            });
+            objectRemovalCanvas.setPointerCapture(event.pointerId);
+            paintObjectRemovalMask(objectRemovalState.lastPoint, objectRemovalState.lastPoint);
+        });
+        objectRemovalCanvas.addEventListener('pointermove', event => {
+            if (!objectRemovalState.drawing) return;
+            const point = getObjectRemovalPoint(event);
+            const stroke = objectRemovalState.history[objectRemovalState.history.length - 1];
+            stroke.points.push(point);
+            paintObjectRemovalMask(objectRemovalState.lastPoint, point, stroke.size);
+            objectRemovalState.lastPoint = point;
+        });
+        objectRemovalCanvas.addEventListener('pointerup', () => {
+            objectRemovalState.drawing = false;
+            objectRemovalState.lastPoint = null;
+            document.getElementById('objectRemovalStatus').textContent = 'Masker klaar. Schilder verder of laat Python het element wegwerken.';
+        });
+        objectRemovalCanvas.addEventListener('pointercancel', () => {
+            objectRemovalState.drawing = false;
+            objectRemovalState.lastPoint = null;
+        });
+        document.getElementById('objectRemovalUndo').onclick = () => {
+            if (!objectRemovalState.history.length) return;
+            objectRemovalState.history.pop();
+            redrawObjectRemovalStrokes();
+        };
+        document.getElementById('objectRemovalReset').onclick = () => {
+            const maskCanvas = document.getElementById('objectRemovalMaskCanvas');
+            maskCanvas.getContext('2d').clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            objectRemovalState.history = [];
+            renderObjectRemovalMask();
+        };
+        document.getElementById('objectRemovalApply').onclick = applyObjectRemoval;
+        document.getElementById('objectRemovalCancel').onclick = closeObjectRemovalEditor;
+        document.getElementById('objectRemovalBrushSize').oninput = function () {
+            document.getElementById('objectRemovalBrushSizeValue').textContent = this.value;
+        };
+        document.getElementById('objectRemovalRadius').oninput = function () {
+            document.getElementById('objectRemovalRadiusValue').textContent = this.value;
+        };
+
+        function getExportOptions() {
+            return {
+                format: document.getElementById('exportFormatInput').value || 'png',
+                scale: parseFloat(document.getElementById('exportScaleInput').value) || 1,
+                jpgQuality: parseFloat(document.getElementById('jpgQualityInput').value) || 0.95,
+                transparentPng: document.getElementById('transparentPngInput').checked,
+                limitSize: document.getElementById('limitExportSizeInput').checked
+            };
+        }
+
+        function setExportOptions(options) {
+            if (!options) return;
+            if (options.format) document.getElementById('exportFormatInput').value = options.format === 'jpg' ? 'jpg' : 'png';
+            if (options.scale) document.getElementById('exportScaleInput').value = String(options.scale);
+            if (options.jpgQuality) {
+                document.getElementById('jpgQualityInput').value = String(options.jpgQuality);
+                document.getElementById('jpgQualityValue').textContent = `${Math.round(options.jpgQuality * 100)}%`;
+            }
+            if (typeof options.transparentPng === 'boolean') document.getElementById('transparentPngInput').checked = options.transparentPng;
+            if (typeof options.limitSize === 'boolean') document.getElementById('limitExportSizeInput').checked = options.limitSize;
+        }
+
+        function exportCompositeDataURL(format) {
+            canvas.discardActiveObject();
+            canvas.renderAll();
+
+            const isJpeg = (format === 'jpg');
+            const options = getExportOptions();
+            const previousBackgroundColor = canvas.backgroundColor;
+            if (isJpeg || !options.transparentPng) {
+                canvas.backgroundColor = '#ffffff';
+                canvas.renderAll();
+            }
+
+            const dataURL = canvas.toDataURL({
+                format: isJpeg ? 'jpeg' : 'png',
+                quality: isJpeg ? options.jpgQuality : 1.0,
+                multiplier: options.scale,
+                enableRetinaScaling: true
+            });
+
+            canvas.backgroundColor = previousBackgroundColor;
+            canvas.renderAll();
+            return dataURL;
+        }
+
+        async function saveComposite(format) {
+            const dataURL = exportCompositeDataURL(format);
+            if (!dataURL) return;
+
+            const options = getExportOptions();
+            const blob = await makeExportBlobUnderLimit(dataURL, format, options.limitSize);
+            const isJpeg = (format === 'jpg');
+            const filename = isJpeg ? 'compositie.jpg' : 'compositie.png';
+
+            const pickerTypes = isJpeg
+                ? [{ description: 'JPEG-afbeelding', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }]
+                : [{ description: 'PNG-afbeelding', accept: { 'image/png': ['.png'] } }];
+
+            if (workspaceHandle && await writeWorkspaceFile(
+                `${timestampForFile()}_${filename}`,
+                blob
+            )) {
+                await saveProjectToWorkspace(true);
+                showWorkspaceToast(`Export bewaard in ${workspaceHandle.name}`);
+                return;
+            }
+            await saveBlobWithPickerOrDownload(blob, filename, pickerTypes);
+        }
+
+        async function sendCompositeToTool(toolFile, toolName) {
+            const targetUrl = new URL(toolFile, window.location.href).href;
+            const targetWindow = window.open('about:blank', '_blank');
+            const dataURL = exportCompositeDataURL('png');
+            if (!dataURL) {
+                if (targetWindow) targetWindow.close();
+                return;
+            }
+
+            try {
+                const blob = await makeExportBlobUnderLimit(dataURL, 'png');
+                const payload = {
+                    source: 'collage-embleem',
+                    name: 'compositie-uit-collage.png',
+                    type: 'image/png',
+                    blob,
+                    createdAt: Date.now()
+                };
+                window.ptpImageWorkflowHandoff = payload;
+                try {
+                    await saveWorkflowHandoff(payload);
+                } catch (dbError) {
+                    localStorage.setItem('ptp-image-workflow:handoff', JSON.stringify({
+                        ...payload,
+                        blob: undefined,
+                        dataURL: await blobToDataURL(blob)
+                    }));
+                }
+                if (targetWindow) {
+                    targetWindow.location.href = targetUrl;
+                } else {
+                    window.location.href = targetUrl;
+                }
+            } catch (err) {
+                if (targetWindow) targetWindow.close();
+                console.error(err);
+                alert(`Kon de afbeelding niet klaarzetten voor ${toolName}. Sla eerst op als PNG en open die daarna in ${toolName}.`);
+            }
+        }
+
+        /* === Filters (UITGEBREID) === */
+        function applyOrUpdateFilter(target, filterType, options) {
+            if (!target || !target.filters) return;
+
+            let filter = target.filters.find(f => f && f.type === filterType);
+            const value = options[Object.keys(options)[0]]; // Get the primary value (e.g., brightness, contrast)
+
+            // Remove filter if value is default (0 for most, 0 for blur, etc.)
+            if (Math.abs(value) < 0.001) {
+                target.filters = target.filters.filter(f => f && f.type !== filterType);
+            } else if (filter) {
+                // Update existing filter
+                Object.assign(filter, options);
+            } else {
+                // Add new filter
+                target.filters.push(new filters[filterType](options));
+            }
+            target.applyFilters();
+            if (target === canvas.backgroundImage) {
+                refreshBackgroundDisplay();
+            } else {
+                canvas.renderAll();
+            }
+        }
+
+        function applyExclusiveToneFilter(target, filterType) {
+            if (!target || !(target instanceof fabric.Image)) return;
+
+            target.filters = target.filters.filter(f => f && !(f.type === 'Grayscale' || f.type === 'Sepia'));
+            target.filters.push(new filters[filterType]());
+            target.applyFilters();
+
+            if (target === canvas.backgroundImage) {
+                refreshBackgroundDisplay();
+            } else {
+                canvas.renderAll();
+            }
+        }
+
+        function clearToneFilters(target) {
+            if (!target || !(target instanceof fabric.Image)) return;
+
+            target.filters = target.filters.filter(f => f && !(f.type === 'Grayscale' || f.type === 'Sepia'));
+            target.applyFilters();
+
+            if (target === canvas.backgroundImage) {
+                refreshBackgroundDisplay();
+            } else {
+                canvas.renderAll();
+            }
+        }
+
+        function toggleFilter(filterType) {
+            const target = isEditingBackground ? canvas.backgroundImage : canvas.getActiveObject();
+            applyExclusiveToneFilter(target, filterType);
+            saveState({ type: 'filterApplied' });
+        }
+        document.getElementById('grayscaleBtn').onclick = () => toggleFilter('Grayscale');
+        document.getElementById('sepiaBtn').onclick = () => toggleFilter('Sepia');
+
+        /* === Object/Background Controls Panel (UITGEBREID) === */
+        const objPanel = document.getElementById('object-controls');
+        const layersList = document.getElementById('layersList');
+
+        function getLayerTitle(obj, index) {
+            ensureLayerMeta(obj);
+            return obj.layerName || `${getObjectTypeLabel(obj)} ${index + 1}`;
+        }
+
+        function updateLayersPanel() {
+            if (!layersList) return;
+            ensureAllLayerMeta();
+            const objects = canvas.getObjects();
+            if (!objects.length) {
+                layersList.innerHTML = '<p class="layer-empty">Nog geen lagen.</p>';
+                return;
+            }
+            const activeObject = canvas.getActiveObject();
+            layersList.innerHTML = '';
+            [...objects].reverse().forEach((obj, reverseIndex) => {
+                const index = objects.indexOf(obj);
+                const row = document.createElement('div');
+                row.className = `layer-row${obj === activeObject ? ' active' : ''}`;
+                row.dataset.layerId = obj.layerId;
+
+                const name = document.createElement('div');
+                name.className = 'layer-name';
+                name.title = 'Klik om te selecteren, dubbelklik om te hernoemen';
+                name.textContent = getLayerTitle(obj, index);
+                name.onclick = () => {
+                    isEditingBackground = false;
+                    editBackgroundBtn.classList.remove('active');
+                    canvas.setActiveObject(obj);
+                    canvas.requestRenderAll();
+                    showObjectPanel(obj);
+                    updateLayersPanel();
+                };
+                name.ondblclick = () => {
+                    const nextName = prompt('Laagnaam:', obj.layerName || getLayerTitle(obj, index));
+                    if (nextName === null || !nextName.trim()) return;
+                    obj.layerName = nextName.trim();
+                    saveState({ type: 'layerRenamed' });
+                    updateLayersPanel();
+                };
+
+                const visibilityBtn = document.createElement('button');
+                visibilityBtn.type = 'button';
+                visibilityBtn.title = obj.visible === false ? 'Toon laag' : 'Verberg laag';
+                visibilityBtn.textContent = obj.visible === false ? '○' : '●';
+                visibilityBtn.onclick = () => {
+                    obj.visible = obj.visible === false;
+                    if (obj.visible === false && canvas.getActiveObject() === obj) {
+                        canvas.discardActiveObject();
+                        hidePanel();
+                    }
+                    canvas.requestRenderAll();
+                    saveState({ type: 'layerVisibilityChanged' });
+                    updateLayersPanel();
+                };
+
+                const lockBtn = document.createElement('button');
+                lockBtn.type = 'button';
+                const isLocked = !!obj.lockMovementX;
+                lockBtn.title = isLocked ? 'Ontgrendel laag' : 'Vergrendel laag';
+                lockBtn.textContent = isLocked ? 'L' : 'U';
+                lockBtn.onclick = () => {
+                    const nextLocked = !obj.lockMovementX;
+                    obj.set({
+                        lockMovementX: nextLocked,
+                        lockMovementY: nextLocked,
+                        lockScalingX: nextLocked,
+                        lockScalingY: nextLocked,
+                        lockRotation: nextLocked
+                    });
+                    canvas.requestRenderAll();
+                    saveState({ type: 'layerLockChanged' });
+                    updateLayersPanel();
+                };
+
+                row.appendChild(name);
+                row.appendChild(visibilityBtn);
+                row.appendChild(lockBtn);
+                layersList.appendChild(row);
+            });
+        }
+
+        function hidePanel() {
+            objPanel.style.display = 'none';
+            objPanel.innerHTML = ''; // Clear content
+            document.getElementById('selectionTabBtn').disabled = true;
+            showSidebarSection('tools');
+        }
+
+        function showBackgroundPanel() {
+            const bg = canvas.backgroundImage;
+            if (!bg) return;
+
+            isEditingBackground = true;
+            editBackgroundBtn.classList.add('active');
+            refreshBackgroundDisplay();
+
+            const getFilterValue = (type, prop) => bg.filters.find(f => f && f.type === type)?.[prop] ?? 0;
+
+            objPanel.style.display = 'block';
+            document.getElementById('selectionTabBtn').disabled = false;
+            showSidebarSection('selection');
+            objPanel.innerHTML = `
+                <h4>Achtergrond-instellingen</h4>
+                <label for="bgBrightnessRange" class="filter-label">Helderheid: <span id="bgBrightnessValue">${getFilterValue('Brightness', 'brightness').toFixed(2)}</span></label>
+                <input type="range" id="bgBrightnessRange" min="-1" max="1" step="0.01" value="${getFilterValue('Brightness', 'brightness')}">
+                
+                <label for="bgContrastRange" class="filter-label">Contrast: <span id="bgContrastValue">${getFilterValue('Contrast', 'contrast').toFixed(2)}</span></label>
+                <input type="range" id="bgContrastRange" min="-1" max="1" step="0.01" value="${getFilterValue('Contrast', 'contrast')}">
+                
+                <label for="bgBlurRange" class="filter-label">Vervagen (Blur): <span id="bgBlurValue">${getFilterValue('Blur', 'blur').toFixed(2)}</span></label>
+                <input type="range" id="bgBlurRange" min="0" max="1" step="0.01" value="${getFilterValue('Blur', 'blur')}">
+                <label>Kleurfilter:</label>
+                <div class="control-row">
+                    <button id="bgGrayscaleBtn">Zwart-wit</button>
+                    <button id="bgSepiaBtn">Sepia</button>
+                    <button id="bgToneClearBtn">Geen</button>
+                </div>
+            `;
+
+            // Add event listeners
+            document.getElementById('bgBrightnessRange').oninput = function () { document.getElementById('bgBrightnessValue').textContent = parseFloat(this.value).toFixed(2); applyOrUpdateFilter(bg, 'Brightness', { brightness: parseFloat(this.value) }); };
+            document.getElementById('bgContrastRange').oninput = function () { document.getElementById('bgContrastValue').textContent = parseFloat(this.value).toFixed(2); applyOrUpdateFilter(bg, 'Contrast', { contrast: parseFloat(this.value) }); };
+            document.getElementById('bgBlurRange').oninput = function () { document.getElementById('bgBlurValue').textContent = parseFloat(this.value).toFixed(2); applyOrUpdateFilter(bg, 'Blur', { blur: parseFloat(this.value) }); };
+            document.getElementById('bgGrayscaleBtn').onclick = function () { applyExclusiveToneFilter(bg, 'Grayscale'); saveState({ type: 'bgFilterChanged' }); };
+            document.getElementById('bgSepiaBtn').onclick = function () { applyExclusiveToneFilter(bg, 'Sepia'); saveState({ type: 'bgFilterChanged' }); };
+            document.getElementById('bgToneClearBtn').onclick = function () { clearToneFilters(bg); saveState({ type: 'bgFilterChanged' }); };
+            // Save state when user stops sliding
+            ['bgBrightnessRange', 'bgContrastRange', 'bgBlurRange'].forEach(id => { document.getElementById(id).onchange = () => saveState({ type: 'bgFilterChanged' }); });
+        }
+
+        function getImageScalePercent(obj) {
+            if (!obj) return 100;
+            const scaleX = Math.abs(Number(obj.scaleX) || 1);
+            const scaleY = Math.abs(Number(obj.scaleY) || 1);
+            return Math.round(((scaleX + scaleY) / 2) * 100);
+        }
+
+        function updateImageScaleControls(obj) {
+            const scaleRange = document.getElementById('imageScaleRange');
+            const scaleNumber = document.getElementById('imageScaleNumber');
+            const scaleValue = document.getElementById('imageScaleValue');
+            if (!scaleRange || !scaleNumber || !scaleValue || !(obj instanceof fabric.Image)) return;
+
+            const percent = getImageScalePercent(obj);
+            scaleRange.value = Math.max(Number(scaleRange.min), Math.min(Number(scaleRange.max), percent));
+            scaleNumber.value = percent;
+            scaleValue.textContent = `${percent}%`;
+        }
+
+        function showObjectPanel(obj) {
+            if (!obj) { hidePanel(); return; }
+
+            isEditingBackground = false;
+            editBackgroundBtn.classList.remove('active');
+            objPanel.style.display = 'block';
+            document.getElementById('selectionTabBtn').disabled = false;
+            showSidebarSection('selection');
+            let content = `<h4>Object-instellingen</h4>`;
+            const blendModes = [
+                ['source-over', 'Normaal'],
+                ['multiply', 'Multiply'],
+                ['screen', 'Screen'],
+                ['overlay', 'Overlay'],
+                ['darken', 'Donkerder'],
+                ['lighten', 'Lichter'],
+                ['color-dodge', 'Color dodge'],
+                ['color-burn', 'Color burn'],
+                ['hard-light', 'Hard light'],
+                ['soft-light', 'Soft light'],
+                ['difference', 'Difference'],
+                ['exclusion', 'Exclusion']
+            ];
+            const blendModeOptions = blendModes
+                .map(([value, label]) => `<option value="${value}" ${((obj.globalCompositeOperation || 'source-over') === value) ? 'selected' : ''}>${label}</option>`)
+                .join('');
+
+            // Common settings
+            content += `<label for="opacityRange">Transparantie:</label>
+                        <input type="range" id="opacityRange" min="0" max="1" step="0.01" value="${obj.opacity ?? 1}">
+                        <label for="blendModeSelect">Blend mode:</label>
+                        <select id="blendModeSelect">${blendModeOptions}</select>`;
+
+            if (obj instanceof fabric.Image) {
+                const getFilterValue = (type, prop) => obj.filters.find(f => f && f.type === type)?.[prop] ?? 0;
+                const imageScalePercent = getImageScalePercent(obj);
+                content += `<hr>
+                    <label for="imageScaleRange" class="filter-label">Grootte: <span id="imageScaleValue">${imageScalePercent}%</span></label>
+                    <input type="range" id="imageScaleRange" min="5" max="500" step="1" value="${Math.max(5, Math.min(500, imageScalePercent))}">
+                    <label for="imageScaleNumber">Grootte in procent:</label>
+                    <input type="number" id="imageScaleNumber" min="1" max="1000" step="1" value="${imageScalePercent}">
+                    <label for="rotationRange" class="filter-label">Draaien: <span id="rotationValue">${Math.round(obj.angle || 0)} graden</span></label>
+                    <input type="range" id="rotationRange" min="-180" max="180" step="1" value="${obj.angle || 0}">
+                    <div class="control-row">
+                        <button id="rotateLeftBtn">-5 graden</button>
+                        <button id="rotateRightBtn">+5 graden</button>
+                    </div>
+                    <label>Spiegelen:</label>
+                    <div class="control-row">
+                        <button id="flipHorizontalBtn">${obj.flipX ? 'Ontspiegel horizontaal' : 'Horizontaal'}</button>
+                        <button id="flipVerticalBtn">${obj.flipY ? 'Ontspiegel verticaal' : 'Verticaal'}</button>
+                    </div>
+                    <label for="brightnessRange" class="filter-label">Helderheid: <span id="brightnessValue">${getFilterValue('Brightness', 'brightness').toFixed(2)}</span></label>
+                    <input type="range" id="brightnessRange" min="-1" max="1" step="0.01" value="${getFilterValue('Brightness', 'brightness')}">
+                    <label for="contrastRange" class="filter-label">Contrast: <span id="contrastValue">${getFilterValue('Contrast', 'contrast').toFixed(2)}</span></label>
+                    <input type="range" id="contrastRange" min="-1" max="1" step="0.01" value="${getFilterValue('Contrast', 'contrast')}">
+                    <label for="blurRange" class="filter-label">Vervagen (Blur): <span id="blurValue">${getFilterValue('Blur', 'blur').toFixed(2)}</span></label>
+                    <input type="range" id="blurRange" min="0" max="1" step="0.01" value="${getFilterValue('Blur', 'blur')}">
+                    <label for="sharpenBtn">Verscherpen:</label>
+                    <button id="sharpenBtn" style="width:100%; padding: 5px;">Pas verscherping toe</button>`;
+            } else if (obj instanceof fabric.IText) {
+                const currentBg = obj.backgroundColor || 'transparent'; const isBgTransparent = (!currentBg || currentBg === 'transparent');
+                content += `<hr>
+                    <p style="font-size: smaller; color: #555; margin-top: -5px; margin-bottom: 10px;">Dubbelklik op tekst om te bewerken.</p>
+                    <label for="fontFamily">Lettertype:</label>
+                    <select id="fontFamily"><option>Arial</option><option>Times New Roman</option><option>Courier New</option><option>Verdana</option><option>Georgia</option><option>Impact</option><option>Comic Sans MS</option></select>
+                    <label for="fontSize">Grootte:</label><input type="number" id="fontSize" min="8" value="${obj.fontSize || 40}">
+                    <label for="textColor">Tekstkleur:</label><input type="color" id="textColor" value="${obj.fill || '#000000'}">
+                    <label for="textBgColor">Achtergrondkleur tekst:</label><input type="color" id="textBgColor" value="${isBgTransparent ? '#ffffff' : currentBg}" ${isBgTransparent ? 'disabled' : ''}>
+                    <label class="checkbox-label"><input type="checkbox" id="bgNone" ${isBgTransparent ? 'checked' : ''}> Geen achtergrondkleur</label>`;
+            }
+            objPanel.innerHTML = content;
+
+            // Add listeners for the newly created elements
+            const opacityRange = document.getElementById('opacityRange');
+            if (opacityRange) { opacityRange.oninput = function () { obj.set('opacity', parseFloat(this.value)); canvas.renderAll(); }; opacityRange.onchange = () => saveState({ type: 'opacityChanged' }); }
+            const blendModeSelect = document.getElementById('blendModeSelect');
+            if (blendModeSelect) {
+                blendModeSelect.onchange = function () {
+                    obj.set('globalCompositeOperation', this.value);
+                    canvas.renderAll();
+                    saveState({ type: 'blendModeChanged' });
+                };
+            }
+            if (obj instanceof fabric.Image) {
+                const imageScaleRange = document.getElementById('imageScaleRange');
+                const imageScaleNumber = document.getElementById('imageScaleNumber');
+                const imageScaleValue = document.getElementById('imageScaleValue');
+                const setImageScale = (value, shouldSave = false) => {
+                    const percent = Math.max(1, Math.min(1000, parseFloat(value) || 100));
+                    const scale = percent / 100;
+                    obj.set({ scaleX: scale, scaleY: scale });
+                    obj.setCoords();
+                    imageScaleRange.value = Math.max(Number(imageScaleRange.min), Math.min(Number(imageScaleRange.max), percent));
+                    imageScaleNumber.value = Math.round(percent);
+                    imageScaleValue.textContent = `${Math.round(percent)}%`;
+                    canvas.renderAll();
+                    if (shouldSave) saveState({ type: 'imageScaleChanged' });
+                };
+
+                imageScaleRange.oninput = function () { setImageScale(this.value); };
+                imageScaleRange.onchange = function () { saveState({ type: 'imageScaleChanged' }); };
+                imageScaleNumber.onchange = function () { setImageScale(this.value, true); };
+
+                const rotationRange = document.getElementById('rotationRange');
+                const rotationValue = document.getElementById('rotationValue');
+                const setImageAngle = (angle, shouldSave = false) => {
+                    const normalizedAngle = Math.max(-180, Math.min(180, angle));
+                    obj.set('angle', normalizedAngle);
+                    obj.setCoords();
+                    rotationRange.value = normalizedAngle;
+                    rotationValue.textContent = `${Math.round(normalizedAngle)} graden`;
+                    canvas.renderAll();
+                    if (shouldSave) saveState({ type: 'rotationChanged' });
+                };
+
+                rotationRange.oninput = function () { setImageAngle(parseFloat(this.value) || 0); };
+                rotationRange.onchange = function () { saveState({ type: 'rotationChanged' }); };
+                document.getElementById('rotateLeftBtn').onclick = function () { setImageAngle((obj.angle || 0) - 5, true); };
+                document.getElementById('rotateRightBtn').onclick = function () { setImageAngle((obj.angle || 0) + 5, true); };
+                document.getElementById('flipHorizontalBtn').onclick = function () { obj.set('flipX', !obj.flipX); obj.setCoords(); canvas.renderAll(); showObjectPanel(obj); saveState({ type: 'flipChanged' }); };
+                document.getElementById('flipVerticalBtn').onclick = function () { obj.set('flipY', !obj.flipY); obj.setCoords(); canvas.renderAll(); showObjectPanel(obj); saveState({ type: 'flipChanged' }); };
+                document.getElementById('brightnessRange').oninput = function () { document.getElementById('brightnessValue').textContent = parseFloat(this.value).toFixed(2); applyOrUpdateFilter(obj, 'Brightness', { brightness: parseFloat(this.value) }); };
+                document.getElementById('contrastRange').oninput = function () { document.getElementById('contrastValue').textContent = parseFloat(this.value).toFixed(2); applyOrUpdateFilter(obj, 'Contrast', { contrast: parseFloat(this.value) }); };
+                document.getElementById('blurRange').oninput = function () { document.getElementById('blurValue').textContent = parseFloat(this.value).toFixed(2); applyOrUpdateFilter(obj, 'Blur', { blur: parseFloat(this.value) }); };
+                document.getElementById('sharpenBtn').onclick = () => { applyOrUpdateFilter(obj, 'Convolute', { matrix: [0, -1, 0, -1, 5, -1, 0, -1, 0] }); saveState({ type: 'filterChanged' }); };
+                ['brightnessRange', 'contrastRange', 'blurRange'].forEach(id => { document.getElementById(id).onchange = () => saveState({ type: 'filterChanged' }); });
+            } else if (obj instanceof fabric.IText) {
+                const fontFamily = document.getElementById('fontFamily'); fontFamily.value = obj.fontFamily || 'Arial';
+                fontFamily.onchange = function () { obj.set('fontFamily', this.value); canvas.renderAll(); saveState({ type: 'fontChanged' }); };
+                document.getElementById('fontSize').onchange = function () { const size = parseInt(this.value, 10); if (size >= 8) { obj.set('fontSize', size); obj.setCoords(); canvas.renderAll(); saveState({ type: 'fontChanged' }); } };
+                document.getElementById('textColor').oninput = function () { obj.set('fill', this.value); canvas.renderAll(); saveState({ type: 'colorChanged' }); };
+                const textBgColor = document.getElementById('textBgColor'); const bgNone = document.getElementById('bgNone');
+                textBgColor.oninput = function () { if (!bgNone.checked) { obj.set('backgroundColor', this.value); canvas.renderAll(); saveState({ type: 'bgColorChanged' }); } };
+                bgNone.onchange = function () { textBgColor.disabled = this.checked; obj.set('backgroundColor', this.checked ? 'transparent' : textBgColor.value); canvas.renderAll(); saveState({ type: 'bgColorChanged' }); };
+            }
+        }
+
+        /* === Canvas Event Listeners === */
+        canvas.on('selection:created', (e) => { showObjectPanel(e.selected[0]); updateLayersPanel(); });
+        canvas.on('selection:updated', (e) => { showObjectPanel(e.selected[0]); updateLayersPanel(); });
+        canvas.on('selection:cleared', () => { if (isEditingBackground) { showBackgroundPanel(); } else { hidePanel(); editBackgroundBtn.classList.remove('active'); } updateLayersPanel(); });
+        const updateCoords = (e) => {
+            if (!e.target) return;
+            e.target.setCoords();
+            updateImageScaleControls(e.target);
+        };
+        canvas.on('object:scaling', updateCoords); canvas.on('object:rotating', updateCoords); canvas.on('object:moving', updateCoords);
+
+        /* === Initial Collage Setup === */
+        updateCanvasSizeInputs();
+        resizeCanvas();
+        saveState({ type: 'initial' });
+        updateUndoRedoButtons();
+        updateLayersPanel();
+        /* ?ptp=<nummer> opent die collage uit stap 1 als losse lagen (landschap = achtergrond,
+           ingewand en lichamen verschuifbaar). De werkmap wordt dan niet automatisch gekoppeld,
+           zodat een bestaand project daar niet wordt overschreven. */
+        const ptpCollage = new URLSearchParams(location.search).get('ptp');
+        if (ptpCollage) laadPtpCollage(ptpCollage); else restoreWorkspace();
+
+        /* 28 okt: '↩ Terug naar de workflow' zet de bewerkte compositie terug in stap 1 (op de plek van de collage)
+           en bewaart het project, zodat '✎ bewerk' de volgende keer verdergaat waar je was. */
+        if (ptpCollage) {
+            document.getElementById('ptpTerug').hidden = false;
+            document.getElementById('ptpTerugInfo').textContent = `Collage ${ptpCollage}`;
+            document.getElementById('ptpTerugBtn').onclick = ptpTerugzetten;
+        }
+
+        async function ptpTerugzetten() {
+            const knop = document.getElementById('ptpTerugBtn');
+            knop.disabled = true;
+            try {
+                const beeld = exportCompositeDataURL('png');
+                const r = await fetch('/api/collage-terugzetten', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: ptpCollage, beeld, project: getProjectData() })
+                });
+                const antwoord = await r.json().catch(() => ({}));
+                if (!r.ok || antwoord.fout) throw new Error(antwoord.fout || r.status);
+                try { new BroadcastChannel('ptp-collage').postMessage({ soort: 'teruggezet', id: ptpCollage, tijd: antwoord.bewerkt && antwoord.bewerkt.tijd }); } catch (e) {}
+                setWorkspaceStatus(`Collage ${ptpCollage} staat bewerkt terug in stap 1. Je kunt dit tabblad sluiten, of verder bewerken en opnieuw terugzetten.`, 'ready');
+                showWorkspaceToast(`Collage ${ptpCollage} staat bewerkt terug in de workflow`);
+                knop.innerHTML = '&#10003; Teruggezet &middot; opnieuw';
+            } catch (err) {
+                console.error(err);
+                alert(`Terugzetten mislukt: ${err.message || err}\nStaat Open workflow.bat aan?`);
+            } finally {
+                knop.disabled = false;
+            }
+        }
+
+        async function laadPtpCollage(id) {
+            try {
+                setWorkspaceStatus(`Collage ${id} laden…`, 'warning');
+                const r = await fetch('/api/collage-lagen?id=' + encodeURIComponent(id), { cache: 'no-store' });
+                const project = await r.json();
+                if (!r.ok || project.fout) throw new Error(project.fout || r.status);
+                await loadProjectData(project);
+                document.title = `Collage ${id} · Collage maker`;
+                setWorkspaceStatus(project.bewerkt
+                    ? `Collage ${id}: je vorige bewerking. Klaar? Rechtsboven ↩ Terug naar de workflow.`
+                    : `Collage ${id}: landschap als achtergrond, ingewand en lichamen los te verplaatsen. Klaar? Rechtsboven ↩ Terug naar de workflow.`, 'ready');
+                showWorkspaceToast(project.bewerkt ? `Collage ${id}: verder met je vorige bewerking` : `Collage ${id} geopend als lagen`);
+            } catch (err) {
+                console.error(err);
+                setWorkspaceStatus(`Collage ${id} niet geladen: ${err.message || err}`, 'warning');
+                alert(`De collage ${id} kon niet worden geladen: ${err.message || err}\nStaat Open workflow.bat aan?`);
+            }
+        }
+
+        /* ========================================================= */
+        /* === EMBLEEM EDITOR LOGICA                             === */
+        /* ========================================================= */
+        const emblemModalOverlay = document.getElementById('emblem-modal-overlay'); const emblemCanvas = document.getElementById('emblemCanvas'); const emblemCtx = emblemCanvas.getContext('2d'); const emblemIncreaseCanvasBtn = document.getElementById('emblemIncreaseCanvasBtn'); const emblemDecreaseCanvasBtn = document.getElementById('emblemDecreaseCanvasBtn'); const emblemUndoBtn = document.getElementById('emblemUndoBtn'); const emblemRedoBtn = document.getElementById('emblemRedoBtn'); const emblemRandomRemoveBtn = document.getElementById('emblemRandomRemoveBtn'); const emblemSegmentInput = document.getElementById('emblemSegmentInput'); const emblemLineWidthInput = document.getElementById('emblemLineWidthInput'); const emblemSaveBtn = document.getElementById('emblemSaveBtn'); let emblemSegmenten = [], emblemVerwijderdeSegmenten = [], emblemActieGeschiedenis = [], emblemRedoStack = [], emblemCanvasSize = 500, emblemLineWidth = 2;
+        function emblem_initializeCanvas() { emblemCanvas.width = emblemCanvasSize; emblemCanvas.height = emblemCanvasSize; emblem_initVormen(); emblem_tekenVormen(); }
+        function emblem_schaalSegment(segment, factor) { if (segment.type === 'lijn') { segment.x1 *= factor; segment.y1 *= factor; segment.x2 *= factor; segment.y2 *= factor; } else if (segment.type === 'boog') { segment.x *= factor; segment.y *= factor; segment.radius *= factor; } }
+        function emblem_resizeCanvas(newSize) { const factor = newSize / emblemCanvasSize; emblemCanvasSize = newSize; [...emblemSegmenten, ...emblemVerwijderdeSegmenten].forEach(segment => emblem_schaalSegment(segment, factor)); emblemCanvas.width = emblemCanvasSize; emblemCanvas.height = emblemCanvasSize; emblem_tekenVormen(); }
+        function emblem_vergrootCanvas() { emblem_resizeCanvas(emblemCanvasSize + 50); }
+        function emblem_verkleinCanvas() { if (emblemCanvasSize > 150) { emblem_resizeCanvas(emblemCanvasSize - 50); } else { alert("Canvas kan niet verder verkleind worden."); } }
+        function emblem_initVormen() { emblemSegmenten = []; emblemVerwijderdeSegmenten = []; emblemActieGeschiedenis = []; emblemRedoStack = []; const margin = emblemCanvasSize * 0.1, left = margin, top = margin, right = emblemCanvasSize - margin, bottom = emblemCanvasSize - margin, centerX = emblemCanvasSize / 2, centerY = emblemCanvasSize / 2, straal = (emblemCanvasSize - 2 * margin) / 2; function getLineCircleIntersections(x1, y1, x2, y2, cx, cy, r) { const dx = x2 - x1, dy = y2 - y1, a = dx * dx + dy * dy, b = 2 * (dx * (x1 - cx) + dy * (y1 - cy)), c = (x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) - r * r, discriminant = b * b - 4 * a * c; if (discriminant < 0) return []; else { const sqrtDisc = Math.sqrt(discriminant), t1 = (-b + sqrtDisc) / (2 * a), t2 = (-b - sqrtDisc) / (2 * a), intersections = []; if (t1 >= 0 && t1 <= 1) intersections.push({ x: x1 + t1 * dx, y: y1 + t1 * dy, t: t1 }); if (t2 >= 0 && t2 <= 1) intersections.push({ x: x1 + t2 * dx, y: y1 + t2 * dy, t: t2 }); return intersections; } } emblemSegmenten.push({ type: 'lijn', x1: left, y1: top, x2: centerX, y2: top }, { type: 'lijn', x1: centerX, y1: top, x2: right, y2: top }, { type: 'lijn', x1: right, y1: top, x2: right, y2: centerY }, { type: 'lijn', x1: right, y1: centerY, x2: right, y2: bottom }, { type: 'lijn', x1: right, y1: bottom, x2: centerX, y2: bottom }, { type: 'lijn', x1: centerX, y1: bottom, x2: left, y2: bottom }, { type: 'lijn', x1: left, y1: bottom, x2: left, y2: centerY }, { type: 'lijn', x1: left, y1: centerY, x2: left, y2: top }); const diagonalen = [{ x1: left, y1: top, x2: centerX, y2: centerY }, { x1: centerX, y1: centerY, x2: right, y2: bottom }, { x1: right, y1: top, x2: centerX, y2: centerY }, { x1: centerX, y1: centerY, x2: left, y2: bottom }]; for (let diag of diagonalen) { const intersections = getLineCircleIntersections(diag.x1, diag.y1, diag.x2, diag.y2, centerX, centerY, straal); if (intersections.length === 1) { const inter = intersections[0]; emblemSegmenten.push({ type: 'lijn', x1: diag.x1, y1: diag.y1, x2: inter.x, y2: inter.y }); emblemSegmenten.push({ type: 'lijn', x1: inter.x, y1: inter.y, x2: diag.x2, y2: diag.y2 }); } else { emblemSegmenten.push({ type: 'lijn', x1: diag.x1, y1: diag.y1, x2: diag.x2, y2: diag.y2 }); } } emblemSegmenten.push({ type: 'lijn', x1: centerX, y1: top, x2: centerX, y2: centerY }, { type: 'lijn', x1: centerX, y1: centerY, x2: centerX, y2: bottom }, { type: 'lijn', x1: left, y1: centerY, x2: centerX, y2: centerY }, { type: 'lijn', x1: centerX, y1: centerY, x2: right, y2: centerY }); for (let i = 0; i < 8; i++) { const theta1 = (i / 8) * 2 * Math.PI, theta2 = ((i + 1) / 8) * 2 * Math.PI; emblemSegmenten.push({ type: 'boog', x: centerX, y: centerY, radius: straal, startAngle: theta1, endAngle: theta2 }); } }
+        function emblem_tekenVormen() { emblemCtx.clearRect(0, 0, emblemCanvas.width, emblemCanvas.height); emblemCtx.strokeStyle = 'black'; emblemCtx.lineWidth = emblemLineWidth; for (let segment of emblemSegmenten) { emblemCtx.beginPath(); if (segment.type === 'lijn') { emblemCtx.moveTo(segment.x1, segment.y1); emblemCtx.lineTo(segment.x2, segment.y2); } else if (segment.type === 'boog') { emblemCtx.arc(segment.x, segment.y, segment.radius, segment.startAngle, segment.endAngle); } emblemCtx.stroke(); } }
+        function isPuntNabijSegment(x, y, segment, drempel) { if (segment.type === 'lijn') { const A = x - segment.x1, B = y - segment.y1, C = segment.x2 - segment.x1, D = segment.y2 - segment.y1, dot = A * C + B * D, len_sq = C * C + D * D; let param = -1; if (len_sq != 0) param = dot / len_sq; let xx, yy; if (param < 0) { xx = segment.x1; yy = segment.y1; } else if (param > 1) { xx = segment.x2; yy = segment.y2; } else { xx = segment.x1 + param * C; yy = segment.y1 + param * D; } const dx = x - xx, dy = y - yy; return Math.sqrt(dx * dx + dy * dy) < drempel; } else if (segment.type === 'boog') { const dx = x - segment.x, dy = y - segment.y, afstandTotMiddelpunt = Math.sqrt(dx * dx + dy * dy); if (Math.abs(afstandTotMiddelpunt - segment.radius) < drempel) { let angle = Math.atan2(dy, dx); if (angle < 0) angle += 2 * Math.PI; const startAngle = segment.startAngle % (2 * Math.PI), endAngle = segment.endAngle % (2 * Math.PI); if (startAngle < endAngle) return angle >= startAngle && angle <= endAngle; else return angle >= startAngle || angle <= endAngle; } return false; } }
+        function getPointerPosition(event) { const rect = emblemCanvas.getBoundingClientRect(); let x, y; if (event.touches && event.touches.length > 0) { x = event.touches[0].clientX - rect.left; y = event.touches[0].clientY - rect.top; } else { x = event.clientX - rect.left; y = event.clientY - rect.top; } return { x, y }; }
+        function emblem_canvasInteractie(event) { event.preventDefault(); const { x, y } = getPointerPosition(event); emblemRedoStack = []; for (let i = 0; i < emblemSegmenten.length; i++) { const seg = emblemSegmenten[i]; if (isPuntNabijSegment(x, y, seg, 10)) { const removedSegment = emblemSegmenten.splice(i, 1)[0]; emblemVerwijderdeSegmenten.push(removedSegment); emblemActieGeschiedenis.push({ type: 'verwijderd', segment: removedSegment }); emblem_tekenVormen(); return; } } for (let i = emblemVerwijderdeSegmenten.length - 1; i >= 0; i--) { const seg = emblemVerwijderdeSegmenten[i]; if (isPuntNabijSegment(x, y, seg, 10)) { emblemSegmenten.push(seg); emblemVerwijderdeSegmenten.splice(i, 1); emblemActieGeschiedenis.push({ type: 'hersteld', segment: seg }); emblem_tekenVormen(); return; } } }
+        function emblem_undo() { if (emblemActieGeschiedenis.length > 0) { const actie = emblemActieGeschiedenis.pop(); if (actie.type === 'verwijderd') { emblemSegmenten.push(actie.segment); emblemVerwijderdeSegmenten = emblemVerwijderdeSegmenten.filter(seg => seg !== actie.segment); } else if (actie.type === 'hersteld') { emblemSegmenten = emblemSegmenten.filter(seg => seg !== actie.segment); emblemVerwijderdeSegmenten.push(actie.segment); } emblemRedoStack.push(actie); emblem_tekenVormen(); } }
+        function emblem_redo() { if (emblemRedoStack.length > 0) { const actie = emblemRedoStack.pop(); if (actie.type === 'verwijderd') { emblemSegmenten = emblemSegmenten.filter(seg => seg !== actie.segment); emblemVerwijderdeSegmenten.push(actie.segment); } else if (actie.type === 'hersteld') { emblemSegmenten.push(actie.segment); emblemVerwijderdeSegmenten = emblemVerwijderdeSegmenten.filter(seg => seg !== actie.segment); } emblemActieGeschiedenis.push(actie); emblem_tekenVormen(); } }
+        function emblem_verwijderRandom() { let aantal = parseInt(emblemSegmentInput.value); if (isNaN(aantal) || aantal < 1) return; emblemRedoStack = []; if (aantal > emblemSegmenten.length) aantal = emblemSegmenten.length; for (let i = 0; i < aantal; i++) { const randomIndex = Math.floor(Math.random() * emblemSegmenten.length); const verwijderdSegment = emblemSegmenten.splice(randomIndex, 1)[0]; emblemVerwijderdeSegmenten.push(verwijderdSegment); emblemActieGeschiedenis.push({ type: 'verwijderd', segment: verwijderdSegment }); } emblem_tekenVormen(); }
+        async function emblem_saveImage() {
+            const dataURL = emblemCanvas.toDataURL('image/png');
+            const blob = dataURLToBlob(dataURL);
+            const pickerTypes = [{ description: 'PNG-afbeelding', accept: { 'image/png': ['.png'] } }];
+            await saveBlobWithPickerOrDownload(blob, 'embleem.png', pickerTypes);
+        }
+        emblemIncreaseCanvasBtn.addEventListener('click', emblem_vergrootCanvas); emblemDecreaseCanvasBtn.addEventListener('click', emblem_verkleinCanvas); emblemLineWidthInput.addEventListener('change', function () { const value = parseInt(this.value, 10); emblemLineWidth = Number.isFinite(value) ? Math.min(10, Math.max(1, value)) : 2; this.value = emblemLineWidth; emblem_tekenVormen(); }); emblemCanvas.addEventListener('click', emblem_canvasInteractie); emblemCanvas.addEventListener('touchstart', emblem_canvasInteractie); emblemUndoBtn.addEventListener('click', emblem_undo); emblemRedoBtn.addEventListener('click', emblem_redo); emblemRandomRemoveBtn.addEventListener('click', emblem_verwijderRandom); emblemSaveBtn.addEventListener('click', emblem_saveImage);
+
+        /* === MODAL CONTROLS & INTEGRATIE === */
+        const addEmblemBtn = document.getElementById('addEmblemBtn'); const confirmEmblemBtn = document.getElementById('confirmEmblemBtn'); const cancelEmblemBtn = document.getElementById('cancelEmblemBtn');
+        function openEmblemModal() { emblemModalOverlay.style.display = 'flex'; emblem_initializeCanvas(); }
+        function closeEmblemModal() { emblemModalOverlay.style.display = 'none'; }
+        addEmblemBtn.onclick = openEmblemModal; cancelEmblemBtn.onclick = closeEmblemModal;
+        confirmEmblemBtn.onclick = function () { const dataURL = emblemCanvas.toDataURL('image/png'); fabric.Image.fromURL(dataURL, function (img) { img.set({ left: canvas.getWidth() / 2, top: canvas.getHeight() / 2, originX: 'center', originY: 'center' }); img.scaleToWidth(Math.min(300, canvas.getWidth() * 0.4)); canvas.add(img); canvas.setActiveObject(img); canvas.renderAll(); }, { crossOrigin: 'anonymous' }); closeEmblemModal(); };
+
+    </script>
+</body>
+
+</html>

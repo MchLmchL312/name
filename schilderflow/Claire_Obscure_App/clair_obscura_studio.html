@@ -1,0 +1,3052 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Lokale Clair-Obscura-editor met slimme onderwerpmaskers, strijklicht en creatieve vignettering." />
+  <title>Clair-Obscura Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0e11;
+      --panel: #191b20;
+      --panel-2: #22252c;
+      --panel-3: #292d35;
+      --text: #f3efe7;
+      --muted: #aaa39a;
+      --line: #373b45;
+      --accent: #e8b15f;
+      --accent-2: #79c8b1;
+      --danger: #d96767;
+      --focus: rgba(232, 177, 95, .25);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .ai-preview { width: 100%; max-height: 300px; object-fit: contain; background: #111; border-radius: 8px; margin: 10px 0; }
+    #aiPrompt { width: 100%; min-height: 100px; resize: vertical; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; font-size: 12px; }
+    .ai-link { color: var(--accent-2); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+    }
+
+    .stage {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      background: #0d0e11;
+    }
+
+    header, .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 17px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(16, 17, 20, .96);
+    }
+
+    .toolbar {
+      border-top: 1px solid var(--line);
+      border-bottom: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 760;
+    }
+
+    .badge {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .badge.error { color: #f29999; }
+    .badge.busy { color: var(--accent); }
+    .badge.success { color: var(--accent-2); }
+
+    .viewer {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+    }
+
+    .preview-pane {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .pane-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 780;
+      letter-spacing: .09em;
+    }
+
+    .canvas-stack {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .zoom-layer {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      transform-origin: 50% 50%;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      background: #15161a;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .36);
+    }
+
+    .zoom-layer canvas { grid-area: 1 / 1; }
+    #canvas { cursor: crosshair; touch-action: none; }
+    #guideCanvas {
+      pointer-events: none;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+
+    aside {
+      min-height: 0;
+      overflow: auto;
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+      padding: 15px;
+      scrollbar-color: #4a4e58 var(--panel);
+    }
+
+    .section {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:first-child { padding-top: 0; }
+    .section:last-child { border-bottom: 0; }
+
+    h2 {
+      margin: 0 0 11px;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: 780;
+      letter-spacing: .09em;
+    }
+
+    h3 {
+      margin: 14px 0 7px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 730;
+    }
+
+    .row, .tool-grid, .auto-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .auto-row select { flex: 1 1 120px; }
+    .auto-row button { flex: 1 1 145px; }
+    .tool-grid button { flex: 1 1 calc(50% - 4px); }
+
+    button, .file-btn, select {
+      min-height: 35px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      padding: 8px 10px;
+    }
+
+    button, .file-btn { cursor: pointer; }
+    button:hover, .file-btn:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button.primary, .file-btn.primary {
+      background: var(--accent);
+      color: #16120c;
+      border-color: var(--accent);
+      font-weight: 760;
+    }
+
+    button.good {
+      background: var(--accent-2);
+      color: #0b1815;
+      border-color: var(--accent-2);
+      font-weight: 760;
+    }
+
+    button.active {
+      border-color: var(--accent);
+      background: var(--focus);
+      color: #ffd899;
+    }
+
+    button.slim {
+      min-height: 29px;
+      padding: 4px 9px;
+    }
+
+    button.danger { color: #f39a9a; }
+    button:disabled, select:disabled, input:disabled {
+      opacity: .46;
+      cursor: not-allowed;
+    }
+
+    input[type="file"] { display: none; }
+
+    label.control {
+      display: grid;
+      gap: 6px;
+      margin: 10px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .control-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .value {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="color"] {
+      width: 42px;
+      height: 31px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel-2);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 9px 0;
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .check-row input { accent-color: var(--accent); }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    fieldset:disabled { opacity: .5; }
+
+    details {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, .018);
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .details-body { padding: 0 10px 8px; }
+
+    .hint {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .separator {
+      width: 1px;
+      height: 25px;
+      background: var(--line);
+    }
+
+    .zoom-value {
+      min-width: 52px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #histogram {
+      display: block;
+      width: 100%;
+      height: 62px;
+      max-height: none;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #101216;
+      box-shadow: none;
+    }
+
+    @media (max-width: 980px) {
+      body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; grid-template-columns: 1fr; }
+      .stage { min-height: 68vh; }
+      aside { min-height: auto; border-left: 0; border-top: 1px solid var(--line); }
+      .canvas-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header>
+        <div>
+          <h1>Clair-Obscura Studio</h1>
+          <div class="badge" id="status" aria-live="polite">Nog geen afbeelding geladen</div>
+        </div>
+        <div class="row">
+          <label class="file-btn primary" for="fileInput">Open afbeelding</label>
+          <input id="fileInput" type="file" accept="image/*" />
+          <button id="exportBtn" class="good" disabled>Exporteer PNG</button>
+          <button id="sendAestheticBtn" disabled>Naar Aesthetic</button>
+        </div>
+      </header>
+
+      <section class="viewer" id="dropZone">
+        <div class="canvas-wrap">
+          <div class="preview-pane">
+            <div class="pane-label">Origineel</div>
+            <div class="canvas-stack">
+              <div class="zoom-layer" id="originalLayer">
+                <canvas id="originalCanvas" width="1280" height="720"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="preview-pane">
+            <div class="pane-label" id="resultLabel">Clair-obscur</div>
+            <div class="canvas-stack" id="resultStack">
+              <div class="zoom-layer" id="resultLayer">
+                <canvas id="canvas" width="1280" height="720"></canvas>
+                <canvas id="guideCanvas" width="1280" height="720"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="empty" id="emptyState">Sleep een afbeelding hierheen, open een bestand, plak met Ctrl+V, of stuur een collage rechtstreeks vanuit de collage-tool.</div>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <span class="badge" id="toolHint">Kies na het openen een masker-gereedschap.</span>
+        <div class="row">
+          <button id="zoomOutBtn" class="slim" title="Sneltoets −" disabled>−</button>
+          <span class="badge zoom-value" id="zoomValue">100%</span>
+          <button id="zoomInBtn" class="slim" title="Sneltoets +" disabled>+</button>
+          <button id="zoomFitBtn" class="slim" title="Sneltoets 0" disabled>Passend</button>
+          <span class="separator"></span>
+          <button id="toggleOverlayBtn" title="Sneltoets H" disabled>Masker verbergen</button>
+          <button id="resetBtn">Alles resetten</button>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <section class="section" id="aiSection" hidden>
+        <h2>AI-lichtvoorstel · IC-Light</h2>
+        <p class="hint">Via jouw <a class="ai-link" href="#" target="_blank" rel="noopener noreferrer">Hugging Face Space</a>. Je foto wordt daar verwerkt. AI kan details, vormen en achtergrond veranderen. Resultaat maximaal 768 px per zijde.</p>
+        <label class="control"><span>Lichtbeschrijving</span><textarea id="aiPrompt" maxlength="2000">Dramatic chiaroscuro, strong directional light from the left, deep shadows, dark background, sculptural forms, rich tonal contrast. Preserve the original subjects and composition.</textarea></label>
+        <label class="control"><span>Lichtrichting</span><select id="aiDirection"><option value="Left Light">Links</option><option value="Right Light">Rechts</option><option value="Top Light">Boven</option><option value="Bottom Light">Onder</option><option value="Ambient">Omgevingslicht</option></select></label>
+        <label class="control"><span>Variatienummer · ander nummer = ander voorstel</span><input id="aiSeed" type="number" min="0" max="2147483647" step="1" value="12345"></label>
+        <label class="check-row"><input id="aiMono" type="checkbox"><span>Zwart-wit</span></label>
+        <div class="row"><button id="aiCheck">Verbinding controleren</button><button id="aiGenerate" class="primary" disabled>Lichtvoorstel maken</button><button id="aiCancel" hidden>Wachten annuleren</button></div>
+        <p id="aiStatus" class="hint" role="status">Start ‘Start lichthulp.bat’ in deze map en controleer de verbinding.</p>
+        <img id="aiPreview" class="ai-preview" alt="Nieuw AI-lichtvoorstel" hidden>
+        <div class="row"><button id="aiApply" disabled>Voorstel gebruiken</button><button id="aiRestore" disabled>Terug naar oorspronkelijke foto</button></div>
+        <p class="hint">Na ‘Voorstel gebruiken’ kun je verder met de regelaars en PNG exporteren. De oorspronkelijke foto blijft bereikbaar. Annuleren stopt het wachten; een gestarte GPU-taak kan nog afronden.</p>
+        <details class="hint"><summary>Lokale verbinding</summary><p>Gebruik eenmalig <b>Aanmelding instellen.bat</b> met een apart token voor Clair-Obscura. Dit wordt versleuteld opgeslagen voor jouw Windows-gebruiker; andere Hugging Face-aanmeldingen blijven behouden. Dubbelklik daarna op <b>Start lichthulp.bat</b>. Stoppen: <b>Stop lichthulp.bat</b>.</p></details>
+      </section>
+      <section class="section">
+        <h2>Onderwerpmasker</h2>
+        <div class="auto-row">
+          <select id="segmentMode" aria-label="Onderwerpmodel">
+            <option value="general">Algemeen onderwerp</option>
+            <option value="person">Mens / lichaam</option>
+          </select>
+          <button id="autoSegmentBtn" class="primary" title="Sneltoets A" disabled>Onderwerp herkennen</button>
+        </div>
+
+        <h3>Tekenen en corrigeren</h3>
+        <div class="tool-grid" id="maskToolGrid">
+          <button data-tool="lasso" title="Sneltoets L" disabled>Directe lasso</button>
+          <button data-tool="smart-lasso" title="Sneltoets S" disabled>Slimme lasso</button>
+          <button data-tool="brush-add" title="Sneltoets B" disabled>Penseel +</button>
+          <button data-tool="brush-remove" title="Sneltoets N" disabled>Penseel −</button>
+        </div>
+
+        <label class="control">
+          <span class="control-line"><span>Penseelgrootte</span><span class="value" id="brushSizeValue"></span></span>
+          <input id="brushSize" type="range" min="5" max="180" value="44" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Penseelhardheid</span><span class="value" id="brushHardnessValue"></span></span>
+          <input id="brushHardness" type="range" min="0" max="100" value="100" />
+        </label>
+
+        <div class="row">
+          <button id="undoMaskBtn" title="Ctrl+Z" disabled>Ongedaan</button>
+          <button id="redoMaskBtn" title="Ctrl+Y" disabled>Opnieuw</button>
+          <button id="invertMaskBtn" title="Sneltoets X" disabled>Omkeren</button>
+          <button id="clearMaskBtn" class="danger" disabled>Wissen</button>
+        </div>
+
+        <label class="control">
+          <span class="control-line"><span>Rand uitbreiden / inkrimpen</span><span class="value" id="maskExpandValue"></span></span>
+          <input id="maskExpand" type="range" min="-20" max="20" value="0" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Randzachtheid</span><span class="value" id="maskFeatherValue"></span></span>
+          <input id="maskFeather" type="range" min="0" max="40" value="4" />
+        </label>
+        <p class="hint">Directe lasso gebruikt precies jouw vorm. Slimme lasso zoekt binnen die grove vorm naar de echte objectrand. Corrigeer daarna met de plus- en minpenselen.</p>
+        <p class="hint">Sneltoetsen: <b>L</b> directe lasso, <b>S</b> slimme lasso, <b>B</b> penseel +, <b>N</b> penseel −, <b>A</b> onderwerp herkennen, <b>X</b> omkeren, <b>H</b> masker tonen of verbergen, <b>V</b> vignetcentrum, <b>[</b> en <b>]</b> penseelgrootte, <b>Esc</b> gereedschap loslaten, <b>Ctrl+Z</b> ongedaan, <b>Ctrl+Y</b> opnieuw. Zoomen met het muiswiel of <b>+</b> <b>−</b> <b>0</b>; verschuiven met de middelste muisknop of Alt-slepen. Houd de <b>spatiebalk</b> ingedrukt om het origineel te zien.</p>
+      </section>
+
+      <section class="section">
+        <h2>Onderwerp en achtergrond</h2>
+        <fieldset id="zoneFieldset" disabled>
+          <h3>Onderwerp</h3>
+          <label class="control">
+            <span class="control-line"><span>Belichting</span><span class="value" id="subjectExposureValue"></span></span>
+            <input id="subjectExposure" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label class="control">
+            <span class="control-line"><span>Contrast</span><span class="value" id="subjectContrastValue"></span></span>
+            <input id="subjectContrast" type="range" min="-100" max="100" value="0" />
+          </label>
+
+          <h3>Achtergrond</h3>
+          <label class="control">
+            <span class="control-line"><span>Belichting</span><span class="value" id="backgroundExposureValue"></span></span>
+            <input id="backgroundExposure" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label class="control">
+            <span class="control-line"><span>Contrast</span><span class="value" id="backgroundContrastValue"></span></span>
+            <input id="backgroundContrast" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label class="control">
+            <span class="control-line"><span>Verzadiging</span><span class="value" id="backgroundSaturationValue"></span></span>
+            <input id="backgroundSaturation" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label class="control">
+            <span class="control-line"><span>Vervaging</span><span class="value" id="backgroundBlurValue"></span></span>
+            <input id="backgroundBlur" type="range" min="0" max="30" value="0" />
+          </label>
+        </fieldset>
+      </section>
+
+      <section class="section">
+        <h2>Algemene toon</h2>
+        <label class="control">
+          <span class="control-line"><span>Contrast</span><span class="value" id="globalContrastValue"></span></span>
+          <input id="globalContrast" type="range" min="40" max="220" value="100" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Belichting</span><span class="value" id="exposureValue"></span></span>
+          <input id="exposure" type="range" min="-60" max="60" value="0" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Zwart-witmix</span><span class="value" id="monoValue"></span></span>
+          <input id="mono" type="range" min="0" max="100" value="0" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Zwartpunt</span><span class="value" id="blackPointValue"></span></span>
+          <input id="blackPoint" type="range" min="0" max="120" value="0" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Witpunt</span><span class="value" id="whitePointValue"></span></span>
+          <input id="whitePoint" type="range" min="135" max="255" value="255" />
+        </label>
+        <label class="check-row">
+          <input id="hardClip" type="checkbox" />
+          <span>Harde afsnijding in plaats van niveaus</span>
+        </label>
+        <label class="check-row">
+          <input id="dither" type="checkbox" checked />
+          <span>Fijne ruis tegen banding</span>
+        </label>
+        <canvas id="histogram" width="360" height="62"></canvas>
+        <p class="hint" id="clipHint">Histogram verschijnt zodra er een beeld geladen is.</p>
+      </section>
+
+      <section class="section">
+        <h2>Strijklicht</h2>
+        <label class="check-row">
+          <input id="lightEnabled" type="checkbox" />
+          <span>Strijklicht inschakelen</span>
+        </label>
+        <div class="row">
+          <select id="lightMode" aria-label="Soort strijklicht">
+            <option value="light">Verlichten</option>
+            <option value="dark">Verdonkeren</option>
+          </select>
+          <label class="check-row">Kleur <input id="lightColor" type="color" value="#ffffff" /></label>
+        </div>
+        <label class="control">
+          <span class="control-line"><span>Sterkte</span><span class="value" id="lightAmountValue"></span></span>
+          <input id="lightAmount" type="range" min="0" max="100" value="45" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Richting</span><span class="value" id="lightAngleValue"></span></span>
+          <input id="lightAngle" type="range" min="0" max="359" value="135" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Grens verschuiven</span><span class="value" id="lightPositionValue"></span></span>
+          <input id="lightPosition" type="range" min="-100" max="100" value="0" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Overgang</span><span class="value" id="lightSoftnessValue"></span></span>
+          <input id="lightSoftness" type="range" min="1" max="100" value="60" />
+        </label>
+        <p class="hint">Een vlak verloop dat schuin over het beeld valt, zoals licht uit een hoog zijraam. De stippellijn toont de grens, de pijl wijst naar de lichte kant.</p>
+      </section>
+
+      <section class="section">
+        <h2>Creatief vignet</h2>
+        <label class="check-row">
+          <input id="vignetteEnabled" type="checkbox" />
+          <span>Vignet inschakelen</span>
+        </label>
+        <label class="check-row">
+          <input id="vignetteSecondCenter" type="checkbox" />
+          <span>Tweede centrum inschakelen</span>
+        </label>
+        <div class="row">
+          <select id="vignetteMode" aria-label="Vignetstijl">
+            <option value="dark">Donkere randen</option>
+            <option value="light">Lichte randen</option>
+          </select>
+          <label class="check-row">Kleur <input id="vignetteColor" type="color" value="#000000" /></label>
+        </div>
+        <label class="control">
+          <span class="control-line"><span>Sterkte</span><span class="value" id="vignetteAmountValue"></span></span>
+          <input id="vignetteAmount" type="range" min="0" max="100" value="35" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Grootte centrum 1</span><span class="value" id="vignetteSizeValue"></span></span>
+          <input id="vignetteSize" type="range" min="10" max="100" value="64" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Zachtheid</span><span class="value" id="vignetteSoftnessValue"></span></span>
+          <input id="vignetteSoftness" type="range" min="1" max="100" value="58" />
+        </label>
+        <label class="control">
+          <span class="control-line"><span>Rondheid</span><span class="value" id="vignetteRoundnessValue"></span></span>
+          <input id="vignetteRoundness" type="range" min="-100" max="100" value="25" />
+        </label>
+        <div class="row">
+          <button id="vignetteCenterBtn" data-tool="vignette-center" title="Sneltoets V" disabled>Centrum 1 verplaatsen</button>
+          <button id="vignetteCenter2Btn" data-tool="vignette-center-2" hidden disabled>Centrum 2 verplaatsen</button>
+        </div>
+
+        <details>
+          <summary>Geavanceerde vorm en asymmetrie</summary>
+          <div class="details-body">
+            <label class="control">
+              <span class="control-line"><span>Centrum 1 X</span><span class="value" id="vignetteCenterXValue"></span></span>
+              <input id="vignetteCenterX" type="range" min="0" max="100" value="50" />
+            </label>
+            <label class="control">
+              <span class="control-line"><span>Centrum 1 Y</span><span class="value" id="vignetteCenterYValue"></span></span>
+              <input id="vignetteCenterY" type="range" min="0" max="100" value="50" />
+            </label>
+            <div id="vignetteSecondCenterControls" hidden>
+              <label class="control">
+                <span class="control-line"><span>Centrum 2 X</span><span class="value" id="vignetteCenter2XValue"></span></span>
+                <input id="vignetteCenter2X" type="range" min="0" max="100" value="70" />
+              </label>
+              <label class="control">
+                <span class="control-line"><span>Centrum 2 Y</span><span class="value" id="vignetteCenter2YValue"></span></span>
+                <input id="vignetteCenter2Y" type="range" min="0" max="100" value="50" />
+              </label>
+              <label class="control">
+                <span class="control-line"><span>Grootte centrum 2</span><span class="value" id="vignetteSize2Value"></span></span>
+                <input id="vignetteSize2" type="range" min="10" max="100" value="64" />
+              </label>
+            </div>
+            <label class="control">
+              <span class="control-line"><span>Links / rechts-balans</span><span class="value" id="vignetteBalanceXValue"></span></span>
+              <input id="vignetteBalanceX" type="range" min="-100" max="100" value="0" />
+            </label>
+            <label class="control">
+              <span class="control-line"><span>Boven / onder-balans</span><span class="value" id="vignetteBalanceYValue"></span></span>
+              <input id="vignetteBalanceY" type="range" min="-100" max="100" value="0" />
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section class="section">
+        <h2>Recepten</h2>
+        <select id="presetSelect" aria-label="Recept kiezen"></select>
+        <div class="row" style="margin-top: 7px;">
+          <button id="savePresetBtn">Huidige bewaren</button>
+          <button id="deletePresetBtn" class="danger" disabled>Verwijderen</button>
+        </div>
+        <p class="hint">Een recept bewaart alle regelaars van toon, strijklicht en vignet, maar niet het masker. Eigen recepten blijven in deze browser bewaard.</p>
+      </section>
+
+      <section class="section">
+        <h2>Export</h2>
+        <label class="check-row">
+          <input id="fullResExport" type="checkbox" checked />
+          <span>Exporteren op volle resolutie</span>
+        </label>
+        <p class="hint" id="exportHint">Het voorbeeld werkt op maximaal 1280 × 900 px. Bij export wordt de hele bewerking opnieuw op het oorspronkelijke beeld uitgevoerd.</p>
+      </section>
+
+      <section class="section">
+        <p class="hint">Werkvolgorde: Collage → Clair-Obscura → Aesthetic. Selectie en effecten blijven lokaal in deze browserwerkruimte.</p>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    'use strict';
+
+    const byId = id => document.getElementById(id);
+    const canvas = byId('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const guideCanvas = byId('guideCanvas');
+    const guideCtx = guideCanvas.getContext('2d');
+    const originalCanvas = byId('originalCanvas');
+    const originalCtx = originalCanvas.getContext('2d');
+    const sourceCanvas = document.createElement('canvas');
+    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    const rawMaskCanvas = document.createElement('canvas');
+    const rawMaskCtx = rawMaskCanvas.getContext('2d', { willReadFrequently: true });
+    const maskWorkCanvas = document.createElement('canvas');
+    const maskWorkCtx = maskWorkCanvas.getContext('2d', { willReadFrequently: true });
+    const maskFilterCanvas = document.createElement('canvas');
+    const maskFilterCtx = maskFilterCanvas.getContext('2d', { willReadFrequently: true });
+    const globalCanvas = document.createElement('canvas');
+    const globalCtx = globalCanvas.getContext('2d', { willReadFrequently: true });
+    const blurCanvas = document.createElement('canvas');
+    const blurCtx = blurCanvas.getContext('2d', { willReadFrequently: true });
+    const padCanvas = document.createElement('canvas');
+    const padCtx = padCanvas.getContext('2d');
+    const overlayCanvas = document.createElement('canvas');
+    const overlayCtx = overlayCanvas.getContext('2d');
+    const histogramCanvas = byId('histogram');
+    const histogramCtx = histogramCanvas.getContext('2d');
+
+    const fileInput = byId('fileInput');
+    const dropZone = byId('dropZone');
+    const emptyState = byId('emptyState');
+    const statusText = byId('status');
+    const toolHint = byId('toolHint');
+    const resultLabel = byId('resultLabel');
+    const resultStack = byId('resultStack');
+    const resultLayer = byId('resultLayer');
+    const originalLayer = byId('originalLayer');
+    const zoomValue = byId('zoomValue');
+    const zoomInBtn = byId('zoomInBtn');
+    const zoomOutBtn = byId('zoomOutBtn');
+    const zoomFitBtn = byId('zoomFitBtn');
+    const exportBtn = byId('exportBtn');
+    const exportHint = byId('exportHint');
+    const fullResExport = byId('fullResExport');
+    const sendAestheticBtn = byId('sendAestheticBtn');
+    const autoSegmentBtn = byId('autoSegmentBtn');
+    const segmentMode = byId('segmentMode');
+    const undoMaskBtn = byId('undoMaskBtn');
+    const redoMaskBtn = byId('redoMaskBtn');
+    const invertMaskBtn = byId('invertMaskBtn');
+    const clearMaskBtn = byId('clearMaskBtn');
+    const toggleOverlayBtn = byId('toggleOverlayBtn');
+    const resetBtn = byId('resetBtn');
+    const zoneFieldset = byId('zoneFieldset');
+    const hardClip = byId('hardClip');
+    const dither = byId('dither');
+    const clipHint = byId('clipHint');
+    const lightEnabled = byId('lightEnabled');
+    const lightMode = byId('lightMode');
+    const lightColor = byId('lightColor');
+    const vignetteEnabled = byId('vignetteEnabled');
+    const vignetteSecondCenter = byId('vignetteSecondCenter');
+    const vignetteMode = byId('vignetteMode');
+    const vignetteColor = byId('vignetteColor');
+    const vignetteCenterBtn = byId('vignetteCenterBtn');
+    const vignetteCenter2Btn = byId('vignetteCenter2Btn');
+    const vignetteSecondCenterControls = byId('vignetteSecondCenterControls');
+    const presetSelect = byId('presetSelect');
+    const savePresetBtn = byId('savePresetBtn');
+    const deletePresetBtn = byId('deletePresetBtn');
+    const handoffKey = 'ptp-image-workflow:handoff';
+    const presetKey = 'clair-obscura:recepten';
+    const workspaceServerId = 'ptp-collage-werkruimte-v4';
+    const maxWorkWidth = 1280;
+    const maxWorkHeight = 900;
+    const maxExportPixels = 20e6;
+
+    const controlIds = [
+      'brushSize', 'brushHardness', 'maskExpand', 'maskFeather',
+      'subjectExposure', 'subjectContrast',
+      'backgroundExposure', 'backgroundContrast', 'backgroundSaturation', 'backgroundBlur',
+      'globalContrast', 'exposure', 'mono', 'blackPoint', 'whitePoint',
+      'lightAmount', 'lightAngle', 'lightPosition', 'lightSoftness',
+      'vignetteAmount', 'vignetteSize', 'vignetteSize2', 'vignetteSoftness', 'vignetteRoundness',
+      'vignetteCenterX', 'vignetteCenterY', 'vignetteCenter2X', 'vignetteCenter2Y',
+      'vignetteBalanceX', 'vignetteBalanceY'
+    ];
+    const controls = Object.fromEntries(controlIds.map(id => [id, byId(id)]));
+    const toolControlIds = new Set(['brushSize', 'brushHardness']);
+
+    const defaults = {
+      brushSize: 44,
+      brushHardness: 100,
+      maskExpand: 0,
+      maskFeather: 4,
+      subjectExposure: 0,
+      subjectContrast: 0,
+      backgroundExposure: 0,
+      backgroundContrast: 0,
+      backgroundSaturation: 0,
+      backgroundBlur: 0,
+      globalContrast: 100,
+      exposure: 0,
+      mono: 0,
+      blackPoint: 0,
+      whitePoint: 255,
+      lightAmount: 45,
+      lightAngle: 135,
+      lightPosition: 0,
+      lightSoftness: 60,
+      vignetteAmount: 35,
+      vignetteSize: 64,
+      vignetteSize2: 64,
+      vignetteSoftness: 58,
+      vignetteRoundness: 25,
+      vignetteCenterX: 50,
+      vignetteCenterY: 50,
+      vignetteCenter2X: 70,
+      vignetteCenter2Y: 50,
+      vignetteBalanceX: 0,
+      vignetteBalanceY: 0
+    };
+
+    const toolMessages = {
+      none: 'Kies een masker-gereedschap.',
+      lasso: 'Teken een gesloten vorm; deze wordt direct het nieuwe onderwerpmasker.',
+      'smart-lasso': 'Teken grof rond het onderwerp; de lokale server verfijnt daarna de rand.',
+      'brush-add': 'Schilder delen bij het onderwerp.',
+      'brush-remove': 'Schilder delen uit het onderwerp weg.',
+      'vignette-center': 'Sleep op het beeld om centrum 1 van het vignet te verplaatsen.',
+      'vignette-center-2': 'Sleep op het beeld om centrum 2 van het vignet te verplaatsen.'
+    };
+
+    const builtinPresets = {
+      'Rembrandt': {
+        globalContrast: 118, exposure: -6, mono: 18, blackPoint: 22, whitePoint: 250,
+        subjectExposure: 18, subjectContrast: 18,
+        backgroundExposure: -45, backgroundContrast: -10, backgroundSaturation: -35, backgroundBlur: 0,
+        maskFeather: 6,
+        lightEnabled: true, lightMode: 'light', lightColor: '#ffe9c4',
+        lightAmount: 32, lightAngle: 135, lightPosition: -10, lightSoftness: 65,
+        vignetteEnabled: true, vignetteMode: 'dark', vignetteColor: '#0b0906',
+        vignetteAmount: 62, vignetteSize: 46, vignetteSoftness: 62, vignetteRoundness: 30
+      },
+      'Caravaggio': {
+        globalContrast: 148, exposure: -10, mono: 8, blackPoint: 38, whitePoint: 250,
+        subjectExposure: 30, subjectContrast: 34,
+        backgroundExposure: -78, backgroundContrast: 8, backgroundSaturation: -55, backgroundBlur: 0,
+        maskFeather: 3,
+        lightEnabled: true, lightMode: 'light', lightColor: '#fff2d8',
+        lightAmount: 58, lightAngle: 150, lightPosition: -18, lightSoftness: 32,
+        vignetteEnabled: true, vignetteMode: 'dark', vignetteColor: '#000000',
+        vignetteAmount: 86, vignetteSize: 32, vignetteSoftness: 42, vignetteRoundness: 18
+      },
+      'Tegenlicht': {
+        globalContrast: 126, exposure: 4, mono: 12, blackPoint: 26, whitePoint: 246,
+        subjectExposure: -34, subjectContrast: 22,
+        backgroundExposure: 28, backgroundContrast: 12, backgroundSaturation: -30, backgroundBlur: 8,
+        maskFeather: 8,
+        lightEnabled: true, lightMode: 'light', lightColor: '#ffffff',
+        lightAmount: 52, lightAngle: 270, lightPosition: 30, lightSoftness: 55,
+        vignetteEnabled: true, vignetteMode: 'light', vignetteColor: '#ffffff',
+        vignetteAmount: 44, vignetteSize: 40, vignetteSoftness: 70, vignetteRoundness: 40
+      },
+      'Zacht atelierlicht': {
+        globalContrast: 106, exposure: 2, mono: 0, blackPoint: 10, whitePoint: 252,
+        subjectExposure: 12, subjectContrast: 8,
+        backgroundExposure: -22, backgroundContrast: -6, backgroundSaturation: -15, backgroundBlur: 6,
+        maskFeather: 10,
+        lightEnabled: true, lightMode: 'light', lightColor: '#fff6e6',
+        lightAmount: 24, lightAngle: 120, lightPosition: 0, lightSoftness: 90,
+        vignetteEnabled: true, vignetteMode: 'dark', vignetteColor: '#0d0c0a',
+        vignetteAmount: 30, vignetteSize: 70, vignetteSoftness: 82, vignetteRoundness: 45
+      }
+    };
+
+    const bayerBase = [
+      0, 32, 8, 40, 2, 34, 10, 42,
+      48, 16, 56, 24, 50, 18, 58, 26,
+      12, 44, 4, 36, 14, 46, 6, 38,
+      60, 28, 52, 20, 62, 30, 54, 22,
+      3, 35, 11, 43, 1, 33, 9, 41,
+      51, 19, 59, 27, 49, 17, 57, 25,
+      15, 47, 7, 39, 13, 45, 5, 37,
+      63, 31, 55, 23, 61, 29, 53, 21
+    ];
+    const ditherTable = Float32Array.from(bayerBase, value => (value + .5) / 64 - .5);
+
+    let image = new Image();
+    let imageLoaded = false;
+    let objectURL = null;
+    let currentName = 'clair-obscura';
+    let activeTool = 'none';
+    let pointerDown = false;
+    let pointerId = null;
+    let panning = false;
+    let panStart = null;
+    let lassoPoints = [];
+    let cursorPoint = null;
+    let overlayVisible = true;
+    let maskPresent = false;
+    let maskVersion = 0;
+    let sourceVersion = 0;
+    let maskHistory = [];
+    let maskFuture = [];
+    let requestSerial = 0;
+    let renderFrame = 0;
+    let histogramTimer = 0;
+    let comparing = false;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let maskCache = { key: '', data: null };
+    let globalCache = { key: '', data: null };
+    let blurCache = { key: '', data: null };
+    let toneCache = { key: '', subject: null, background: null };
+    let vignetteCache = { key: '', data: null };
+    let lightCache = { key: '', data: null };
+    let overlayCache = { key: '' };
+    let boundsCache = { version: -1, bounds: null };
+    let outputImage = null;
+
+    function getState() {
+      return Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, Number(input.value)]));
+    }
+
+    function signed(value, suffix = '') {
+      return `${value > 0 ? '+' : ''}${value}${suffix}`;
+    }
+
+    function syncValues() {
+      const state = getState();
+      const signedIds = new Set([
+        'maskExpand', 'subjectExposure', 'subjectContrast', 'backgroundExposure',
+        'backgroundContrast', 'backgroundSaturation', 'lightPosition',
+        'vignetteBalanceX', 'vignetteBalanceY'
+      ]);
+      const pixelIds = new Set(['brushSize', 'maskExpand', 'maskFeather', 'backgroundBlur']);
+      const rawIds = new Set(['blackPoint', 'whitePoint']);
+      const degreeIds = new Set(['lightAngle']);
+      Object.entries(state).forEach(([key, value]) => {
+        const output = byId(`${key}Value`);
+        if (!output) return;
+        const suffix = rawIds.has(key) ? '' : (degreeIds.has(key) ? '°' : (pixelIds.has(key) ? ' px' : '%'));
+        output.textContent = signedIds.has(key) ? signed(value, suffix) : `${value}${suffix}`;
+      });
+    }
+
+    function setStatus(text, kind = '') {
+      statusText.textContent = text;
+      statusText.className = `badge${kind ? ` ${kind}` : ''}`;
+    }
+
+    function setBusy(busy) {
+      autoSegmentBtn.disabled = busy || !imageLoaded;
+      autoSegmentBtn.textContent = busy ? 'Masker berekenen…' : 'Onderwerp herkennen';
+      segmentMode.disabled = busy;
+    }
+
+    function fitSize(width, height) {
+      const scale = Math.min(maxWorkWidth / width, maxWorkHeight / height, 1);
+      return {
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale))
+      };
+    }
+
+    function makeCanvas(width, height, readable) {
+      const element = document.createElement('canvas');
+      element.width = width;
+      element.height = height;
+      return { canvas: element, ctx: element.getContext('2d', { willReadFrequently: !!readable }) };
+    }
+
+    function clearRawMask() {
+      rawMaskCtx.save();
+      rawMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      rawMaskCtx.globalCompositeOperation = 'source-over';
+      rawMaskCtx.filter = 'none';
+      rawMaskCtx.fillStyle = '#000000';
+      rawMaskCtx.fillRect(0, 0, rawMaskCanvas.width, rawMaskCanvas.height);
+      rawMaskCtx.restore();
+    }
+
+    function resizeCanvases(width, height) {
+      [
+        canvas, guideCanvas, originalCanvas, sourceCanvas, rawMaskCanvas,
+        maskWorkCanvas, maskFilterCanvas, globalCanvas, blurCanvas
+      ].forEach(target => {
+        target.width = width;
+        target.height = height;
+      });
+      clearRawMask();
+      resetCaches();
+    }
+
+    function clamp255(value) {
+      return Math.max(0, Math.min(255, value));
+    }
+
+    function maskLevel(data, index) {
+      return data[index] * data[index + 3] / 255;
+    }
+
+    function hexToRgb(hex) {
+      const value = Number.parseInt(hex.replace('#', ''), 16);
+      return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    }
+
+    function resetCaches() {
+      maskCache = { key: '', data: null };
+      globalCache = { key: '', data: null };
+      blurCache = { key: '', data: null };
+      toneCache = { key: '', subject: null, background: null };
+      vignetteCache = { key: '', data: null };
+      lightCache = { key: '', data: null };
+      overlayCache = { key: '' };
+      boundsCache = { version: -1, bounds: null };
+      outputImage = null;
+    }
+
+    function markMaskChanged() {
+      maskVersion += 1;
+      maskCache.key = '';
+      updateMaskPresence();
+      scheduleRender();
+    }
+
+    function updateMaskPresence() {
+      if (!imageLoaded) {
+        maskPresent = false;
+      } else {
+        const data = rawMaskCtx.getImageData(0, 0, rawMaskCanvas.width, rawMaskCanvas.height).data;
+        maskPresent = false;
+        for (let index = 0; index < data.length; index += 4) {
+          if (data[index] > 4 && data[index + 3] > 4) {
+            maskPresent = true;
+            break;
+          }
+        }
+      }
+      zoneFieldset.disabled = !maskPresent;
+      invertMaskBtn.disabled = !maskPresent;
+      clearMaskBtn.disabled = !maskPresent;
+      toggleOverlayBtn.disabled = !imageLoaded;
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      undoMaskBtn.disabled = maskHistory.length === 0;
+      redoMaskBtn.disabled = maskFuture.length === 0;
+    }
+
+    function maskSnapshot() {
+      const width = rawMaskCanvas.width;
+      const height = rawMaskCanvas.height;
+      const data = rawMaskCtx.getImageData(0, 0, width, height).data;
+      const values = new Uint8Array(width * height);
+      for (let i = 0, pixel = 0; pixel < values.length; i += 4, pixel += 1) {
+        values[pixel] = data[i] * data[i + 3] / 255;
+      }
+      return { width, height, values };
+    }
+
+    function restoreMaskSnapshot(snapshot) {
+      if (!snapshot || snapshot.width !== rawMaskCanvas.width || snapshot.height !== rawMaskCanvas.height) return false;
+      const target = rawMaskCtx.createImageData(snapshot.width, snapshot.height);
+      const data = target.data;
+      for (let i = 0, pixel = 0; pixel < snapshot.values.length; i += 4, pixel += 1) {
+        const value = snapshot.values[pixel];
+        data[i] = data[i + 1] = data[i + 2] = value;
+        data[i + 3] = 255;
+      }
+      rawMaskCtx.putImageData(target, 0, 0);
+      return true;
+    }
+
+    function saveMaskHistory() {
+      if (!imageLoaded) return;
+      maskHistory.push(maskSnapshot());
+      if (maskHistory.length > 24) maskHistory.shift();
+      maskFuture = [];
+      updateHistoryButtons();
+    }
+
+    function undoMask() {
+      const previous = maskHistory.pop();
+      if (!previous) return;
+      maskFuture.push(maskSnapshot());
+      if (maskFuture.length > 24) maskFuture.shift();
+      restoreMaskSnapshot(previous);
+      markMaskChanged();
+    }
+
+    function redoMask() {
+      const next = maskFuture.pop();
+      if (!next) return;
+      maskHistory.push(maskSnapshot());
+      if (maskHistory.length > 24) maskHistory.shift();
+      restoreMaskSnapshot(next);
+      markMaskChanged();
+    }
+
+    function resetControls() {
+      Object.entries(defaults).forEach(([key, value]) => {
+        controls[key].value = value;
+      });
+      segmentMode.value = 'general';
+      hardClip.checked = false;
+      dither.checked = true;
+      lightEnabled.checked = false;
+      lightMode.value = 'light';
+      lightColor.value = '#ffffff';
+      vignetteEnabled.checked = false;
+      vignetteSecondCenter.checked = false;
+      vignetteMode.value = 'dark';
+      vignetteColor.value = '#000000';
+      overlayVisible = true;
+      toggleOverlayBtn.textContent = 'Masker verbergen';
+      presetSelect.value = '';
+      deletePresetBtn.disabled = true;
+      updateSecondCenterUI();
+      syncValues();
+    }
+
+    function updateSecondCenterUI() {
+      const enabled = vignetteSecondCenter.checked;
+      vignetteCenter2Btn.hidden = !enabled;
+      vignetteCenter2Btn.disabled = !imageLoaded || !enabled;
+      vignetteSecondCenterControls.hidden = !enabled;
+      if (!enabled && activeTool === 'vignette-center-2') activeTool = 'vignette-center';
+      updateActiveTool();
+      scheduleRender();
+    }
+
+    function resetAll() {
+      resetControls();
+      maskHistory = [];
+      maskFuture = [];
+      if (imageLoaded) clearRawMask();
+      activeTool = 'none';
+      updateActiveTool();
+      maskVersion += 1;
+      resetCaches();
+      updateMaskPresence();
+      scheduleRender();
+    }
+
+    function setTool(tool) {
+      if (!imageLoaded) return;
+      activeTool = activeTool === tool ? 'none' : tool;
+      updateActiveTool();
+      drawGuide();
+    }
+
+    function updateActiveTool() {
+      document.querySelectorAll('[data-tool]').forEach(button => {
+        button.classList.toggle('active', button.dataset.tool === activeTool);
+      });
+      toolHint.textContent = toolMessages[activeTool] || toolMessages.none;
+      canvas.style.cursor = activeTool.startsWith('brush') ? 'none' : 'crosshair';
+    }
+
+    function sourceDataURL() {
+      return sourceCanvas.toDataURL('image/png');
+    }
+
+    /* ---------- beeldbewerking ---------- */
+
+    function buildToneLUT(exposureValue, contrastValue) {
+      const lut = new Float32Array(256);
+      const contrast = 1 + contrastValue / 100;
+      for (let value = 0; value < 256; value += 1) {
+        lut[value] = (value - 127.5) * contrast + 127.5 + exposureValue;
+      }
+      return lut;
+    }
+
+    function getToneLUTs(state) {
+      const key = `${state.subjectExposure}:${state.subjectContrast}:${state.backgroundExposure}:${state.backgroundContrast}`;
+      if (toneCache.key !== key) {
+        toneCache = {
+          key,
+          subject: buildToneLUT(state.subjectExposure, state.subjectContrast),
+          background: buildToneLUT(state.backgroundExposure, state.backgroundContrast)
+        };
+      }
+      return toneCache;
+    }
+
+    function applyGlobalTone(sourceData, state) {
+      const output = new ImageData(new Uint8ClampedArray(sourceData.data), sourceData.width, sourceData.height);
+      const contrast = state.globalContrast / 100;
+      const monoMix = state.mono / 100;
+      const exposure = state.exposure;
+      if (contrast === 1 && monoMix === 0 && exposure === 0) return output;
+      const data = output.data;
+      if (monoMix === 0) {
+        const lut = new Float32Array(256);
+        for (let value = 0; value < 256; value += 1) lut[value] = (value - 127.5) * contrast + 127.5 + exposure;
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = lut[data[i]];
+          data[i + 1] = lut[data[i + 1]];
+          data[i + 2] = lut[data[i + 2]];
+        }
+        return output;
+      }
+      for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i + 1];
+        let b = data[i + 2];
+        const lum = .299 * r + .587 * g + .114 * b;
+        r = r * (1 - monoMix) + lum * monoMix;
+        g = g * (1 - monoMix) + lum * monoMix;
+        b = b * (1 - monoMix) + lum * monoMix;
+        data[i] = clamp255((r - 127.5) * contrast + 127.5 + exposure);
+        data[i + 1] = clamp255((g - 127.5) * contrast + 127.5 + exposure);
+        data[i + 2] = clamp255((b - 127.5) * contrast + 127.5 + exposure);
+      }
+      return output;
+    }
+
+    function getGlobalImageData(state) {
+      const key = `${sourceVersion}:${state.globalContrast}:${state.exposure}:${state.mono}`;
+      if (globalCache.key === key) return globalCache.data;
+      const source = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+      const output = applyGlobalTone(source, state);
+      globalCache = { key, data: output };
+      return output;
+    }
+
+    function drawEdgePadded(source, pad, width, height) {
+      const padWidth = Math.ceil(width + pad * 2);
+      const padHeight = Math.ceil(height + pad * 2);
+      if (padCanvas.width !== padWidth || padCanvas.height !== padHeight) {
+        padCanvas.width = padWidth;
+        padCanvas.height = padHeight;
+      } else {
+        padCtx.clearRect(0, 0, padWidth, padHeight);
+      }
+      padCtx.filter = 'none';
+      padCtx.drawImage(source, pad, pad);
+      padCtx.drawImage(source, 0, 0, 1, height, 0, pad, pad, height);
+      padCtx.drawImage(source, width - 1, 0, 1, height, pad + width, pad, pad, height);
+      padCtx.drawImage(source, 0, 0, width, 1, pad, 0, width, pad);
+      padCtx.drawImage(source, 0, height - 1, width, 1, pad, pad + height, width, pad);
+      padCtx.drawImage(source, 0, 0, 1, 1, 0, 0, pad, pad);
+      padCtx.drawImage(source, width - 1, 0, 1, 1, pad + width, 0, pad, pad);
+      padCtx.drawImage(source, 0, height - 1, 1, 1, 0, pad + height, pad, pad);
+      padCtx.drawImage(source, width - 1, height - 1, 1, 1, pad + width, pad + height, pad, pad);
+    }
+
+    function blurIntoContext(targetCtx, source, width, height, radius) {
+      const pad = Math.max(1, Math.ceil(radius * 3));
+      drawEdgePadded(source, pad, width, height);
+      targetCtx.save();
+      targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+      targetCtx.globalCompositeOperation = 'source-over';
+      targetCtx.clearRect(0, 0, width, height);
+      targetCtx.filter = `blur(${radius}px)`;
+      targetCtx.drawImage(padCanvas, -pad, -pad);
+      targetCtx.restore();
+    }
+
+    function getBlurredData(globalData, state) {
+      if (state.backgroundBlur <= 0) return globalData;
+      const key = `${globalCache.key}:${state.backgroundBlur}`;
+      if (blurCache.key === key) return blurCache.data;
+      const width = blurCanvas.width;
+      const height = blurCanvas.height;
+      globalCtx.putImageData(globalData, 0, 0);
+      blurIntoContext(blurCtx, globalCanvas, width, height, state.backgroundBlur);
+      const result = blurCtx.getImageData(0, 0, width, height);
+      blurCache = { key, data: result };
+      return result;
+    }
+
+    function getMaskBounds() {
+      if (boundsCache.version === maskVersion) return boundsCache.bounds;
+      const width = rawMaskCanvas.width;
+      const height = rawMaskCanvas.height;
+      const data = rawMaskCtx.getImageData(0, 0, width, height).data;
+      let left = width;
+      let top = height;
+      let right = -1;
+      let bottom = -1;
+      for (let y = 0; y < height; y += 1) {
+        let i = y * width * 4;
+        for (let x = 0; x < width; x += 1, i += 4) {
+          if (data[i] * data[i + 3] > 1020) {
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            bottom = y;
+          }
+        }
+      }
+      const bounds = right < 0 ? null : { left, top, right, bottom };
+      boundsCache = { version: maskVersion, bounds };
+      return bounds;
+    }
+
+    function processMaskCanvas(rawCanvas, workCtx, filterCtx, width, height, expand, feather, bounds) {
+      const radius = Math.abs(expand);
+      const steps = radius > 0 ? Math.max(12, Math.ceil(radius * 1.8)) : 0;
+      let inverted = false;
+
+      workCtx.save();
+      workCtx.setTransform(1, 0, 0, 1, 0, 0);
+      workCtx.globalCompositeOperation = 'source-over';
+      workCtx.filter = 'none';
+      workCtx.clearRect(0, 0, width, height);
+
+      let stamp = rawCanvas;
+      if (expand < 0) {
+        inverted = true;
+        filterCtx.save();
+        filterCtx.setTransform(1, 0, 0, 1, 0, 0);
+        filterCtx.globalCompositeOperation = 'source-over';
+        filterCtx.clearRect(0, 0, width, height);
+        filterCtx.filter = 'invert(1)';
+        filterCtx.drawImage(rawCanvas, 0, 0);
+        filterCtx.restore();
+        stamp = filterCtx.canvas;
+      }
+
+      workCtx.drawImage(stamp, 0, 0);
+      if (steps > 0) {
+        // Alleen de strook rond het masker kan veranderen; daarbuiten laat
+        // 'lighten' de bestaande kopie toch ongemoeid.
+        const margin = Math.ceil(radius) + 2;
+        const left = bounds ? Math.max(0, Math.floor(bounds.left) - margin) : 0;
+        const top = bounds ? Math.max(0, Math.floor(bounds.top) - margin) : 0;
+        const right = bounds ? Math.min(width, Math.ceil(bounds.right) + margin + 1) : width;
+        const bottom = bounds ? Math.min(height, Math.ceil(bounds.bottom) + margin + 1) : height;
+        const areaWidth = Math.max(1, right - left);
+        const areaHeight = Math.max(1, bottom - top);
+        workCtx.globalCompositeOperation = 'lighten';
+        for (let step = 0; step < steps; step += 1) {
+          const angle = step / steps * Math.PI * 2;
+          workCtx.drawImage(
+            stamp,
+            left, top, areaWidth, areaHeight,
+            left + Math.cos(angle) * radius, top + Math.sin(angle) * radius, areaWidth, areaHeight
+          );
+        }
+      }
+      workCtx.restore();
+
+      filterCtx.save();
+      filterCtx.setTransform(1, 0, 0, 1, 0, 0);
+      filterCtx.globalCompositeOperation = 'source-over';
+      filterCtx.clearRect(0, 0, width, height);
+      if (feather > 0) {
+        const pad = Math.max(1, Math.ceil(feather * 3));
+        drawEdgePadded(workCtx.canvas, pad, width, height);
+        filterCtx.filter = `${inverted ? 'invert(1) ' : ''}blur(${feather}px)`;
+        filterCtx.drawImage(padCanvas, -pad, -pad);
+      } else {
+        filterCtx.filter = inverted ? 'invert(1)' : 'none';
+        filterCtx.drawImage(workCtx.canvas, 0, 0);
+      }
+      filterCtx.restore();
+      return filterCtx.getImageData(0, 0, width, height);
+    }
+
+    function getProcessedMask() {
+      if (!maskPresent) return null;
+      const state = getState();
+      const key = `${maskVersion}:${state.maskExpand}:${state.maskFeather}`;
+      if (maskCache.key === key) return maskCache.data;
+      const result = processMaskCanvas(
+        rawMaskCanvas, maskWorkCtx, maskFilterCtx,
+        rawMaskCanvas.width, rawMaskCanvas.height,
+        state.maskExpand, state.maskFeather,
+        state.maskExpand === 0 ? null : getMaskBounds()
+      );
+      maskCache = { key, data: result };
+      return result;
+    }
+
+    function fillVignetteMap(map, state, width, height, centerX, centerY, size, combine) {
+      const maxX = Math.max(1, width - 1);
+      const maxY = Math.max(1, height - 1);
+      const roundT = (state.vignetteRoundness + 100) / 200;
+      const exponent = 8 - roundT * 6;
+      const invExponent = 1 / exponent;
+      const start = .12 + size / 100 * .72;
+      const end = start + .04 + state.vignetteSoftness / 100 * .62;
+      const span = Math.max(.0001, end - start);
+      const balanceX = state.vignetteBalanceX / 100 * .8;
+      const balanceY = state.vignetteBalanceY / 100 * .8;
+      const amount = state.vignetteAmount / 100;
+      const normalizedX = new Float64Array(width);
+      const poweredX = new Float64Array(width);
+      for (let x = 0; x < width; x += 1) {
+        const value = (x / maxX - centerX) * 2;
+        normalizedX[x] = value;
+        poweredX[x] = Math.pow(Math.abs(value), exponent);
+      }
+
+      // De overgang hangt alleen af van poweredX + poweredY, dus die curve gaat
+      // één keer in een tabel; dat scheelt een machtsverheffing per pixel.
+      const startPowered = Math.pow(start, exponent);
+      const endPowered = Math.pow(end, exponent);
+      const rampSteps = 4096;
+      const rampScale = rampSteps / Math.max(1e-9, endPowered - startPowered);
+      const ramp = new Float32Array(rampSteps + 1);
+      for (let step = 0; step <= rampSteps; step += 1) {
+        const distance = Math.pow(startPowered + step / rampScale, invExponent);
+        const t = Math.max(0, Math.min(1, (distance - start) / span));
+        ramp[step] = t * t * (3 - 2 * t);
+      }
+
+      for (let y = 0; y < height; y += 1) {
+        const normY = (y / maxY - centerY) * 2;
+        const poweredY = Math.pow(Math.abs(normY), exponent);
+        const rowBalance = 1 + balanceY * normY;
+        const row = y * width;
+        for (let x = 0; x < width; x += 1) {
+          const powered = poweredX[x] + poweredY;
+          let edge;
+          if (powered <= startPowered) edge = 0;
+          else if (powered >= endPowered) edge = 1;
+          else edge = ramp[(powered - startPowered) * rampScale | 0];
+          const index = row + x;
+          if (edge <= 0 && !combine) {
+            map[index] = 0;
+            continue;
+          }
+          edge *= Math.max(0, Math.min(2, rowBalance + balanceX * normalizedX[x]));
+          const alpha = Math.max(0, Math.min(1, edge * amount));
+          map[index] = combine ? Math.min(map[index], alpha) : alpha;
+        }
+      }
+    }
+
+    function buildVignetteMap(state, width, height) {
+      if (!vignetteEnabled.checked || state.vignetteAmount <= 0) return null;
+      const map = new Float32Array(width * height);
+      fillVignetteMap(map, state, width, height, state.vignetteCenterX / 100, state.vignetteCenterY / 100, state.vignetteSize, false);
+      if (vignetteSecondCenter.checked) {
+        fillVignetteMap(map, state, width, height, state.vignetteCenter2X / 100, state.vignetteCenter2Y / 100, state.vignetteSize2, true);
+      }
+      return map;
+    }
+
+    function getVignetteMap(state) {
+      if (!vignetteEnabled.checked || state.vignetteAmount <= 0) return null;
+      const key = [
+        canvas.width, canvas.height, state.vignetteAmount, state.vignetteSize,
+        state.vignetteSoftness, state.vignetteRoundness,
+        state.vignetteCenterX, state.vignetteCenterY,
+        state.vignetteBalanceX, state.vignetteBalanceY,
+        vignetteSecondCenter.checked ? 1 : 0,
+        state.vignetteCenter2X, state.vignetteCenter2Y, state.vignetteSize2
+      ].join(':');
+      if (vignetteCache.key === key) return vignetteCache.data;
+      const map = buildVignetteMap(state, canvas.width, canvas.height);
+      vignetteCache = { key, data: map };
+      return map;
+    }
+
+    function buildLightMap(state, width, height) {
+      if (!lightEnabled.checked || state.lightAmount <= 0) return null;
+      const map = new Float32Array(width * height);
+      const angle = state.lightAngle * Math.PI / 180;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const center = state.lightPosition / 100;
+      const half = Math.max(.01, state.lightSoftness / 100);
+      const start = center - half;
+      const span = Math.max(.0001, half * 2);
+      const amount = state.lightAmount / 100;
+      const maxX = Math.max(1, width - 1);
+      const maxY = Math.max(1, height - 1);
+      const columnTerm = new Float64Array(width);
+      for (let x = 0; x < width; x += 1) columnTerm[x] = (x / maxX * 2 - 1) * cos;
+      for (let y = 0; y < height; y += 1) {
+        const rowTerm = (y / maxY * 2 - 1) * sin;
+        const row = y * width;
+        for (let x = 0; x < width; x += 1) {
+          const t = Math.max(0, Math.min(1, (columnTerm[x] + rowTerm - start) / span));
+          map[row + x] = t * t * (3 - 2 * t) * amount;
+        }
+      }
+      return map;
+    }
+
+    function getLightMap(state) {
+      if (!lightEnabled.checked || state.lightAmount <= 0) return null;
+      const key = [
+        canvas.width, canvas.height, state.lightAmount,
+        state.lightAngle, state.lightPosition, state.lightSoftness
+      ].join(':');
+      if (lightCache.key === key) return lightCache.data;
+      const map = buildLightMap(state, canvas.width, canvas.height);
+      lightCache = { key, data: map };
+      return map;
+    }
+
+    function composite(job) {
+      const width = job.width;
+      const height = job.height;
+      const source = job.source;
+      const backdrop = job.backdrop;
+      const mask = job.mask;
+      const vignette = job.vignette;
+      const light = job.light;
+      const target = job.target;
+      const state = job.state;
+
+      const tone = getToneLUTs(state);
+      const subjectLut = tone.subject;
+      const backgroundLut = tone.background;
+      const plainBackground = state.backgroundSaturation === 0;
+      const saturation = 1 + state.backgroundSaturation / 100;
+      const backgroundContrast = 1 + state.backgroundContrast / 100;
+      const backgroundExposure = state.backgroundExposure;
+      const saturationGain = backgroundContrast * saturation;
+      const saturationLum = backgroundContrast * (1 - saturation);
+      const saturationBase = 127.5 * (1 - backgroundContrast) + backgroundExposure;
+
+      const lightRgb = hexToRgb(lightColor.value);
+      const lightScreen = lightMode.value === 'light';
+      const vignetteRgb = hexToRgb(vignetteColor.value);
+      const vignetteScreen = vignetteMode.value === 'light';
+
+      const hard = hardClip.checked;
+      const black = state.blackPoint;
+      const white = state.whitePoint;
+      const levels = !hard && (black > 0 || white < 255);
+      const gain = 255 / Math.max(1, white - black);
+      const useDither = dither.checked;
+
+      for (let y = 0, i = 0, pixel = 0; y < height; y += 1) {
+        const ditherRow = (y & 7) * 8;
+        for (let x = 0; x < width; x += 1, i += 4, pixel += 1) {
+          const backR = backdrop[i];
+          const backG = backdrop[i + 1];
+          const backB = backdrop[i + 2];
+          let r;
+          let g;
+          let b;
+          if (plainBackground) {
+            r = backgroundLut[backR];
+            g = backgroundLut[backG];
+            b = backgroundLut[backB];
+          } else {
+            const shared = saturationLum * (.299 * backR + .587 * backG + .114 * backB) + saturationBase;
+            r = saturationGain * backR + shared;
+            g = saturationGain * backG + shared;
+            b = saturationGain * backB + shared;
+          }
+
+          const subjectMix = mask ? mask[i] * mask[i + 3] / 65025 : 0;
+          if (subjectMix > 0) {
+            const subjectR = subjectLut[source[i]];
+            const subjectG = subjectLut[source[i + 1]];
+            const subjectB = subjectLut[source[i + 2]];
+            if (subjectMix >= 1) {
+              r = subjectR;
+              g = subjectG;
+              b = subjectB;
+            } else {
+              const rest = 1 - subjectMix;
+              r = r * rest + subjectR * subjectMix;
+              g = g * rest + subjectG * subjectMix;
+              b = b * rest + subjectB * subjectMix;
+            }
+          }
+
+          if (light) {
+            const value = light[pixel];
+            if (value > 0) {
+              const rest = 1 - value;
+              if (lightScreen) {
+                r = r * rest + (255 - (255 - r) * (255 - lightRgb[0]) / 255) * value;
+                g = g * rest + (255 - (255 - g) * (255 - lightRgb[1]) / 255) * value;
+                b = b * rest + (255 - (255 - b) * (255 - lightRgb[2]) / 255) * value;
+              } else {
+                r = r * rest + r * lightRgb[0] / 255 * value;
+                g = g * rest + g * lightRgb[1] / 255 * value;
+                b = b * rest + b * lightRgb[2] / 255 * value;
+              }
+            }
+          }
+
+          if (vignette) {
+            const value = vignette[pixel];
+            if (value > 0) {
+              const rest = 1 - value;
+              if (vignetteScreen) {
+                r = r * rest + (255 - (255 - r) * (255 - vignetteRgb[0]) / 255) * value;
+                g = g * rest + (255 - (255 - g) * (255 - vignetteRgb[1]) / 255) * value;
+                b = b * rest + (255 - (255 - b) * (255 - vignetteRgb[2]) / 255) * value;
+              } else {
+                r = r * rest + vignetteRgb[0] * value;
+                g = g * rest + vignetteRgb[1] * value;
+                b = b * rest + vignetteRgb[2] * value;
+              }
+            }
+          }
+
+          if (hard) {
+            const lum = .299 * r + .587 * g + .114 * b;
+            if (lum <= black) r = g = b = 0;
+            if (lum >= white) r = g = b = 255;
+          } else if (levels) {
+            r = (r - black) * gain;
+            g = (g - black) * gain;
+            b = (b - black) * gain;
+          }
+
+          if (useDither) {
+            const noise = ditherTable[ditherRow + (x & 7)];
+            r += noise;
+            g += noise;
+            b += noise;
+          }
+
+          target[i] = clamp255(r);
+          target[i + 1] = clamp255(g);
+          target[i + 2] = clamp255(b);
+          target[i + 3] = source[i + 3];
+        }
+      }
+    }
+
+    function getOutputImage() {
+      if (!outputImage || outputImage.width !== canvas.width || outputImage.height !== canvas.height) {
+        outputImage = ctx.createImageData(canvas.width, canvas.height);
+      }
+      return outputImage;
+    }
+
+    function render() {
+      renderFrame = 0;
+      syncValues();
+      if (!imageLoaded || comparing) return;
+      const state = getState();
+      const globalData = getGlobalImageData(state);
+      const backgroundData = getBlurredData(globalData, state);
+      const maskData = getProcessedMask();
+      const output = getOutputImage();
+      composite({
+        width: canvas.width,
+        height: canvas.height,
+        source: globalData.data,
+        backdrop: backgroundData.data,
+        mask: maskData ? maskData.data : null,
+        vignette: getVignetteMap(state),
+        light: getLightMap(state),
+        target: output.data,
+        state
+      });
+      ctx.putImageData(output, 0, 0);
+      drawGuide();
+      scheduleHistogram();
+    }
+
+    function scheduleRender() {
+      if (renderFrame) return;
+      renderFrame = requestAnimationFrame(render);
+    }
+
+    /* ---------- histogram ---------- */
+
+    function scheduleHistogram() {
+      if (histogramTimer) clearTimeout(histogramTimer);
+      histogramTimer = setTimeout(() => {
+        histogramTimer = 0;
+        drawHistogram();
+      }, 130);
+    }
+
+    function drawHistogram() {
+      const width = histogramCanvas.width;
+      const height = histogramCanvas.height;
+      histogramCtx.clearRect(0, 0, width, height);
+      if (!imageLoaded || !outputImage) {
+        clipHint.textContent = 'Histogram verschijnt zodra er een beeld geladen is.';
+        return;
+      }
+      const data = outputImage.data;
+      const imageWidth = canvas.width;
+      const imageHeight = canvas.height;
+      const bins = new Uint32Array(256);
+      let counted = 0;
+      for (let y = 0; y < imageHeight; y += 2) {
+        let i = y * imageWidth * 4;
+        for (let x = 0; x < imageWidth; x += 2, i += 8) {
+          const lum = (.299 * data[i] + .587 * data[i + 1] + .114 * data[i + 2]) | 0;
+          bins[lum] += 1;
+          counted += 1;
+        }
+      }
+      const dark = bins[0];
+      const bright = bins[255];
+      let peak = 1;
+      for (let value = 1; value < 255; value += 1) if (bins[value] > peak) peak = bins[value];
+      peak = Math.max(peak, dark * .25, bright * .25, 1);
+
+      histogramCtx.fillStyle = 'rgba(232, 177, 95, .55)';
+      for (let x = 0; x < width; x += 1) {
+        const from = Math.floor(x / width * 256);
+        const to = Math.max(from + 1, Math.floor((x + 1) / width * 256));
+        let total = 0;
+        for (let value = from; value < to && value < 256; value += 1) total += bins[value];
+        const average = total / Math.max(1, to - from);
+        const barHeight = Math.min(height, Math.round(average / peak * (height - 2)));
+        if (barHeight > 0) histogramCtx.fillRect(x, height - barHeight, 1, barHeight);
+      }
+      histogramCtx.strokeStyle = 'rgba(255,255,255,.12)';
+      histogramCtx.lineWidth = 1;
+      [.25, .5, .75].forEach(fraction => {
+        const x = Math.round(width * fraction) + .5;
+        histogramCtx.beginPath();
+        histogramCtx.moveTo(x, 0);
+        histogramCtx.lineTo(x, height);
+        histogramCtx.stroke();
+      });
+
+      const darkPercent = dark / Math.max(1, counted) * 100;
+      const brightPercent = bright / Math.max(1, counted) * 100;
+      clipHint.textContent = `Zwart dichtgelopen ${darkPercent.toFixed(1)} % · wit uitgebeten ${brightPercent.toFixed(1)} %`;
+      clipHint.style.color = (darkPercent > 8 || brightPercent > 3) ? '#f2b199' : '';
+    }
+
+    /* ---------- hulplijnen ---------- */
+
+    function drawMaskOverlay() {
+      if (!overlayVisible || !maskPresent) return;
+      const mask = getProcessedMask();
+      if (!mask) return;
+      const width = guideCanvas.width;
+      const height = guideCanvas.height;
+      const key = `${maskCache.key}:${width}x${height}`;
+      if (overlayCache.key !== key) {
+        if (overlayCanvas.width !== width || overlayCanvas.height !== height) {
+          overlayCanvas.width = width;
+          overlayCanvas.height = height;
+        }
+        const overlay = overlayCtx.createImageData(width, height);
+        const source = mask.data;
+        const target = overlay.data;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            const i = (y * width + x) * 4;
+            const value = maskLevel(source, i);
+            if (value > 8) {
+              target[i] = 70;
+              target[i + 1] = 210;
+              target[i + 2] = 190;
+              target[i + 3] = Math.round(value * .24);
+            }
+            const right = x + 1 < width ? maskLevel(source, i + 4) : value;
+            const down = y + 1 < height ? maskLevel(source, i + width * 4) : value;
+            if (Math.abs(value - right) > 30 || Math.abs(value - down) > 30) {
+              target[i] = 255;
+              target[i + 1] = 194;
+              target[i + 2] = 95;
+              target[i + 3] = 230;
+            }
+          }
+        }
+        overlayCtx.putImageData(overlay, 0, 0);
+        overlayCache = { key };
+      }
+      guideCtx.drawImage(overlayCanvas, 0, 0);
+    }
+
+    function drawLightGuide(state) {
+      const width = guideCanvas.width;
+      const height = guideCanvas.height;
+      const angle = state.lightAngle * Math.PI / 180;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const center = state.lightPosition / 100;
+      const baseX = (center * cos + 1) / 2 * (width - 1);
+      const baseY = (center * sin + 1) / 2 * (height - 1);
+      const reach = Math.hypot(width, height);
+      const arrow = Math.max(26, width / 22);
+      const tipX = baseX + cos * arrow;
+      const tipY = baseY + sin * arrow;
+      guideCtx.save();
+      guideCtx.strokeStyle = 'rgba(255,235,190,.75)';
+      guideCtx.lineWidth = Math.max(1.5, width / 800) / zoom;
+      guideCtx.setLineDash([10, 7]);
+      guideCtx.beginPath();
+      guideCtx.moveTo(baseX - sin * reach, baseY + cos * reach);
+      guideCtx.lineTo(baseX + sin * reach, baseY - cos * reach);
+      guideCtx.stroke();
+      guideCtx.setLineDash([]);
+      guideCtx.beginPath();
+      guideCtx.moveTo(baseX, baseY);
+      guideCtx.lineTo(tipX, tipY);
+      guideCtx.stroke();
+      guideCtx.beginPath();
+      guideCtx.moveTo(tipX, tipY);
+      guideCtx.lineTo(tipX - cos * 9 - sin * 6, tipY - sin * 9 + cos * 6);
+      guideCtx.lineTo(tipX - cos * 9 + sin * 6, tipY - sin * 9 - cos * 6);
+      guideCtx.closePath();
+      guideCtx.fillStyle = 'rgba(255,235,190,.85)';
+      guideCtx.fill();
+      guideCtx.restore();
+    }
+
+    function drawGuide() {
+      guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+      if (!imageLoaded || comparing) return;
+      drawMaskOverlay();
+
+      if (lassoPoints.length) {
+        guideCtx.save();
+        guideCtx.strokeStyle = activeTool === 'smart-lasso' ? '#79c8b1' : '#e8b15f';
+        guideCtx.fillStyle = activeTool === 'smart-lasso' ? 'rgba(121,200,177,.12)' : 'rgba(232,177,95,.10)';
+        guideCtx.lineWidth = Math.max(2, canvas.width / 640) / zoom;
+        guideCtx.setLineDash([8, 6]);
+        guideCtx.beginPath();
+        guideCtx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+        lassoPoints.slice(1).forEach(point => guideCtx.lineTo(point.x, point.y));
+        if (pointerDown) guideCtx.lineTo(lassoPoints[0].x, lassoPoints[0].y);
+        guideCtx.fill();
+        guideCtx.stroke();
+        guideCtx.restore();
+      }
+
+      if (cursorPoint && activeTool.startsWith('brush')) {
+        const radius = Number(controls.brushSize.value) / 2;
+        const hardness = Number(controls.brushHardness.value) / 100;
+        guideCtx.save();
+        guideCtx.strokeStyle = activeTool === 'brush-add' ? '#79c8b1' : '#f08484';
+        guideCtx.lineWidth = Math.max(1.5, canvas.width / 700) / zoom;
+        guideCtx.setLineDash([5, 4]);
+        guideCtx.beginPath();
+        guideCtx.arc(cursorPoint.x, cursorPoint.y, radius, 0, Math.PI * 2);
+        guideCtx.stroke();
+        if (hardness < 1) {
+          guideCtx.globalAlpha = .5;
+          guideCtx.beginPath();
+          guideCtx.arc(cursorPoint.x, cursorPoint.y, Math.max(1, radius * hardness), 0, Math.PI * 2);
+          guideCtx.stroke();
+        }
+        guideCtx.restore();
+      }
+
+      const state = getState();
+      if (lightEnabled.checked && state.lightAmount > 0) drawLightGuide(state);
+
+      if (vignetteEnabled.checked) {
+        drawVignetteCenter(
+          state.vignetteCenterX / 100 * guideCanvas.width,
+          state.vignetteCenterY / 100 * guideCanvas.height,
+          '1',
+          activeTool === 'vignette-center'
+        );
+        if (vignetteSecondCenter.checked) {
+          drawVignetteCenter(
+            state.vignetteCenter2X / 100 * guideCanvas.width,
+            state.vignetteCenter2Y / 100 * guideCanvas.height,
+            '2',
+            activeTool === 'vignette-center-2'
+          );
+        }
+      }
+    }
+
+    function drawVignetteCenter(x, y, label, active) {
+      guideCtx.save();
+      guideCtx.strokeStyle = active ? '#ffffff' : 'rgba(255,255,255,.65)';
+      guideCtx.fillStyle = active ? '#ffffff' : 'rgba(255,255,255,.75)';
+      guideCtx.lineWidth = (active ? 2.2 : 1.5) / zoom;
+      guideCtx.beginPath();
+      guideCtx.arc(x, y, 10, 0, Math.PI * 2);
+      guideCtx.moveTo(x - 15, y);
+      guideCtx.lineTo(x + 15, y);
+      guideCtx.moveTo(x, y - 15);
+      guideCtx.lineTo(x, y + 15);
+      guideCtx.stroke();
+      guideCtx.font = 'bold 11px system-ui';
+      guideCtx.textAlign = 'center';
+      guideCtx.textBaseline = 'middle';
+      guideCtx.fillText(label, x, y);
+      guideCtx.restore();
+    }
+
+    /* ---------- zoom en verschuiven ---------- */
+
+    function applyZoomTransform() {
+      const transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      resultLayer.style.transform = transform;
+      originalLayer.style.transform = transform;
+      zoomValue.textContent = `${Math.round(zoom * 100)}%`;
+      zoomOutBtn.disabled = !imageLoaded || zoom <= 1.001;
+      zoomFitBtn.disabled = !imageLoaded || (zoom <= 1.001 && panX === 0 && panY === 0);
+      zoomInBtn.disabled = !imageLoaded || zoom >= 15.99;
+    }
+
+    function clampPan() {
+      const stack = resultStack.getBoundingClientRect();
+      const rect = canvas.getBoundingClientRect();
+      const limitX = Math.max(0, (rect.width - stack.width) / 2);
+      const limitY = Math.max(0, (rect.height - stack.height) / 2);
+      panX = Math.max(-limitX, Math.min(limitX, panX));
+      panY = Math.max(-limitY, Math.min(limitY, panY));
+    }
+
+    function setZoom(next, clientX, clientY) {
+      const target = Math.max(1, Math.min(16, next));
+      if (Math.abs(target - zoom) < .0001) return;
+      if (typeof clientX === 'number') {
+        const rect = resultLayer.getBoundingClientRect();
+        const ratio = target / zoom;
+        const newWidth = rect.width * ratio;
+        const newHeight = rect.height * ratio;
+        const fractionX = (clientX - rect.left) / Math.max(1, rect.width);
+        const fractionY = (clientY - rect.top) / Math.max(1, rect.height);
+        const autoLeft = rect.left + rect.width / 2 - newWidth / 2;
+        const autoTop = rect.top + rect.height / 2 - newHeight / 2;
+        panX += (clientX - fractionX * newWidth) - autoLeft;
+        panY += (clientY - fractionY * newHeight) - autoTop;
+      }
+      zoom = target;
+      if (zoom <= 1.0001) {
+        panX = 0;
+        panY = 0;
+      }
+      applyZoomTransform();
+      clampPan();
+      applyZoomTransform();
+      drawGuide();
+    }
+
+    function fitZoom() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyZoomTransform();
+      drawGuide();
+    }
+
+    /* ---------- tekenen op het masker ---------- */
+
+    function canvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(canvas.width, (event.clientX - rect.left) / rect.width * canvas.width)),
+        y: Math.max(0, Math.min(canvas.height, (event.clientY - rect.top) / rect.height * canvas.height))
+      };
+    }
+
+    function stampBrush(x, y, radius, hardness, color) {
+      if (hardness >= 1) {
+        rawMaskCtx.fillStyle = color;
+        rawMaskCtx.beginPath();
+        rawMaskCtx.arc(x, y, radius, 0, Math.PI * 2);
+        rawMaskCtx.fill();
+        return;
+      }
+      const inner = Math.max(0, radius * hardness);
+      const rgb = hexToRgb(color);
+      const gradient = rawMaskCtx.createRadialGradient(x, y, inner, x, y, Math.max(inner + .01, radius));
+      gradient.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},1)`);
+      gradient.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+      rawMaskCtx.fillStyle = gradient;
+      rawMaskCtx.beginPath();
+      rawMaskCtx.arc(x, y, radius, 0, Math.PI * 2);
+      rawMaskCtx.fill();
+    }
+
+    function paintBrush(point, start = false) {
+      const size = Number(controls.brushSize.value);
+      const radius = size / 2;
+      const hardness = Number(controls.brushHardness.value) / 100;
+      const adding = activeTool === 'brush-add';
+      const color = adding ? '#ffffff' : '#000000';
+      rawMaskCtx.save();
+      rawMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      rawMaskCtx.filter = 'none';
+      rawMaskCtx.globalCompositeOperation = adding ? 'lighten' : 'darken';
+      if (start || !cursorPoint) {
+        stampBrush(point.x, point.y, radius, hardness, color);
+      } else if (hardness >= 1) {
+        rawMaskCtx.strokeStyle = color;
+        rawMaskCtx.lineWidth = size;
+        rawMaskCtx.lineCap = 'round';
+        rawMaskCtx.lineJoin = 'round';
+        rawMaskCtx.beginPath();
+        rawMaskCtx.moveTo(cursorPoint.x, cursorPoint.y);
+        rawMaskCtx.lineTo(point.x, point.y);
+        rawMaskCtx.stroke();
+      } else {
+        const distance = Math.hypot(point.x - cursorPoint.x, point.y - cursorPoint.y);
+        const spacing = Math.max(1, radius * .25);
+        const steps = Math.max(1, Math.ceil(distance / spacing));
+        for (let step = 1; step <= steps; step += 1) {
+          const t = step / steps;
+          stampBrush(
+            cursorPoint.x + (point.x - cursorPoint.x) * t,
+            cursorPoint.y + (point.y - cursorPoint.y) * t,
+            radius, hardness, color
+          );
+        }
+      }
+      rawMaskCtx.restore();
+      cursorPoint = point;
+      if (adding) {
+        maskPresent = true;
+        zoneFieldset.disabled = false;
+      }
+      maskVersion += 1;
+      maskCache.key = '';
+      scheduleRender();
+    }
+
+    function polygonCanvas(points) {
+      const target = makeCanvas(canvas.width, canvas.height);
+      target.ctx.fillStyle = '#000000';
+      target.ctx.fillRect(0, 0, canvas.width, canvas.height);
+      target.ctx.fillStyle = '#ffffff';
+      target.ctx.beginPath();
+      target.ctx.moveTo(points[0].x, points[0].y);
+      points.slice(1).forEach(point => target.ctx.lineTo(point.x, point.y));
+      target.ctx.closePath();
+      target.ctx.fill();
+      return target.canvas;
+    }
+
+    function applyDirectLasso(points) {
+      saveMaskHistory();
+      clearRawMask();
+      rawMaskCtx.save();
+      rawMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      rawMaskCtx.globalCompositeOperation = 'source-over';
+      rawMaskCtx.filter = 'none';
+      rawMaskCtx.drawImage(polygonCanvas(points), 0, 0);
+      rawMaskCtx.restore();
+      markMaskChanged();
+    }
+
+    async function requestSegment(mode, hintCanvas = null) {
+      if (!imageLoaded) return;
+      const serial = ++requestSerial;
+      setBusy(true);
+      setStatus(
+        mode === 'grabcut'
+          ? 'Slimme lasso wordt lokaal verfijnd…'
+          : 'Lokaal onderwerpmodel wordt geladen; de eerste keer kan langer duren…',
+        'busy'
+      );
+      try {
+        if (location.protocol === 'file:') {
+          throw new Error('Open Clair-Obscura via de lokale controller voor lokale segmentatie.');
+        }
+        const healthResponse = await fetch('/__ptp_ping__', { cache: 'no-store' });
+        const health = await healthResponse.json().catch(() => null);
+        if (!healthResponse.ok || health?.app !== workspaceServerId) {
+          throw new Error(
+            'De lokale server is verouderd. Sluit de oude werkruimteserver en open Clair-Obscura opnieuw via de lokale controller.'
+          );
+        }
+        const payload = {
+          image: sourceDataURL(),
+          mode,
+          ...(hintCanvas ? { hintMask: hintCanvas.toDataURL('image/png') } : {})
+        };
+        const response = await fetch('/api/segment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.ok || !result.mask) {
+          throw new Error(result?.error || 'De lokale segmentatieservice gaf geen masker terug.');
+        }
+        if (serial !== requestSerial) return;
+        saveMaskHistory();
+        await loadMaskDataURL(result.mask);
+        if (serial !== requestSerial) return;
+        markMaskChanged();
+        setStatus(`Masker klaar via ${result.engine}. Er zijn geen effecten toegepast.`, 'success');
+      } catch (error) {
+        if (serial !== requestSerial) return;
+        setStatus(error.message || 'Automatische selectie is mislukt.', 'error');
+      } finally {
+        if (serial === requestSerial) setBusy(false);
+      }
+    }
+
+    function loadMaskDataURL(dataURL) {
+      return new Promise((resolve, reject) => {
+        const maskImage = new Image();
+        maskImage.onload = () => {
+          clearRawMask();
+          rawMaskCtx.save();
+          rawMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+          rawMaskCtx.globalCompositeOperation = 'lighten';
+          rawMaskCtx.filter = 'none';
+          rawMaskCtx.drawImage(maskImage, 0, 0, rawMaskCanvas.width, rawMaskCanvas.height);
+          rawMaskCtx.restore();
+          resolve();
+        };
+        maskImage.onerror = () => reject(new Error('Het ontvangen masker kon niet worden gelezen.'));
+        maskImage.src = dataURL;
+      });
+    }
+
+    function completeLasso() {
+      const points = lassoPoints.slice();
+      lassoPoints = [];
+      if (points.length < 3) {
+        drawGuide();
+        return;
+      }
+      if (activeTool === 'smart-lasso') {
+        requestSegment('grabcut', polygonCanvas(points));
+      } else {
+        applyDirectLasso(points);
+      }
+    }
+
+    function invertMask() {
+      if (!maskPresent) return;
+      saveMaskHistory();
+      const width = rawMaskCanvas.width;
+      const height = rawMaskCanvas.height;
+      const inverted = makeCanvas(width, height);
+      inverted.ctx.filter = 'invert(1)';
+      inverted.ctx.drawImage(rawMaskCanvas, 0, 0);
+      clearRawMask();
+      rawMaskCtx.save();
+      rawMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      rawMaskCtx.globalCompositeOperation = 'lighten';
+      rawMaskCtx.filter = 'none';
+      rawMaskCtx.drawImage(inverted.canvas, 0, 0);
+      rawMaskCtx.restore();
+      markMaskChanged();
+    }
+
+    function clearMask() {
+      if (!maskPresent) return;
+      saveMaskHistory();
+      clearRawMask();
+      markMaskChanged();
+    }
+
+    function drawOriginal() {
+      originalCtx.clearRect(0, 0, originalCanvas.width, originalCanvas.height);
+      if (aiOriginal) originalCtx.drawImage(aiOriginal.image, 0, 0, originalCanvas.width, originalCanvas.height);
+      else originalCtx.drawImage(sourceCanvas, 0, 0);
+    }
+
+    function updateExportHint() {
+      if (!imageLoaded) {
+        exportHint.textContent = 'Het voorbeeld werkt op maximaal 1280 × 900 px. Bij export wordt de hele bewerking opnieuw op het oorspronkelijke beeld uitgevoerd.';
+        return;
+      }
+      if (fullResExport.checked && image.naturalWidth * image.naturalHeight > maxExportPixels) {
+        exportHint.textContent = `Origineel ${image.naturalWidth} × ${image.naturalHeight} px is te groot voor volle resolutie; er wordt op ${canvas.width} × ${canvas.height} px geëxporteerd.`;
+        return;
+      }
+      const size = fullResExport.checked
+        ? `${image.naturalWidth} × ${image.naturalHeight}`
+        : `${canvas.width} × ${canvas.height}`;
+      exportHint.textContent = `Voorbeeld ${canvas.width} × ${canvas.height} px · export ${size} px.`;
+    }
+
+    function loadImageFromURL(url, name = 'afbeelding', keepAI = false) {
+      if (!keepAI) resetAIForNewSource();
+      requestSerial += 1;
+      image.onload = () => {
+        const size = fitSize(image.naturalWidth, image.naturalHeight);
+        resizeCanvases(size.width, size.height);
+        sourceCtx.clearRect(0, 0, size.width, size.height);
+        sourceCtx.drawImage(image, 0, 0, size.width, size.height);
+        sourceVersion += 1;
+        imageLoaded = true;
+        currentName = name.replace(/\.[^.]+$/, '') || 'clair-obscura';
+        emptyState.style.display = 'none';
+        exportBtn.disabled = false;
+        sendAestheticBtn.disabled = false;
+        autoSegmentBtn.disabled = false;
+        document.querySelectorAll('#maskToolGrid button').forEach(button => button.disabled = false);
+        vignetteCenterBtn.disabled = false;
+        updateSecondCenterUI();
+        setStatus(`${name} · ${image.naturalWidth}×${image.naturalHeight}`);
+        resetAll();
+        drawOriginal();
+        fitZoom();
+        updateExportHint();
+        scheduleRender();
+        updateAIButtons();
+      };
+      image.onerror = () => setStatus('Kon afbeelding niet openen.', 'error');
+      image.src = url;
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setStatus('Kies een geldig afbeeldingsbestand.', 'error');
+        return;
+      }
+      if (objectURL) URL.revokeObjectURL(objectURL);
+      objectURL = URL.createObjectURL(file);
+      loadImageFromURL(objectURL, file.name);
+    }
+
+    /* ---------- doorgeefluik met de andere apps ---------- */
+
+    function openWorkflowDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open('ptp-image-workflow', 3);
+        let settled = false;
+        const fail = error => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeoutId);
+          reject(error);
+        };
+        const timeoutId = setTimeout(() => fail(new Error(
+          'De werkopslag reageert niet. Sluit andere appvensters en probeer opnieuw.'
+        )), 10000);
+        request.onupgradeneeded = () => {
+          if (settled) {
+            request.transaction.abort();
+            return;
+          }
+          for (const storeName of ['handoff', 'settings']) {
+            if (!request.result.objectStoreNames.contains(storeName)) {
+              request.result.createObjectStore(storeName);
+            }
+          }
+        };
+        request.onsuccess = () => {
+          const db = request.result;
+          db.onversionchange = () => db.close();
+          if (settled) {
+            db.close();
+            return;
+          }
+          settled = true;
+          clearTimeout(timeoutId);
+          resolve(db);
+        };
+        request.onerror = () => fail(request.error);
+        request.onblocked = () => fail(new Error(
+          'De werkopslag is geblokkeerd. Sluit andere appvensters en probeer opnieuw.'
+        ));
+      });
+    }
+
+    function takeIndexedWorkflowHandoff() {
+      return openWorkflowDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction('handoff', 'readwrite');
+        const store = tx.objectStore('handoff');
+        const request = store.get('latest');
+        request.onsuccess = () => {
+          const payload = request.result || null;
+          store.delete('latest');
+          resolve(payload);
+        };
+        request.onerror = () => reject(request.error);
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      }));
+    }
+
+    function saveWorkflowHandoff(payload) {
+      return openWorkflowDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction('handoff', 'readwrite');
+        tx.objectStore('handoff').put(payload, 'latest');
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      }));
+    }
+
+    function blobToDataURL(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function loadHandoff() {
+      let openerPayload = null;
+      try {
+        openerPayload = window.opener?.ptpImageWorkflowHandoff || null;
+      } catch (_) {
+        openerPayload = null;
+      }
+      if (openerPayload?.blob) {
+        handleFile(new File([openerPayload.blob], openerPayload.name || 'collage-workflow.png', { type: openerPayload.type || 'image/png' }));
+        return;
+      }
+
+      let indexedPayload = null;
+      try {
+        indexedPayload = await takeIndexedWorkflowHandoff();
+      } catch (_) {
+        indexedPayload = null;
+      }
+      if (indexedPayload?.blob) {
+        handleFile(new File([indexedPayload.blob], indexedPayload.name || 'collage-workflow.png', { type: indexedPayload.type || 'image/png' }));
+        return;
+      }
+
+      let payload = null;
+      try {
+        payload = JSON.parse(localStorage.getItem(handoffKey) || 'null');
+      } catch (_) {
+        payload = null;
+      }
+      if (!payload?.dataURL) return;
+      localStorage.removeItem(handoffKey);
+      loadImageFromURL(payload.dataURL, payload.name || 'collage-workflow.png');
+    }
+
+    /* ---------- export ---------- */
+
+    function renderFullResolution() {
+      const width = image.naturalWidth;
+      const height = image.naturalHeight;
+      if (!width || !height) throw new Error('Het origineel is niet beschikbaar.');
+      if (width * height > maxExportPixels) throw new Error('Het origineel is te groot voor volle resolutie.');
+      const scale = width / canvas.width;
+      const state = getState();
+
+      const source = makeCanvas(width, height, true);
+      source.ctx.drawImage(image, 0, 0, width, height);
+      const sourceData = source.ctx.getImageData(0, 0, width, height);
+      const globalData = applyGlobalTone(sourceData, state);
+
+      let backdrop = globalData;
+      if (state.backgroundBlur > 0) {
+        const toned = makeCanvas(width, height);
+        toned.ctx.putImageData(globalData, 0, 0);
+        const blurred = makeCanvas(width, height, true);
+        blurIntoContext(blurred.ctx, toned.canvas, width, height, state.backgroundBlur * scale);
+        backdrop = blurred.ctx.getImageData(0, 0, width, height);
+      }
+
+      let maskData = null;
+      if (maskPresent) {
+        const raw = makeCanvas(width, height);
+        raw.ctx.imageSmoothingEnabled = true;
+        raw.ctx.imageSmoothingQuality = 'high';
+        raw.ctx.drawImage(rawMaskCanvas, 0, 0, width, height);
+        const work = makeCanvas(width, height);
+        const filtered = makeCanvas(width, height, true);
+        const previewBounds = state.maskExpand === 0 ? null : getMaskBounds();
+        maskData = processMaskCanvas(
+          raw.canvas, work.ctx, filtered.ctx, width, height,
+          state.maskExpand * scale, state.maskFeather * scale,
+          previewBounds ? {
+            left: previewBounds.left * scale,
+            top: previewBounds.top * scale,
+            right: previewBounds.right * scale,
+            bottom: previewBounds.bottom * scale
+          } : null
+        );
+      }
+
+      composite({
+        width, height,
+        source: globalData.data,
+        backdrop: backdrop.data,
+        mask: maskData ? maskData.data : null,
+        vignette: buildVignetteMap(state, width, height),
+        light: buildLightMap(state, width, height),
+        target: sourceData.data,
+        state
+      });
+
+      const output = makeCanvas(width, height);
+      output.ctx.putImageData(sourceData, 0, 0);
+      padCanvas.width = 1;
+      padCanvas.height = 1;
+      return output.canvas;
+    }
+
+    function downloadCanvas(target, label) {
+      return new Promise(resolve => {
+        target.toBlob(blob => {
+          if (!blob) {
+            setStatus('De PNG kon niet worden gemaakt.', 'error');
+            resolve(false);
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${currentName}-clair-obscura.png`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          setStatus(`Geëxporteerd op ${label}.`, 'success');
+          resolve(true);
+        }, 'image/png');
+      });
+    }
+
+    async function exportPNG() {
+      if (!imageLoaded) return;
+      const wantsFull = fullResExport.checked &&
+        image.naturalWidth * image.naturalHeight <= maxExportPixels &&
+        (image.naturalWidth > canvas.width || image.naturalHeight > canvas.height);
+      if (!wantsFull) {
+        await downloadCanvas(canvas, `${canvas.width} × ${canvas.height} px`);
+        return;
+      }
+      exportBtn.disabled = true;
+      setStatus(`Volle resolutie ${image.naturalWidth} × ${image.naturalHeight} px wordt berekend…`, 'busy');
+      await new Promise(resolve => setTimeout(resolve, 30));
+      try {
+        const target = renderFullResolution();
+        await downloadCanvas(target, `${target.width} × ${target.height} px`);
+      } catch (error) {
+        setStatus(`${error.message || 'Volle resolutie mislukt.'} Er wordt op voorbeeldformaat geëxporteerd.`, 'error');
+        await downloadCanvas(canvas, `${canvas.width} × ${canvas.height} px`);
+      } finally {
+        exportBtn.disabled = false;
+      }
+    }
+
+    async function sendToAesthetic() {
+      if (!imageLoaded) return;
+      const targetUrl = new URL('aesthetic_filter_studio.html', window.location.href).href;
+      const targetWindow = window.open('about:blank', '_blank');
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Geen PNG gemaakt.');
+        const payload = {
+          source: 'clair-obscura',
+          name: `${currentName}-clair-obscura.png`,
+          type: 'image/png',
+          blob,
+          createdAt: Date.now()
+        };
+        try {
+          await saveWorkflowHandoff(payload);
+        } catch (_) {
+          localStorage.setItem(handoffKey, JSON.stringify({
+            ...payload,
+            blob: undefined,
+            dataURL: await blobToDataURL(blob)
+          }));
+        }
+        if (targetWindow) targetWindow.location.href = targetUrl;
+        else window.location.href = targetUrl;
+      } catch (_) {
+        if (targetWindow) targetWindow.close();
+        alert('Kon niet doorsturen. Exporteer PNG en open die daarna in Aesthetic.');
+      }
+    }
+
+    /* ---------- recepten ---------- */
+
+    function readOwnPresets() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(presetKey) || '{}');
+        return stored && typeof stored === 'object' ? stored : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function writeOwnPresets(presets) {
+      try {
+        localStorage.setItem(presetKey, JSON.stringify(presets));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function collectLook() {
+      const look = {};
+      controlIds.forEach(id => {
+        if (!toolControlIds.has(id)) look[id] = Number(controls[id].value);
+      });
+      look.hardClip = hardClip.checked;
+      look.dither = dither.checked;
+      look.lightEnabled = lightEnabled.checked;
+      look.lightMode = lightMode.value;
+      look.lightColor = lightColor.value;
+      look.vignetteEnabled = vignetteEnabled.checked;
+      look.vignetteSecondCenter = vignetteSecondCenter.checked;
+      look.vignetteMode = vignetteMode.value;
+      look.vignetteColor = vignetteColor.value;
+      return look;
+    }
+
+    function applyLook(look) {
+      Object.entries(defaults).forEach(([key, value]) => {
+        if (!toolControlIds.has(key)) controls[key].value = value;
+      });
+      hardClip.checked = false;
+      dither.checked = true;
+      lightEnabled.checked = false;
+      lightMode.value = 'light';
+      lightColor.value = '#ffffff';
+      vignetteEnabled.checked = false;
+      vignetteSecondCenter.checked = false;
+      vignetteMode.value = 'dark';
+      vignetteColor.value = '#000000';
+
+      Object.entries(look || {}).forEach(([key, value]) => {
+        if (controls[key] && !toolControlIds.has(key)) {
+          controls[key].value = value;
+          return;
+        }
+        if (key === 'hardClip') hardClip.checked = !!value;
+        if (key === 'dither') dither.checked = !!value;
+        if (key === 'lightEnabled') lightEnabled.checked = !!value;
+        if (key === 'lightMode') lightMode.value = value;
+        if (key === 'lightColor') lightColor.value = value;
+        if (key === 'vignetteEnabled') vignetteEnabled.checked = !!value;
+        if (key === 'vignetteSecondCenter') vignetteSecondCenter.checked = !!value;
+        if (key === 'vignetteMode') vignetteMode.value = value;
+        if (key === 'vignetteColor') vignetteColor.value = value;
+      });
+
+      resetCaches();
+      updateSecondCenterUI();
+      syncValues();
+      scheduleRender();
+    }
+
+    function refreshPresetList(selected = '') {
+      const own = readOwnPresets();
+      presetSelect.innerHTML = '';
+      const empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = 'Kies een recept…';
+      presetSelect.append(empty);
+
+      const builtinGroup = document.createElement('optgroup');
+      builtinGroup.label = 'Ingebouwd';
+      Object.keys(builtinPresets).forEach(name => {
+        const option = document.createElement('option');
+        option.value = `ingebouwd:${name}`;
+        option.textContent = name;
+        builtinGroup.append(option);
+      });
+      presetSelect.append(builtinGroup);
+
+      const names = Object.keys(own).sort((a, b) => a.localeCompare(b, 'nl'));
+      if (names.length) {
+        const ownGroup = document.createElement('optgroup');
+        ownGroup.label = 'Eigen';
+        names.forEach(name => {
+          const option = document.createElement('option');
+          option.value = `eigen:${name}`;
+          option.textContent = name;
+          ownGroup.append(option);
+        });
+        presetSelect.append(ownGroup);
+      }
+      presetSelect.value = selected;
+      deletePresetBtn.disabled = !presetSelect.value.startsWith('eigen:');
+    }
+
+    function applySelectedPreset() {
+      const value = presetSelect.value;
+      deletePresetBtn.disabled = !value.startsWith('eigen:');
+      if (!value) return;
+      const separator = value.indexOf(':');
+      const kind = value.slice(0, separator);
+      const name = value.slice(separator + 1);
+      const look = kind === 'ingebouwd' ? builtinPresets[name] : readOwnPresets()[name];
+      if (!look) {
+        setStatus('Dat recept bestaat niet meer.', 'error');
+        return;
+      }
+      applyLook(look);
+      setStatus(`Recept "${name}" toegepast.`, 'success');
+    }
+
+    function saveCurrentPreset() {
+      const name = (prompt('Naam voor dit recept:', '') || '').trim();
+      if (!name) return;
+      const own = readOwnPresets();
+      own[name] = collectLook();
+      if (!writeOwnPresets(own)) {
+        setStatus('Het recept kon niet worden bewaard in deze browser.', 'error');
+        return;
+      }
+      refreshPresetList(`eigen:${name}`);
+      setStatus(`Recept "${name}" bewaard.`, 'success');
+    }
+
+    function deleteSelectedPreset() {
+      const value = presetSelect.value;
+      if (!value.startsWith('eigen:')) return;
+      const name = value.slice('eigen:'.length);
+      const own = readOwnPresets();
+      delete own[name];
+      writeOwnPresets(own);
+      refreshPresetList('');
+      setStatus(`Recept "${name}" verwijderd.`, 'success');
+    }
+
+    /* ---------- eigen Hugging Face Space ---------- */
+    const aiEndpoint = 'http://127.0.0.1:8768';
+    let aiSession = '', aiReady = false, aiBusy = false, aiRequest = null, aiSerial = 0;
+    let aiProposal = null, aiOriginal = null;
+    const aiStatus = text => { byId('aiStatus').textContent = text; };
+
+    function updateAIButtons() {
+      byId('aiGenerate').disabled = !imageLoaded || !aiReady || aiBusy;
+      byId('aiCheck').disabled = aiBusy;
+      byId('aiApply').disabled = !aiProposal || aiBusy;
+      byId('aiRestore').disabled = !aiOriginal || aiBusy;
+      byId('aiCancel').hidden = !aiBusy;
+    }
+
+    function resetAIForNewSource() {
+      aiSerial += 1;
+      if (aiRequest) aiRequest.abort();
+      aiRequest = null;
+      aiBusy = false;
+      aiProposal = null;
+      aiOriginal = null;
+      byId('aiPreview').hidden = true;
+      byId('aiPreview').removeAttribute('src');
+      updateAIButtons();
+    }
+
+    async function aiJSON(path, options = {}) {
+      const response = await fetch(aiEndpoint + path, {cache: 'no-store', ...options});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'De lichthulp reageert niet.');
+      return data;
+    }
+
+    async function checkAIConnection() {
+      aiReady = false;
+      updateAIButtons();
+      aiStatus('Lokale lichthulp en Space controleren…');
+      try {
+        const health = await aiJSON('/api/health', {signal: AbortSignal.timeout(5000)});
+        if (health.app !== 'clair-obscura-lichthulp-v1' || health.space !== 'eigen/clair-obscura') throw new Error('Op poort 8768 draait een andere dienst.');
+        if (!health.signedIn) throw new Error('Gebruik eerst Aanmelding instellen.bat voor de eigen Clair-Obscura-aanmelding.');
+        aiSession = health.token;
+        const status = await aiJSON('/api/check', {method: 'POST', headers: {'X-SF-Token': aiSession}, signal: AbortSignal.timeout(30000)});
+        aiReady = status.stage === 'RUNNING';
+        aiStatus(aiReady ? 'Verbonden met eigen/clair-obscura · jouw Hugging Face-aanmelding wordt gebruikt.' : `Space-status: ${status.stage}. Wacht tot de Space draait en controleer opnieuw.`);
+      } catch (error) {
+        aiStatus(error instanceof TypeError ? 'Start eerst Start lichthulp.bat. Sta zo nodig de lokale verbinding in Chrome toe.' : error.message);
+      }
+      updateAIButtons();
+    }
+
+    async function generateAIProposal() {
+      if (!imageLoaded || !aiReady || aiBusy) return;
+      const seed = Number(byId('aiSeed').value), prompt = byId('aiPrompt').value.trim();
+      if (!prompt || !Number.isInteger(seed) || seed < 0 || seed > 2147483647) { aiStatus('Vul een lichtbeschrijving en geldig geheel variatienummer in.'); return; }
+      const serial = ++aiSerial;
+      aiBusy = true;
+      aiRequest = new AbortController();
+      updateAIButtons();
+      aiStatus('Foto naar jouw Space versturen… wachten op GPU en lichtvoorstel. Dit kan enkele minuten duren.');
+      const timer = setTimeout(() => aiRequest?.abort(), 260000);
+      try {
+        const result = await aiJSON('/api/relight', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-SF-Token': aiSession}, signal: aiRequest.signal,
+          body: JSON.stringify({image: sourceCanvas.toDataURL('image/png'), prompt, direction: byId('aiDirection').value, seed, monochrome: byId('aiMono').checked})});
+        if (serial !== aiSerial) return;
+        if (!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(result.image || '') || result.image.length > 12000000) throw new Error('De Space gaf geen geldig PNG-voorstel terug.');
+        aiProposal = result;
+        byId('aiPreview').src = result.image;
+        byId('aiPreview').hidden = false;
+        aiStatus(`Voorstel gereed · ${result.width} × ${result.height} px. Kies ‘Voorstel gebruiken’ om verder te bewerken.`);
+      } catch (error) {
+        if (serial === aiSerial) aiStatus(error.name === 'AbortError' ? 'Wachten gestopt. Je foto blijft behouden. Een GPU-taak kan nog afronden.' : error instanceof TypeError ? 'Verbinding verbroken. Controleer de lichthulp.' : error.message);
+      } finally {
+        clearTimeout(timer);
+        if (serial === aiSerial) { aiBusy = false; aiRequest = null; updateAIButtons(); }
+      }
+    }
+
+    async function applyAIProposal() {
+      if (!aiProposal || aiBusy) return;
+      const serial = aiSerial, proposal = aiProposal;
+      if (!aiOriginal) {
+        const original = new Image();
+        original.src = image.src;
+        try { await original.decode(); } catch { aiStatus('Oorspronkelijke foto kon niet worden bewaard.'); return; }
+        if (serial !== aiSerial) return;
+        aiOriginal = {url: image.src, name: currentName, image: original};
+      }
+      aiProposal = null;
+      byId('aiPreview').hidden = true;
+      loadImageFromURL(proposal.image, `${aiOriginal.name}-AI-licht`, true);
+      aiStatus('AI-lichtvoorstel in gebruik. Links staat de oorspronkelijke foto; export gebruikt het AI-werkbeeld.');
+      updateAIButtons();
+    }
+
+    function restoreAIOriginal() {
+      if (!aiOriginal) return;
+      const original = aiOriginal;
+      resetAIForNewSource();
+      loadImageFromURL(original.url, original.name, true);
+      aiStatus('Oorspronkelijke foto teruggezet.');
+    }
+
+    byId('aiCheck').addEventListener('click', checkAIConnection);
+    byId('aiGenerate').addEventListener('click', generateAIProposal);
+    byId('aiApply').addEventListener('click', applyAIProposal);
+    byId('aiRestore').addEventListener('click', restoreAIOriginal);
+    byId('aiCancel').addEventListener('click', () => aiRequest?.abort());
+
+    /* ---------- bediening ---------- */
+
+    controlIds.forEach(id => {
+      controls[id].addEventListener('input', () => {
+        if (id === 'maskExpand' || id === 'maskFeather') maskCache.key = '';
+        if (id === 'globalContrast' || id === 'exposure' || id === 'mono') {
+          globalCache.key = '';
+          blurCache.key = '';
+        }
+        if (id === 'backgroundBlur') blurCache.key = '';
+        if (toolControlIds.has(id)) drawGuide();
+        scheduleRender();
+      });
+    });
+
+    document.querySelectorAll('[data-tool]').forEach(button => {
+      button.addEventListener('click', () => setTool(button.dataset.tool));
+    });
+
+    function toggleOverlay() {
+      overlayVisible = !overlayVisible;
+      toggleOverlayBtn.textContent = overlayVisible ? 'Masker verbergen' : 'Masker tonen';
+      drawGuide();
+    }
+
+    function moveActiveVignetteCenter(point) {
+      const second = activeTool === 'vignette-center-2';
+      controls[second ? 'vignetteCenter2X' : 'vignetteCenterX'].value =
+        Math.round(point.x / canvas.width * 100);
+      controls[second ? 'vignetteCenter2Y' : 'vignetteCenterY'].value =
+        Math.round(point.y / canvas.height * 100);
+      scheduleRender();
+    }
+
+    autoSegmentBtn.addEventListener('click', () => requestSegment(segmentMode.value));
+    undoMaskBtn.addEventListener('click', undoMask);
+    redoMaskBtn.addEventListener('click', redoMask);
+    invertMaskBtn.addEventListener('click', invertMask);
+    clearMaskBtn.addEventListener('click', clearMask);
+    resetBtn.addEventListener('click', () => aiOriginal ? restoreAIOriginal() : resetAll());
+    exportBtn.addEventListener('click', exportPNG);
+    sendAestheticBtn.addEventListener('click', sendToAesthetic);
+    fullResExport.addEventListener('change', updateExportHint);
+    presetSelect.addEventListener('change', applySelectedPreset);
+    savePresetBtn.addEventListener('click', saveCurrentPreset);
+    deletePresetBtn.addEventListener('click', deleteSelectedPreset);
+    toggleOverlayBtn.addEventListener('click', toggleOverlay);
+    zoomInBtn.addEventListener('click', () => setZoom(zoom * 1.35));
+    zoomOutBtn.addEventListener('click', () => setZoom(zoom / 1.35));
+    zoomFitBtn.addEventListener('click', fitZoom);
+
+    [hardClip, dither].forEach(input => input.addEventListener('change', scheduleRender));
+
+    lightEnabled.addEventListener('change', scheduleRender);
+    lightMode.addEventListener('change', () => {
+      if (lightMode.value === 'dark' && lightColor.value === '#ffffff') lightColor.value = '#000000';
+      if (lightMode.value === 'light' && lightColor.value === '#000000') lightColor.value = '#ffffff';
+      scheduleRender();
+    });
+    lightColor.addEventListener('input', scheduleRender);
+
+    vignetteEnabled.addEventListener('change', () => {
+      if (vignetteEnabled.checked && activeTool === 'none') activeTool = 'vignette-center';
+      if (!vignetteEnabled.checked && activeTool.startsWith('vignette-center')) activeTool = 'none';
+      updateActiveTool();
+      scheduleRender();
+    });
+    vignetteSecondCenter.addEventListener('change', updateSecondCenterUI);
+    vignetteMode.addEventListener('change', () => {
+      if (vignetteMode.value === 'light' && vignetteColor.value === '#000000') vignetteColor.value = '#ffffff';
+      if (vignetteMode.value === 'dark' && vignetteColor.value === '#ffffff') vignetteColor.value = '#000000';
+      scheduleRender();
+    });
+    vignetteColor.addEventListener('input', scheduleRender);
+
+    fileInput.addEventListener('change', event => {
+      handleFile(event.target.files?.[0]);
+      fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(type => dropZone.addEventListener(type, event => {
+      if (event.dataTransfer?.types?.includes('Files')) event.preventDefault();
+    }));
+    dropZone.addEventListener('drop', event => {
+      event.preventDefault();
+      handleFile(event.dataTransfer?.files?.[0]);
+    });
+
+    document.addEventListener('paste', event => {
+      const item = [...(event.clipboardData?.items || [])].find(entry => entry.type.startsWith('image/'));
+      if (!item) return;
+      const file = item.getAsFile();
+      if (file) {
+        event.preventDefault();
+        handleFile(file);
+      }
+    });
+
+    resultStack.addEventListener('wheel', event => {
+      if (!imageLoaded) return;
+      event.preventDefault();
+      setZoom(zoom * (event.deltaY < 0 ? 1.18 : 1 / 1.18), event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvas.addEventListener('pointerdown', event => {
+      if (!imageLoaded) return;
+      if (event.button === 1 || event.altKey) {
+        event.preventDefault();
+        panning = true;
+        pointerId = event.pointerId;
+        panStart = { x: event.clientX - panX, y: event.clientY - panY };
+        canvas.setPointerCapture?.(event.pointerId);
+        return;
+      }
+      if (activeTool === 'none') return;
+      const point = canvasPoint(event);
+      pointerDown = true;
+      pointerId = event.pointerId;
+      canvas.setPointerCapture?.(event.pointerId);
+      if (activeTool === 'lasso' || activeTool === 'smart-lasso') {
+        lassoPoints = [point];
+      } else if (activeTool.startsWith('brush')) {
+        saveMaskHistory();
+        cursorPoint = null;
+        paintBrush(point, true);
+      } else if (activeTool.startsWith('vignette-center')) {
+        moveActiveVignetteCenter(point);
+      }
+      drawGuide();
+    });
+
+    canvas.addEventListener('pointermove', event => {
+      if (!imageLoaded) return;
+      if (panning) {
+        panX = event.clientX - panStart.x;
+        panY = event.clientY - panStart.y;
+        clampPan();
+        applyZoomTransform();
+        return;
+      }
+      const point = canvasPoint(event);
+      if (activeTool.startsWith('brush') && !pointerDown) cursorPoint = point;
+      if (pointerDown) {
+        if (activeTool === 'lasso' || activeTool === 'smart-lasso') {
+          const last = lassoPoints[lassoPoints.length - 1];
+          if (!last || Math.hypot(point.x - last.x, point.y - last.y) >= 3) lassoPoints.push(point);
+        } else if (activeTool.startsWith('brush')) {
+          // paintBrush plant al een render, en die tekent de hulplijnen mee.
+          // Hier niet nog eens tekenen: dat zou het masker dubbel verwerken.
+          paintBrush(point);
+          return;
+        } else if (activeTool.startsWith('vignette-center')) {
+          moveActiveVignetteCenter(point);
+        }
+      }
+      drawGuide();
+    });
+
+    function finishPointer(event) {
+      if (panning && (pointerId === null || event.pointerId === pointerId)) {
+        panning = false;
+        pointerId = null;
+        return;
+      }
+      if (!pointerDown || (pointerId !== null && event.pointerId !== pointerId)) return;
+      pointerDown = false;
+      pointerId = null;
+      if (activeTool === 'lasso' || activeTool === 'smart-lasso') completeLasso();
+      if (activeTool.startsWith('brush')) {
+        updateMaskPresence();
+        scheduleRender();
+      }
+      drawGuide();
+    }
+
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+    canvas.addEventListener('pointerleave', () => {
+      if (!pointerDown) {
+        cursorPoint = null;
+        drawGuide();
+      }
+    });
+    canvas.addEventListener('auxclick', event => {
+      if (event.button === 1) event.preventDefault();
+    });
+
+    /* ---------- sneltoetsen ---------- */
+
+    function setComparing(active) {
+      if (comparing === active) return;
+      if (active && !imageLoaded) return;
+      comparing = active;
+      if (active) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(sourceCanvas, 0, 0);
+        guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+        resultLabel.textContent = 'Origineel (spatiebalk)';
+      } else {
+        resultLabel.textContent = 'Clair-obscur';
+        scheduleRender();
+      }
+    }
+
+    function nudgeBrushSize(delta) {
+      const input = controls.brushSize;
+      const value = Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) + delta));
+      if (value === Number(input.value)) return;
+      input.value = value;
+      syncValues();
+      drawGuide();
+      setStatus(`Penseel ${value} px`);
+    }
+
+    function isTypingTarget(target) {
+      return target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input[type="text"], input[type="color"], textarea, select'));
+    }
+
+    const toolKeys = {
+      l: 'lasso',
+      s: 'smart-lasso',
+      b: 'brush-add',
+      n: 'brush-remove'
+    };
+
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return;
+
+      if (event.ctrlKey || event.metaKey) {
+        const combo = event.key.toLowerCase();
+        if (combo === 'z' && !event.shiftKey) {
+          if (!maskHistory.length) return;
+          event.preventDefault();
+          undoMask();
+          setStatus('Laatste maskerbewerking ongedaan gemaakt.', 'success');
+          return;
+        }
+        if ((combo === 'z' && event.shiftKey) || combo === 'y') {
+          if (!maskFuture.length) return;
+          event.preventDefault();
+          redoMask();
+          setStatus('Maskerbewerking opnieuw uitgevoerd.', 'success');
+        }
+        return;
+      }
+
+      if (event.altKey) return;
+
+      if (event.code === 'Space' || event.key === ' ') {
+        event.preventDefault();
+        if (!event.repeat) setComparing(true);
+        return;
+      }
+
+      if (isTypingTarget(target) || !imageLoaded) return;
+      const key = event.key.toLowerCase();
+
+      if (toolKeys[key]) {
+        event.preventDefault();
+        setTool(toolKeys[key]);
+        return;
+      }
+      if (key === 'v') {
+        event.preventDefault();
+        if (vignetteEnabled.checked) {
+          setTool('vignette-center');
+        } else {
+          vignetteEnabled.checked = true;
+          activeTool = 'none';
+          vignetteEnabled.dispatchEvent(new Event('change'));
+        }
+        drawGuide();
+        return;
+      }
+      if (key === 'a') {
+        if (autoSegmentBtn.disabled) return;
+        event.preventDefault();
+        requestSegment(segmentMode.value);
+        return;
+      }
+      if (key === 'x') {
+        if (!maskPresent) return;
+        event.preventDefault();
+        invertMask();
+        return;
+      }
+      if (key === 'h') {
+        event.preventDefault();
+        toggleOverlay();
+        return;
+      }
+      if (key === '[' || key === ']') {
+        event.preventDefault();
+        nudgeBrushSize(key === '[' ? -4 : 4);
+        return;
+      }
+      if (key === '+' || key === '=') {
+        event.preventDefault();
+        setZoom(zoom * 1.35);
+        return;
+      }
+      if (key === '-' || key === '_') {
+        event.preventDefault();
+        setZoom(zoom / 1.35);
+        return;
+      }
+      if (key === '0') {
+        event.preventDefault();
+        fitZoom();
+        return;
+      }
+      if (key === 'escape') {
+        event.preventDefault();
+        if (lassoPoints.length) {
+          lassoPoints = [];
+          pointerDown = false;
+          pointerId = null;
+          drawGuide();
+          return;
+        }
+        if (activeTool !== 'none') setTool(activeTool);
+      }
+    });
+
+    document.addEventListener('keyup', event => {
+      if (event.code === 'Space' || event.key === ' ') setComparing(false);
+    });
+    window.addEventListener('blur', () => setComparing(false));
+    window.addEventListener('resize', () => {
+      clampPan();
+      applyZoomTransform();
+    });
+
+    syncValues();
+    updateActiveTool();
+    updateMaskPresence();
+    applyZoomTransform();
+    refreshPresetList('');
+    updateExportHint();
+    loadHandoff();
+  </script>
+</body>
+</html>

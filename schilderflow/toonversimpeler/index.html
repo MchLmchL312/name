@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ctext%20y%3D%27.9em%27%20font-size%3D%2790%27%3E%F0%9F%91%81%EF%B8%8F%3C/text%3E%3C/svg%3E">
+  <meta charset="utf-8" />
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Toonvereenvoudiger (Squinting Tool)</title>
+  <style>
+    /* Compacte indeling (okt 2026): alles past op één scherm.
+       Balk met bediening boven · twee beelden die zich aan het venster aanpassen ·
+       statusregel onder. Huisstijl van Schilder Flow versie 2 (licht, blauw). */
+    :root {
+      --bg: #eceef3;
+      --panel: #ffffff;
+      --viewer: #dfe2e8;
+      --ink: #1d1f24;
+      --ink-soft: #5d6270;
+      --accent: #2f5f8f;
+      --accent-soft: #dfe8f3;
+      --border: #cfd4dd;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      overflow: hidden;
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .hidden, [hidden] { display: none !important; }
+
+    /* ---------- Balk boven ---------- */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 8px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar h1 {
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 1.15rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .topbar h1 .sub {
+      font-size: .78rem;
+      font-weight: 400;
+      color: var(--ink-soft);
+    }
+
+    .ctrl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .9rem;
+    }
+
+    .ctrl input[type="range"] {
+      width: 170px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    #strengthVal {
+      min-width: 4.6em;
+      font-weight: 600;
+    }
+
+    .knop,
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      font-size: .88rem;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .knop:hover,
+    .toggle:hover { border-color: var(--accent); }
+
+    .knop[aria-expanded="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .toggle:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .toggle:has(input:disabled) { opacity: .6; cursor: default; }
+
+    .rechts {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      background: linear-gradient(90deg, #3d9be9, #1565c0);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      font: inherit;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    /* ---------- Beelden ---------- */
+    .viewer {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 14px;
+      background: var(--viewer);
+      overflow: hidden;
+    }
+
+    /* Liggende foto op een smal/hoog scherm: onder elkaar (kiest het script). */
+    .viewer.stacked { flex-direction: column; }
+
+    .viewer.drag-over {
+      background: var(--accent-soft);
+      outline: 3px dashed var(--accent);
+      outline-offset: -10px;
+    }
+
+    .fig {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .fig figcaption {
+      height: 18px;
+      margin-top: 6px;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    canvas {
+      display: block;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, .12);
+    }
+
+    #out { transition: opacity .2s ease; }
+    body.bezig #out { opacity: .55; }
+
+    body:not(.has-photo) .fig { display: none; }
+    body.has-photo .drop { display: none; }
+
+    /* Lege toestand: grote sleepzone */
+    .drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: min(720px, 100%);
+      min-height: min(46vh, 100%);
+      padding: 28px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 32px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3d9be9, #1565c0);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      box-shadow: 0 6px 24px rgba(33, 132, 230, .35);
+    }
+
+    .drop p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+    .drop .klein { font-size: .82rem; }
+
+    /* ---------- Statusregel onder ---------- */
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 30px;
+      padding: 4px 16px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      font-size: .76rem;
+      color: var(--ink-soft);
+    }
+
+    #info {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #error {
+      display: none;
+      color: #b3261e;
+      font-weight: 600;
+    }
+
+    #progWrap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    progress {
+      width: 160px;
+      height: 8px;
+      accent-color: var(--accent);
+    }
+
+    .progText {
+      min-width: 150px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Uitleg (Info) ---------- */
+    .uitleg {
+      position: fixed;
+      top: 64px;
+      right: 16px;
+      z-index: 10;
+      width: min(440px, calc(100vw - 32px));
+      max-height: calc(100vh - 120px);
+      overflow: auto;
+      padding: 16px 18px 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+    }
+
+    .uitleg h2 { margin: 0 24px 8px 0; font-size: 1rem; }
+    .uitleg p { margin: 0 0 10px; font-size: .86rem; line-height: 1.55; color: var(--ink-soft); }
+    .uitleg strong { color: var(--ink); }
+
+    .sluit {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      padding: 4px 8px;
+      background: none;
+      border: 0;
+      font-size: 1.2rem;
+      line-height: 1;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    /* ---------- Smallere schermen ---------- */
+    @media (max-width: 1180px) {
+      .topbar { gap: 8px 12px; }
+      .topbar h1 .sub { display: none; }
+      .ctrl input[type="range"] { width: 120px; }
+    }
+
+    @media (max-width: 700px) {
+      .viewer { padding: 10px; gap: 10px; }
+      .ctrl { order: 5; flex: 1 1 100%; }
+      .ctrl input[type="range"] { flex: 1; width: auto; }
+      .rechts { margin-left: auto; }
+      .progText { min-width: 0; }
+      progress { width: 90px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar" id="topbar">
+    <h1>👁️ Toonvereenvoudiger <span class="sub">squinting tool</span></h1>
+
+    <button id="kies" class="knop" type="button">📂 Foto kiezen</button>
+
+    <div class="ctrl">
+      <label for="strength">Vereenvoudiging</label>
+      <input id="strength" type="range" min="0" max="100" value="50" />
+      <span id="strengthVal">Normaal</span>
+    </div>
+
+    <label class="toggle" title="De tint van de foto houden, met de vereenvoudigde lichtheid">
+      <input id="keepColor" type="checkbox" />
+      In kleur
+    </label>
+
+    <div class="rechts">
+      <button id="infoBtn" class="knop" type="button" aria-expanded="false" aria-controls="uitleg">ⓘ Info</button>
+      <button id="save" class="btn" type="button" title="Opslaan als PNG" disabled>⬇ Opslaan</button>
+    </div>
+  </header>
+
+  <div id="uitleg" class="uitleg" hidden>
+    <button class="sluit" type="button" aria-label="Sluiten">×</button>
+    <h2>Wat dit doet</h2>
+    <p>Vereenvoudigt een foto tot een gladgemaakte grijswaardenkaart van toonwaarden — <em>zoals wanneer je door je
+        wimpers kijkt</em> — om je te helpen bij schilderen op toon.</p>
+    <p>De tool zet om naar grijswaarden, zet toonwaarden in een veilige range (zodat schaduwen niet dichtlopen en
+      hooglichten niet uitbijten) en verzacht daarna het beeld.</p>
+    <p>Tijdens het schuiven zie je een snel, grof voorbeeld; zodra je loslaat wordt het beeld op volle scherpte
+      berekend. Met <strong>In kleur</strong> houd je de tint van de foto, met de vereenvoudigde lichtheid.</p>
+  </div>
+
+  <main id="viewer" class="viewer">
+    <div id="drop" class="drop" role="button" tabindex="0">
+      <span class="pill">📂 Foto kiezen</span>
+      <p>of sleep een foto hierheen</p>
+      <p class="klein">Je foto als gladgestreken toonwaardenkaart — zoals wanneer je door je wimpers kijkt.</p>
+      <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden />
+    </div>
+
+    <figure class="fig">
+      <canvas id="orig"></canvas>
+      <figcaption>Origineel</figcaption>
+    </figure>
+    <figure class="fig">
+      <canvas id="out"></canvas>
+      <figcaption>Vereenvoudigd</figcaption>
+    </figure>
+  </main>
+
+  <footer class="status">
+    <span id="info"></span>
+    <span id="error"></span>
+    <span id="progWrap" aria-live="polite">
+      <span>Bezig…</span>
+      <progress id="prog" value="0" max="1"></progress>
+      <span id="progText" class="progText">0%</span>
+    </span>
+  </footer>
+
+  <script>
+    const drop = document.getElementById('drop'), file = document.getElementById('file');
+    const orig = document.getElementById('orig'), out = document.getElementById('out');
+    const save = document.getElementById('save'), info = document.getElementById('info'), err = document.getElementById('error');
+    const strength = document.getElementById('strength');
+    const keepColor = document.getElementById('keepColor');
+    const viewer = document.getElementById('viewer');
+    const kies = document.getElementById('kies');
+
+    const progWrap = document.getElementById('progWrap');
+    const prog = document.getElementById('prog');
+    const progText = document.getElementById('progText');
+
+    /* Grijswaarde = lichtheid L* (CIE Lab), zoals in heel Schilder Flow; intern op
+       een schaal van 0-255 (L* x 2,55). GRIJS geeft het sRGB-grijs met die lichtheid. */
+    const LIN = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    const fLab = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    const labInv = t => { const t3 = t * t * t; return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787; };
+    const naarS = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    function lichtheid255(r, g, b) {
+      const Y = 0.2126 * LIN[r] + 0.7152 * LIN[g] + 0.0722 * LIN[b];
+      return (Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y) * 2.55;
+    }
+    const GRIJS = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) GRIJS[v] = Math.round(naarS(labInv((v / 2.55 + 16) / 116)));
+    // Kleur met lichtheid L (0-100) en de tint van (r, g, b); valt die buiten sRGB,
+    // dan gaat alleen de verzadiging omlaag.
+    function kleurMetLichtheid(r, g, b, L) {
+      const R = LIN[r], G = LIN[g], B = LIN[b];
+      const fy0 = fLab(R * 0.2126 + G * 0.7152 + B * 0.0722);
+      const a = 500 * (fLab((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047) - fy0);
+      const bb = 200 * (fy0 - fLab((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883));
+      const fy = (L + 16) / 116, Y = labInv(fy);
+      const lin = s => {
+        const X = labInv(fy + a * s / 500) * 0.95047, Z = labInv(fy - bb * s / 200) * 1.08883;
+        return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * Z];
+      };
+      const binnen = c => c[0] > -1e-4 && c[0] < 1.0001 && c[1] > -1e-4 && c[1] < 1.0001 && c[2] > -1e-4 && c[2] < 1.0001;
+      let c = lin(1);
+      if (!binnen(c)) {
+        let lo = 0, hi = 1;
+        for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (binnen(lin(m))) lo = m; else hi = m; }
+        c = lin(lo);
+      }
+      return [naarS(Math.min(1, Math.max(0, c[0]))), naarS(Math.min(1, Math.max(0, c[1]))), naarS(Math.min(1, Math.max(0, c[2])))];
+    }
+
+    // Gedeeld tussen het verwerken en de infoRegel; stonden eerder als
+    // impliciete globals in de code.
+    let k = 0, sigma = 0;
+    let busy = false;
+    let last = null;
+
+    // Foto kiezen: knop in de balk of klik op de sleepzone. Slepen mag overal op de pagina.
+    drop.addEventListener('click', () => file.click());
+    drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+    kies.addEventListener('click', () => file.click());
+    let dragDiepte = 0;
+    document.addEventListener('dragenter', e => { e.preventDefault(); dragDiepte++; viewer.classList.add('drag-over'); });
+    document.addEventListener('dragleave', () => { if (--dragDiepte <= 0) { dragDiepte = 0; viewer.classList.remove('drag-over'); } });
+    document.addEventListener('dragover', e => e.preventDefault());
+    document.addEventListener('drop', e => {
+      e.preventDefault();
+      dragDiepte = 0;
+      viewer.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+    file.addEventListener('change', e => { const f = e.target.files[0]; if (f) handleFile(f); file.value = ''; });
+
+    // Info: uitleg uit- en inklappen
+    const uitleg = document.getElementById('uitleg'), infoBtn = document.getElementById('infoBtn');
+    function toonUitleg(aan) {
+      uitleg.hidden = !aan;
+      infoBtn.setAttribute('aria-expanded', aan ? 'true' : 'false');
+      if (aan) uitleg.style.top = (document.getElementById('topbar').getBoundingClientRect().bottom + 8) + 'px';
+    }
+    infoBtn.addEventListener('click', e => { e.stopPropagation(); toonUitleg(uitleg.hidden); });
+    uitleg.querySelector('.sluit').addEventListener('click', () => toonUitleg(false));
+    document.addEventListener('click', e => { if (!uitleg.hidden && !uitleg.contains(e.target)) toonUitleg(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') toonUitleg(false); });
+
+    /* Beide beelden even groot en passend in het venster. Naast elkaar of onder
+       elkaar, afhankelijk van wat het grootste beeld geeft (liggende foto op een
+       hoog scherm: onder elkaar). Het voorbeeld tijdens het schuiven is kleiner
+       berekend maar wordt even groot getoond. */
+    function fitCanvases() {
+      if (!document.body.classList.contains('has-photo') || orig.width < 2) return;
+      const cs = getComputedStyle(viewer);
+      const W = viewer.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const H = viewer.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const GAP = parseFloat(cs.columnGap) || 14, CAP = 24;   // ruimte tussen de beelden, onderschrift
+      const iw = orig.width, ih = orig.height;
+      const naast = Math.min((W - GAP) / 2 / iw, (H - CAP) / ih);
+      const onder = Math.min(W / iw, ((H - GAP) / 2 - CAP) / ih);
+      const stapel = onder > naast * 1.05;
+      viewer.classList.toggle('stacked', stapel);
+      const s = Math.max(0.01, stapel ? onder : naast);
+      const cw = Math.floor(iw * s) + 'px', ch = Math.floor(ih * s) + 'px';
+      for (const c of [orig, out]) { c.style.width = cw; c.style.height = ch; }
+    }
+    new ResizeObserver(fitCanvases).observe(viewer);
+
+
+    let pendingFullRender = false;
+
+    // Schuiven: snel voorbeeld. Loslaten: meteen scherp verwerken.
+    strength.addEventListener('input', () => {
+      const v = parseInt(strength.value, 10);
+      let label = 'Normaal';
+      if (v < 30) label = 'Zwak';
+      else if (v > 70) label = 'Sterk';
+      document.getElementById('strengthVal').textContent = label;
+
+      rerunIfLoaded('preview');
+    });
+
+    strength.addEventListener('change', () => {
+      // Loslaten: volle verwerking (wacht zo nodig tot het lopende voorbeeld klaar is).
+      rerunIfLoaded('full');
+    });
+
+    if (keepColor) keepColor.addEventListener('change', () => { rerunIfLoaded(); });
+
+
+    async function rerunIfLoaded(mode) {
+      if (!last) return;
+
+      // Als busy: markeer full render als pending (indien aangevraagd) en return
+      if (busy) {
+        if (mode === 'full') pendingFullRender = true;
+        return;
+      }
+
+      // mode kan 'preview' of 'full' (of undefined -> 'full') zijn
+      busy = (mode === 'preview') ? 'preview' : 'full';
+
+      hideError();
+      if (busy !== 'preview') {
+        save.disabled = true;
+        strength.disabled = true;
+        if (keepColor) keepColor.disabled = true;
+        showProgress();
+        setProgress(0.05, 'Opnieuw verwerken');
+      }
+
+      try {
+        // Als we aan het slepen zijn (preview), gebruiken we de kleine previewBmp
+        // Anders (loslaten/finish) de volledige bmp
+        const isPreview = busy === 'preview';
+        const bmpToUse = isPreview ? last.previewBmp : last.fullBmp;
+
+        await render(bmpToUse, last.file, last.note, isPreview);
+
+        if (!isPreview) {
+          setProgress(1.0, 'Klaar');
+          save.disabled = false;
+          setTimeout(() => { if (!busy) hideProgress(); }, 200);
+        } else {
+          // Er staat nu een klein voorbeeld (300px) in beeld: pas na het
+          // loslaten weer opslaan, anders sla je dat voorbeeld op.
+          save.disabled = true;
+        }
+      } catch (e) {
+        console.error(e);
+        if (!busy || busy !== 'preview') showError('Er ging iets mis bij het verwerken.');
+        hideProgress();
+      } finally {
+        const wasPreview = (busy === 'preview');
+        busy = false;
+
+        if (wasPreview) {
+          // Als er een full render pending is, start die nu
+          if (pendingFullRender) {
+            pendingFullRender = false;
+            // Even wachten om UI loop te laten ademen
+            setTimeout(() => rerunIfLoaded('full'), 0);
+          }
+        } else {
+          // Full render klaar
+          strength.disabled = false;
+          if (keepColor) keepColor.disabled = false;
+          pendingFullRender = false;
+        }
+      }
+    }
+
+
+    save.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'Toonvereenvoudiger.png';
+      link.href = out.toDataURL('image/png');
+      link.click();
+    });
+
+    function showProgress() {
+      progWrap.style.display = 'flex';
+      document.body.classList.add('bezig');
+    }
+    function hideProgress() {
+      progWrap.style.display = 'none';
+      document.body.classList.remove('bezig');
+    }
+    function setProgress(p, label) {
+      const clamped = Math.max(0, Math.min(1, p));
+      prog.value = clamped;
+      const pct = Math.round(clamped * 100);
+      progText.textContent = label ? `${pct}% — ${label}` : `${pct}%`;
+    }
+
+    function showError(msg) { err.textContent = msg; err.style.display = 'block'; }
+    function hideError() { err.style.display = 'none'; }
+
+    function yieldToUI() {
+      return new Promise(resolve => requestAnimationFrame(() => resolve()));
+    }
+
+    async function handleFile(f) {
+      if (busy) return;
+      busy = true;
+
+      hideError();
+      info.textContent = '';
+      save.disabled = true;
+      strength.disabled = true;
+      if (keepColor) keepColor.disabled = true;
+
+      showProgress();
+      setProgress(0.02, 'Foto laden');
+
+      try {
+        const { bmp, note } = await decodeWithDownscaleOnly(f);
+
+        // Maak een low-res preview map
+        const pW = Math.min(300, bmp.width);
+        const pH = Math.round(bmp.height * (pW / bmp.width));
+        const pCanvas = document.createElement('canvas');
+        pCanvas.width = pW; pCanvas.height = pH;
+        pCanvas.getContext('2d').drawImage(bmp, 0, 0, pW, pH);
+        const previewBmp = await createImageBitmap(pCanvas);
+
+        last = { fullBmp: bmp, previewBmp, file: f, note };
+
+        // Nieuwe foto: het oude resultaat weghalen, de beelden tonen.
+        out.width = 1; out.height = 1;
+        document.body.classList.add('has-photo');
+        kies.textContent = '📂 Andere foto';
+
+        setProgress(0.08, 'Voorbeeld voorbereiden');
+        // Eerste keer: full render
+        await render(bmp, f, note, false);
+
+        setProgress(1.0, 'Klaar');
+        save.disabled = false;
+        setTimeout(() => { if (!busy) hideProgress(); }, 650);
+      } catch (e) {
+        console.error(e);
+        showError('Kon dit bestand niet laden. Probeer een JPG of PNG, of open in Firefox/Chrome.');
+        hideProgress();
+      } finally {
+        busy = false;
+        strength.disabled = false;
+        if (keepColor) keepColor.disabled = false;
+      }
+    }
+
+    function decodeWithDownscaleOnly(file) {
+      return new Promise((resolve, reject) => {
+        const MAX_WORK = 3200;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const long = Math.max(img.naturalWidth, img.naturalHeight);
+          let targetLong = long;
+          let why = 'originele grootte behouden';
+          if (long > MAX_WORK) { targetLong = MAX_WORK; why = `verkleind naar ~${MAX_WORK}px`; }
+          const s = targetLong / long;
+          const w = Math.max(1, Math.round(img.naturalWidth * s));
+          const h = Math.max(1, Math.round(img.naturalHeight * s));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ictx = c.getContext('2d');
+          ictx.imageSmoothingEnabled = true;
+          ictx.imageSmoothingQuality = 'high';
+          ictx.drawImage(img, 0, 0, w, h);
+          createImageBitmap(c).then(bmp => {
+            URL.revokeObjectURL(url);
+            resolve({ bmp, note: why });
+          }).catch(e => { URL.revokeObjectURL(url); reject(e); });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+        img.src = url;
+      });
+    }
+
+    async function render(bmp, file, note, isPreview) {
+      const maxPreview = 1600;
+      const longWork = Math.max(bmp.width, bmp.height);
+      const s = Math.min(1, maxPreview / longWork);
+      const w = Math.round(bmp.width * s), h = Math.round(bmp.height * s);
+
+      // Het voorbeeld tijdens het schuiven rekent op een los, klein canvas,
+      // zodat het origineel ernaast scherp blijft.
+      const bron = isPreview ? document.createElement('canvas') : orig;
+      bron.width = w; bron.height = h;
+      const ctx = bron.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bmp, 0, 0, w, h);
+      if (!isPreview) fitCanvases();
+
+      setProgress(0.12, 'Naar grijswaarden');
+      await yieldToUI();
+
+      const src = ctx.getImageData(0, 0, w, h).data;
+      const g = new Uint8ClampedArray(w * h);
+
+      // Build grayscale (fast, but we still yield once afterwards for responsiveness)
+      for (let i = 0, j = 0; i < src.length; i += 4, j++) {
+        g[j] = lichtheid255(src[i], src[i + 1], src[i + 2]);
+      }
+
+      if (!isPreview) {
+        setProgress(0.16, 'Toonwaarden schalen');
+        await yieldToUI();
+      }
+
+      const { lo, hi } = percentileEnds(g, 0.01, 0.99);
+      const mapped = mapToRange(g, lo, hi, 20, 235);
+
+      // Bereken kernel based op slider (0..100) en image dimensie
+      // Base logic: ~1.6% van de lange zijde is "Normaal" (50)
+      // Range: 0.5% (Very Weak) tot 4.0% (Very Strong)
+      const val = parseInt(strength.value, 10); // 0..100
+      // map 0..100 naar factor 0.4 .. 3.0
+      const factor = 0.4 + (val / 100) * 2.6;
+
+      // RAW kernel size: relatief aan het beeld dat echt gefilterd wordt (w x h).
+      // Eerder was dat de ingelezen maat (tot 3200px), waardoor een grote foto
+      // twee keer zo sterk werd vereenvoudigd en het voorbeeld niet klopte.
+      let rawK = Math.max(w, h) * (0.016 * factor);
+      // Zorg dat ie oneven is
+      k = Math.round(rawK);
+      if (k % 2 === 0) k += 1;
+      k = Math.max(3, k);
+
+      // Sigma voor blur ook schalen
+      sigma = 0.6 + (val / 100) * 1.5; // 0.6 .. 2.1
+
+
+      // Median filter is the slow part: do it async with progress
+      if (!isPreview) setProgress(0.20, 'Mediaanfilter');
+
+      const medianed = await medianFilterAsync(mapped, w, h, k, (p) => {
+        if (!isPreview) setProgress(0.20 + 0.60 * p, 'Mediaanfilter');
+      }, isPreview);
+
+      // Gaussian soften: also chunked
+      if (!isPreview) setProgress(0.82, 'Verzachten');
+
+
+      const finalImg = await gaussianSoftenAsync(medianed, w, h, sigma, (p) => {
+        // 82%..98% of total
+        if (!isPreview) setProgress(0.82 + 0.16 * p, 'Verzachten');
+      }, isPreview);
+
+      if (!isPreview) setProgress(0.99, 'Resultaat tekenen');
+
+
+      out.width = w; out.height = h;
+      const octx = out.getContext('2d'), img = octx.createImageData(w, h);
+
+      const useColor = keepColor && keepColor.checked;
+
+      if (!useColor) {
+        for (let i = 0, j = 0; i < finalImg.length; i++, j += 4) {
+          img.data[j] = img.data[j + 1] = img.data[j + 2] = GRIJS[finalImg[i]];
+          img.data[j + 3] = 255;
+        }
+      } else {
+        // Kleur behouden: de tint van de foto met de verzachte lichtheid, via CIE Lab.
+        // (Eerder: RGB x factor. Dan bleef puur zwart zwart en kregen bijna-zwarte
+        // pixels felle kleurruis.)
+        for (let i = 0, j = 0; i < finalImg.length; i++, j += 4) {
+          const c = kleurMetLichtheid(src[j], src[j + 1], src[j + 2], finalImg[i] / 2.55);
+          img.data[j] = c[0];
+          img.data[j + 1] = c[1];
+          img.data[j + 2] = c[2];
+          img.data[j + 3] = 255;
+        }
+      }
+
+      octx.putImageData(img, 0, 0);
+      fitCanvases();
+
+      const mb = Math.round(file.size / 1024 / 1024);
+      const levelLabel = `${val}%`;
+      const modeText = (keepColor && keepColor.checked) ? 'Kleur' : 'Grijs';
+      const previewText = isPreview ? ' (VOORBEELD)' : '';
+      info.textContent = `Geladen: ${mb}MB • Werkformaat: ${bmp.width}×${bmp.height} (${note}) • Voorbeeld: ${w}×${h} • Mediaan ~ ${k}×${k} • Sterkte: ${levelLabel} • Modus: ${modeText}${previewText}`;
+      info.title = info.textContent;
+    }
+
+    function percentileEnds(gray, plo, phi) {
+      const hist = new Uint32Array(256); for (const v of gray) hist[v]++;
+      const total = gray.length, cLo = total * plo;
+      let acc = 0, lo = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= cLo) { lo = v; break; } }
+      acc = 0; const cHi = total * (1 - phi); let hi = 255; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= cHi) { hi = v; break; } }
+      return { lo, hi };
+    }
+
+    function mapToRange(gray, lo, hi, tLo, tHi) {
+      const out = new Uint8ClampedArray(gray.length);
+      const scale = (tHi - tLo) / Math.max(1, (hi - lo));
+      for (let i = 0; i < gray.length; i++) {
+        let v = (gray[i] - lo) * scale + tLo;
+        out[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+      return out;
+    }
+
+    /* Mediaanfilter met een schuivend histogram (methode van Huang): per stap
+       schuift het venster één kolom op, dus alleen die twee kolommen worden
+       bijgewerkt. Zelfde uitkomst als per pixel het hele venster sorteren
+       (randen worden net zo herhaald), maar tientallen keren sneller. */
+    async function medianFilterAsync(gray, w, h, k, onProgress, isPreview) {
+      if (k < 3) return gray;
+      const r = (k - 1) / 2, out = new Uint8ClampedArray(w * h), hist = new Uint32Array(256);
+      const half = (k * k) >> 1;          // mediaan = kleinste v met meer dan 'half' waarden <= v
+      const rows = new Int32Array(k);     // rij-offsets van het venster (aan de rand herhaald)
+      let lastYield = performance.now();
+      for (let y = 0; y < h; y++) {
+        for (let j = 0; j < k; j++) rows[j] = Math.min(h - 1, Math.max(0, y - r + j)) * w;
+        hist.fill(0);
+        for (let xx = -r; xx <= r; xx++) {
+          const x2 = Math.min(w - 1, Math.max(0, xx));
+          for (let j = 0; j < k; j++) hist[gray[rows[j] + x2]]++;
+        }
+        let med = 0, lt = 0;              // lt = aantal waarden kleiner dan med
+        while (lt + hist[med] <= half) { lt += hist[med]; med++; }
+        out[y * w] = med;
+        for (let x = 1; x < w; x++) {
+          const xo = Math.max(0, x - r - 1), xi = Math.min(w - 1, x + r);
+          for (let j = 0; j < k; j++) {
+            const vo = gray[rows[j] + xo]; hist[vo]--; if (vo < med) lt--;
+            const vi = gray[rows[j] + xi]; hist[vi]++; if (vi < med) lt++;
+          }
+          while (lt > half) { med--; lt -= hist[med]; }
+          while (lt + hist[med] <= half) { lt += hist[med]; med++; }
+          out[y * w + x] = med;
+        }
+        if (onProgress) onProgress((y + 1) / h);
+        if (!isPreview && performance.now() - lastYield > 60) { await yieldToUI(); lastYield = performance.now(); }
+      }
+      return out;
+    }
+
+    async function gaussianSoftenAsync(gray, w, h, sigma, onProgress, isPreview) {
+      if (sigma <= 0) return gray;
+      const radius = Math.max(1, Math.round(sigma * 3));
+      const size = radius * 2 + 1, kernel = new Float32Array(size);
+      const s2 = 2 * sigma * sigma; let sum = 0;
+      for (let i = -radius, j = 0; i <= radius; i++, j++) {
+        const v = Math.exp(-(i * i) / s2);
+        kernel[j] = v; sum += v;
+      }
+      for (let i = 0; i < size; i++) kernel[i] /= sum;
+
+      const temp = new Float32Array(w * h), out = new Uint8ClampedArray(w * h);
+
+      // Af en toe het scherm laten bijwerken (voortgangsbalk), maar op tijd in
+      // plaats van om de paar rijen: elke pauze kost een schermverversing.
+      let lastYield = performance.now();
+      const maybeYield = async () => {
+        if (!isPreview && performance.now() - lastYield > 60) { await yieldToUI(); lastYield = performance.now(); }
+      };
+
+      // Horizontal pass
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          let acc = 0;
+          for (let kk = -radius; kk <= radius; kk++) {
+            const xx = Math.min(w - 1, Math.max(0, x + kk));
+            acc += gray[row + xx] * kernel[kk + radius];
+          }
+          temp[row + x] = acc;
+        }
+        if (onProgress) onProgress(0.5 * ((y + 1) / h));
+        await maybeYield();
+      }
+
+      // Vertical pass
+      for (let x = 0; x < w; x++) {
+        for (let y = 0; y < h; y++) {
+          let acc = 0;
+          for (let kk = -radius; kk <= radius; kk++) {
+            const yy = Math.min(h - 1, Math.max(0, y + kk));
+            acc += temp[yy * w + x] * kernel[kk + radius];
+          }
+          out[y * w + x] = acc;
+        }
+        if (onProgress) onProgress(0.5 + 0.5 * ((x + 1) / w));
+        await maybeYield();
+      }
+
+      return out;
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verzamelbord</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📌</text></svg>">
+<style>
+  :root {
+    --bg: #eceef3; --panel: #fff; --sheet: #e4e7ee; --ink: #1d1f24; --ink-soft: #5d6270;
+    --accent: #2f5f8f; --accent-soft: #dfe8f3; --border: #cfd4dd; --radius: 14px;
+    --k-foto: #3f6fb5; --k-object: #8b5a2b; --k-materiaal: #6a8f3a; --k-herinnering: #9b4f96; --k-knipsel: #c98a1a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: Roboto, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink);
+         display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 20px 6px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.45rem; font-weight: 400; }
+  header p { margin: 0; color: var(--ink-soft); font-size: .88rem; }
+  .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 20px 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: 999px; padding: 7px 14px;
+         background: linear-gradient(90deg, #3d9be9, #1565c0); color: #fff; font: inherit; font-weight: 600; font-size: .84rem; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--border); font-weight: 500; }
+  .seg { display: inline-flex; background: #d7dbe3; border-radius: 12px; padding: 3px; }
+  .seg button { border: none; background: none; border-radius: 9px; padding: 5px 11px; font: inherit; font-size: .82rem; color: var(--ink-soft); cursor: pointer; }
+  .seg button.active { background: #fff; color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--ink-soft); }
+  .zoom { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--ink-soft); }
+  .zoom input { width: 110px; accent-color: var(--accent); }
+  .status { margin-left: auto; font-size: .78rem; color: var(--ink-soft); }
+
+  .wrap { flex: 1; min-height: 0; overflow: auto; margin: 0 20px 16px; border-radius: var(--radius); border: 1px solid var(--border);
+          background: #f7f6f2 radial-gradient(circle, #d9d6ce 1px, transparent 1.2px) 0 0 / 22px 22px; position: relative; }
+  .wrap.drag-over { outline: 3px dashed var(--accent); outline-offset: -8px; }
+  #board { position: relative; width: 2600px; height: 1700px; transform-origin: 0 0; }
+  .empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; color: var(--ink-soft);
+           font-size: .95rem; line-height: 1.6; pointer-events: none; }
+  .empty b { color: var(--ink); font-size: 1.1rem; }
+
+  .card { position: absolute; background: #fff; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.14);
+          border-top: 5px solid var(--kind, #999); cursor: grab; user-select: none; touch-action: none; }
+  .card.dragging { cursor: grabbing; box-shadow: 0 10px 28px rgba(0,0,0,.22); z-index: 999 !important; }
+  .card.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card .media { width: 100%; display: block; }
+  .card img, .card canvas.alt { width: 100%; display: block; pointer-events: none; }
+  .card .pal { display: flex; height: 16px; }
+  .card .pal i { flex: 1; }
+  .card.note { background: #fff8d6; padding-top: 14px; }
+  .card.note::before { content: ""; position: absolute; top: 4px; left: 50%; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: #d9cc92; }
+  .card.note textarea { width: 100%; height: 100%; border: none; background: transparent; resize: none; font: inherit; font-size: 1rem;
+                        line-height: 1.4; padding: 10px 12px; color: #3a3320; outline: none; cursor: text; }
+  .card .tools { position: absolute; top: -34px; left: 0; display: none; gap: 4px; background: #fff; border-radius: 999px; padding: 3px 5px;
+                 box-shadow: 0 2px 8px rgba(0,0,0,.18); white-space: nowrap; z-index: 2; }
+  .card:hover .tools, .card.sel .tools { display: flex; }
+  .card .tools button, .card .tools select { border: none; background: none; font: inherit; font-size: .78rem; cursor: pointer; padding: 3px 6px; border-radius: 999px; color: var(--ink); }
+  .card .tools button:hover { background: var(--sheet); }
+  .card .star { position: absolute; top: 4px; right: 6px; font-size: 1.1rem; color: #e0a13a; text-shadow: 0 1px 2px rgba(0,0,0,.4); pointer-events: none; }
+  .card .grip { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent);
+                border: 2px solid #fff; cursor: nwse-resize; display: none; }
+  .card:hover .grip, .card.sel .grip { display: block; }
+  .card .noanalysis { font-size: .7rem; color: var(--ink-soft); padding: 4px 6px; }
+  #board.faded .card:not(.fav) { opacity: .18; }
+
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: .78rem; color: var(--ink-soft); }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #1d1f24; color: #fff; padding: 9px 14px;
+           border-radius: 10px; font-size: .86rem; display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  .toast button { background: none; border: none; color: #9cc3ff; font: inherit; cursor: pointer; font-weight: 600; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:1.5rem">📌</span>
+  <div>
+    <h1>Verzamelbord</h1>
+    <p>Model 1 · laag 1: verzamel wat in je opkomt — foto's, objecten, materialen, herinneringen, knipsels — zonder te filteren.</p>
+  </div>
+</header>
+<div class="bar">
+  <label class="btn" for="file">＋ Afbeeldingen</label>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <button class="btn ghost" id="add-note">＋ Notitie</button>
+  <span class="sep"></span>
+  <span class="seg" id="view">
+    <button data-v="img" class="active">Beeld</button>
+    <button data-v="notan">Notan</button>
+    <button data-v="pal">Palet</button>
+  </span>
+  <label class="check"><input type="checkbox" id="only-fav"> alleen ★</label>
+  <span class="zoom">Zoom <input type="range" id="zoom" min="30" max="100" value="80"></span>
+  <button class="btn ghost" id="tidy">Netjes leggen</button>
+  <span class="sep"></span>
+  <button class="btn ghost" id="save">Bord opslaan</button>
+  <label class="btn ghost" for="open">Bord openen</label>
+  <input type="file" id="open" accept=".json,application/json" hidden>
+  <button class="btn ghost" id="clear">Leegmaken</button>
+  <span class="status" id="status"></span>
+</div>
+<div class="bar" style="padding-top:0">
+  <div class="legend" id="legend"></div>
+</div>
+<div class="wrap" id="wrap">
+  <div id="board">
+    <div class="empty" id="empty"><b>Sleep afbeeldingen hierheen</b><br>of plak ze met Ctrl+V, of gebruik ＋ Afbeeldingen.<br>
+      Een zin, een geur, een herinnering? ＋ Notitie.</div>
+  </div>
+</div>
+<div class="toast hidden" id="toast"><span id="toast-msg"></span><button id="toast-undo">Ongedaan maken</button></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const KINDS = { foto: "Foto", object: "Object", materiaal: "Materiaal", herinnering: "Herinnering", knipsel: "Knipsel" };
+  const board = $("board"), wrap = $("wrap");
+
+  let cards = [];              // { id, type:'img'|'note', x, y, w, h, src?, text?, kind, star }
+  let view = "img", zoom = 0.8, selected = null, lastDeleted = null, z = 1;
+  const analysis = new Map();  // id -> { notan: canvas, pal: [hex], ok }
+
+  /* ---------------- opslag: IndexedDB (automatisch) + bestand ---------------- */
+  let db = null;
+  function openDB() {
+    return new Promise(res => {
+      try {
+        const rq = indexedDB.open("schilderflow-verzamelbord", 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore("bord");
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  let saveTimer = 0;
+  function autosave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (!db) { $("status").textContent = "Niet automatisch bewaard — gebruik Bord opslaan."; return; }
+      try {
+        const tx = db.transaction("bord", "readwrite");
+        tx.objectStore("bord").put({ cards, zoom }, "huidig");
+        tx.oncomplete = () => { $("status").textContent = "Bewaard in deze browser · " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); };
+        tx.onerror = () => { $("status").textContent = "Bewaren mislukt — gebruik Bord opslaan."; };
+      } catch (e) { $("status").textContent = "Bewaren mislukt — gebruik Bord opslaan."; }
+    }, 600);
+  }
+  function loadSaved() {
+    return new Promise(res => {
+      if (!db) return res(null);
+      try {
+        const rq = db.transaction("bord").objectStore("bord").get("huidig");
+        rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+
+  /* ---------------- afbeeldingen inlezen (verkleind) ---------------- */
+  function readImage(file) {
+    return new Promise(res => {
+      const fr = new FileReader();
+      fr.onload = e => shrink(e.target.result).then(res);
+      fr.readAsDataURL(file);
+    });
+  }
+  function shrink(url, max = 1200) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        try { res({ src: c.toDataURL("image/jpeg", 0.85), w: c.width, h: c.height }); }
+        catch (e) { res({ src: url, w: im.width * s, h: im.height * s }); }     // webafbeelding die niet uitgelezen mag worden
+      };
+      im.onerror = () => res(null);
+      im.src = url;
+    });
+  }
+
+  /* ---------------- analyse per afbeelding: notan en palet ---------------- */
+  // Grijswaarde = lichtheid L* (CIE Lab), zoals in heel Schilder Flow.
+  const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const lichtheid = (r, g, b) => { const Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); return Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y; };
+  function analyse(card) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, 320 / Math.max(im.width, im.height));
+        const W = Math.max(1, Math.round(im.width * s)), H = Math.max(1, Math.round(im.height * s));
+        const c = document.createElement("canvas"); c.width = W; c.height = H;
+        const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(im, 0, 0, W, H);
+        let d;
+        try { d = ctx.getImageData(0, 0, W, H); } catch (e) { analysis.set(card.id, { ok: false }); return res(); }
+        const n = W * H, L = new Float32Array(n);
+        for (let p = 0, i = 0; p < n; p++, i += 4) L[p] = lichtheid(d.data[i], d.data[i + 1], d.data[i + 2]);
+        // notan: lichte vervaging, grens op de mediaan
+        const bl = new Float32Array(n), r = Math.max(1, Math.round(Math.max(W, H) / 110));
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          let s2 = 0, k = 0;
+          for (let dy = -r; dy <= r; dy += r) for (let dx = -r; dx <= r; dx += r) { s2 += L[clamp(y + dy, 0, H - 1) * W + clamp(x + dx, 0, W - 1)]; k++; }
+          bl[y * W + x] = s2 / k;
+        }
+        const med = Float32Array.from(bl).sort()[Math.floor(n / 2)];
+        const nd = ctx.createImageData(W, H);
+        for (let p = 0, i = 0; p < n; p++, i += 4) { const v = bl[p] >= med ? 242 : 24; nd.data[i] = nd.data[i + 1] = nd.data[i + 2] = v; nd.data[i + 3] = 255; }
+        const nc = document.createElement("canvas"); nc.width = W; nc.height = H; nc.getContext("2d").putImageData(nd, 0, 0); nc.className = "alt";
+        // palet: 5 kleuren (k-means op een steekproef), van licht naar donker
+        const S = []; const step = Math.max(1, Math.floor(n / 1500));
+        for (let p = 0; p < n; p += step) S.push([d.data[p * 4], d.data[p * 4 + 1], d.data[p * 4 + 2]]);
+        S.sort((a, b) => lichtheid(...a) - lichtheid(...b));
+        let C = [0.05, .3, .5, .7, .95].map(q => S[Math.floor(q * (S.length - 1))].slice());
+        for (let it = 0; it < 8; it++) {
+          const sum = C.map(() => [0, 0, 0, 0]);
+          for (const s3 of S) { let b = 0, bd = Infinity; C.forEach((cc, j) => { const dd = (s3[0] - cc[0]) ** 2 + (s3[1] - cc[1]) ** 2 + (s3[2] - cc[2]) ** 2; if (dd < bd) { bd = dd; b = j; } }); const t = sum[b]; t[0] += s3[0]; t[1] += s3[1]; t[2] += s3[2]; t[3]++; }
+          C = C.map((cc, j) => sum[j][3] ? sum[j].slice(0, 3).map(v => v / sum[j][3]) : cc);
+        }
+        const pal = C.sort((a, b) => lichtheid(...b) - lichtheid(...a)).map(cc => "#" + cc.map(v => Math.round(v).toString(16).padStart(2, "0")).join(""));
+        analysis.set(card.id, { ok: true, notan: nc, pal });
+        res();
+      };
+      im.onerror = () => { analysis.set(card.id, { ok: false }); res(); };
+      im.src = card.src;
+    });
+  }
+
+  /* ---------------- kaarten ---------------- */
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  function spot(w, h) {                      // eerste vrije plek in het zichtbare deel van het bord
+    const vx = wrap.scrollLeft / zoom, vy = wrap.scrollTop / zoom, vw = wrap.clientWidth / zoom, vh = wrap.clientHeight / zoom;
+    const free = (x, y) => cards.every(c => x + w + 16 <= c.x || c.x + c.w + 16 <= x || y + h + 16 <= c.y || c.y + c.h + 36 <= y);
+    for (let y = Math.max(44, vy + 20); y + h <= Math.min(1700, vy + vh) - 10; y += 30)
+      for (let x = vx + 20; x + w <= Math.min(2600, vx + vw) - 10; x += 30)
+        if (free(x, y)) return [Math.round(x), Math.round(y)];
+    return [clamp(vx + vw / 2 - w / 2 + (Math.random() - .5) * 160, 10, 2600 - w - 10), clamp(vy + vh / 2 - h / 2 + (Math.random() - .5) * 120, 10, 1700 - h - 10)];
+  }
+  async function addImage(file) {
+    const im = await readImage(file); if (!im) return;
+    const w = im.w >= im.h ? 260 : Math.round(260 * im.w / im.h), h = Math.round(w * im.h / im.w);
+    const [x, y] = spot(w, h);
+    const c = { id: uid(), type: "img", x, y, w, h, src: im.src, kind: "foto", star: false };
+    cards.push(c); await analyse(c); render(); autosave();
+  }
+  function addNote(text = "") {
+    const [x, y] = spot(220, 150);
+    const c = { id: uid(), type: "note", x, y, w: 220, h: 150, text, kind: "herinnering", star: false };
+    cards.push(c); render(); autosave();
+    board.querySelector(`[data-id="${c.id}"] textarea`)?.focus();
+  }
+
+  function render() {
+    $("empty").classList.toggle("hidden", cards.length > 0);
+    board.querySelectorAll(".card").forEach(el => el.remove());
+    cards.forEach((c, i) => {
+      const el = document.createElement("div");
+      el.className = "card" + (c.type === "note" ? " note" : "") + (c.star ? " fav" : "") + (selected === c.id ? " sel" : "");
+      el.dataset.id = c.id;
+      el.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;${c.type === "note" ? `height:${c.h}px;` : ""}--kind:var(--k-${c.kind});z-index:${i + 1}`;
+      const kindOpts = Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === c.kind ? "selected" : ""}>${v}</option>`).join("");
+      el.innerHTML = `<div class="tools"><select title="Soort">${kindOpts}</select>
+          <button data-a="star" title="Favoriet">${c.star ? "★" : "☆"}</button>
+          ${c.type === "img" ? '<button data-a="open" title="Openen in de foto-analyse">↦ analyse</button>' : ""}
+          <button data-a="del" title="Verwijderen">🗑</button></div>
+        ${c.star ? '<span class="star">★</span>' : ""}<span class="grip"></span>`;
+      if (c.type === "img") {
+        const a = analysis.get(c.id);
+        if (view === "notan" && a?.ok) el.appendChild(a.notan.cloneNode ? cloneCanvas(a.notan) : a.notan);
+        else { const im = document.createElement("img"); im.src = c.src; im.alt = ""; el.appendChild(im); }
+        if (view === "pal") {
+          if (a?.ok) { const p = document.createElement("div"); p.className = "pal"; p.innerHTML = a.pal.map(h => `<i style="background:${h}"></i>`).join(""); el.appendChild(p); }
+        }
+        if ((view === "notan" || view === "pal") && a && !a.ok) { const n = document.createElement("div"); n.className = "noanalysis"; n.textContent = "Geen analyse mogelijk bij een webafbeelding — sla hem eerst op en voeg het bestand toe."; el.appendChild(n); }
+      } else {
+        const ta = document.createElement("textarea"); ta.value = c.text || ""; ta.placeholder = "Een woord, een geur, een herinnering…";
+        ta.addEventListener("input", () => { c.text = ta.value; autosave(); });
+        ta.addEventListener("pointerdown", e => e.stopPropagation());
+        el.appendChild(ta);
+      }
+      wire(el, c);
+      board.appendChild(el);
+    });
+    board.classList.toggle("faded", $("only-fav").checked);
+    // legenda met aantallen
+    const cnt = {}; cards.forEach(c => cnt[c.kind] = (cnt[c.kind] || 0) + 1);
+    $("legend").innerHTML = Object.entries(KINDS).map(([k, v]) => `<span><i style="background:var(--k-${k})"></i>${v} ${cnt[k] || 0}</span>`).join("") +
+      `<span>· ★ ${cards.filter(c => c.star).length}</span>`;
+  }
+  function cloneCanvas(src) { const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; c.className = "alt"; c.getContext("2d").drawImage(src, 0, 0); return c; }
+
+  function toTop(c) { cards = cards.filter(x => x !== c).concat(c); }
+  function wire(el, c) {
+    el.querySelector("select").addEventListener("change", e => { c.kind = e.target.value; render(); autosave(); });
+    el.querySelectorAll(".tools button").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      const a = b.dataset.a;
+      if (a === "star") { c.star = !c.star; render(); autosave(); }
+      if (a === "del") { lastDeleted = { card: c, index: cards.indexOf(c) }; cards = cards.filter(x => x !== c); render(); autosave(); toast("Kaart verwijderd."); }
+      if (a === "open") openInAnalysis(c);
+    }));
+    el.querySelector(".tools").addEventListener("pointerdown", e => e.stopPropagation());
+    // slepen en vergroten
+    el.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      const resize = e.target.classList.contains("grip");
+      selected = c.id; toTop(c);
+      board.querySelectorAll(".card").forEach(x => x.classList.toggle("sel", x === el));
+      el.style.zIndex = 9999;
+      const sx = e.clientX, sy = e.clientY, ox = c.x, oy = c.y, ow = c.w, oh = c.h;
+      el.setPointerCapture(e.pointerId); el.classList.add("dragging");
+      const move = ev => {
+        const dx = (ev.clientX - sx) / zoom, dy = (ev.clientY - sy) / zoom;
+        if (resize) {
+          c.w = clamp(ow + dx, 90, 1200);
+          if (c.type === "note") c.h = clamp(oh + dy, 70, 900); else c.h = Math.round(c.w * oh / ow);
+          el.style.width = c.w + "px"; if (c.type === "note") el.style.height = c.h + "px";
+        } else {
+          c.x = clamp(ox + dx, 0, 2600 - c.w); c.y = clamp(oy + dy, 36, 1700 - 40);
+          el.style.left = c.x + "px"; el.style.top = c.y + "px";
+        }
+      };
+      const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.classList.remove("dragging"); render(); autosave(); };
+      el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+    });
+  }
+  board.addEventListener("pointerdown", e => { if (e.target === board) { selected = null; board.querySelectorAll(".card.sel").forEach(x => x.classList.remove("sel")); } });
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Delete" || e.key === "Backspace") && selected && document.activeElement.tagName !== "TEXTAREA") {
+      const c = cards.find(x => x.id === selected); if (!c) return;
+      lastDeleted = { card: c, index: cards.indexOf(c) }; cards = cards.filter(x => x !== c); selected = null; render(); autosave(); toast("Kaart verwijderd.");
+    }
+  });
+
+  let toastTimer = 0;
+  function toast(msg) {
+    $("toast-msg").textContent = msg; $("toast").classList.remove("hidden");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 6000);
+  }
+  $("toast-undo").addEventListener("click", () => {
+    if (lastDeleted) { cards.splice(lastDeleted.index, 0, lastDeleted.card); lastDeleted = null; render(); autosave(); }
+    $("toast").classList.add("hidden");
+  });
+
+  // Doorgeven aan de foto-analyse (zelfde browser): via localStorage, dan de hoofdapp openen
+  function openInAnalysis(c) {
+    try {
+      localStorage.setItem("sf-handoff", c.src);
+      window.open("../index-v2.html?handoff=1", "_blank");
+    } catch (e) { toast("Doorgeven lukte niet (te groot of geen opslag). Sla de afbeelding op en kies hem in de foto-analyse."); }
+  }
+
+  /* ---------------- toevoegen: bestanden, slepen, plakken ---------------- */
+  $("file").addEventListener("change", async e => { for (const f of e.target.files) await addImage(f); e.target.value = ""; });
+  $("add-note").addEventListener("click", () => addNote());
+  ["dragenter", "dragover"].forEach(ev => wrap.addEventListener(ev, e => { e.preventDefault(); wrap.classList.add("drag-over"); }));
+  ["dragleave", "drop"].forEach(ev => wrap.addEventListener(ev, () => wrap.classList.remove("drag-over")));
+  wrap.addEventListener("drop", async e => {
+    e.preventDefault();
+    const files = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/"));
+    if (files.length) { for (const f of files) await addImage(f); return; }
+    const url = e.dataTransfer.getData("text/uri-list"), txt = e.dataTransfer.getData("text/plain");
+    if (url && /^https?:/.test(url)) {
+      const im = await shrink(url); if (!im) { addNote(url); return; }
+      const w = 260, h = Math.round(w * im.h / im.w), [x, y] = spot(w, h);
+      const c = { id: uid(), type: "img", x, y, w, h, src: im.src, kind: "knipsel", star: false };
+      cards.push(c); await analyse(c); render(); autosave();
+    } else if (txt) addNote(txt);
+  });
+  document.addEventListener("paste", async e => {
+    if (document.activeElement.tagName === "TEXTAREA") return;
+    const items = [...(e.clipboardData?.items || [])];
+    const imgs = items.filter(i => i.type.startsWith("image/"));
+    if (imgs.length) { e.preventDefault(); for (const i of imgs) await addImage(i.getAsFile()); return; }
+    const t = e.clipboardData.getData("text/plain"); if (t) { e.preventDefault(); addNote(t); }
+  });
+
+  /* ---------------- weergave en ordenen ---------------- */
+  $("view").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("view").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b)); view = b.dataset.v; render();
+  });
+  $("only-fav").addEventListener("change", render);
+  const applyZoom = () => { board.style.transform = `scale(${zoom})`; board.parentElement.style.setProperty("--z", zoom);
+    board.style.marginRight = `${-2600 * (1 - zoom)}px`; board.style.marginBottom = `${-1700 * (1 - zoom)}px`; };
+  $("zoom").addEventListener("input", () => { zoom = +$("zoom").value / 100; applyZoom(); autosave(); });
+  $("tidy").addEventListener("click", () => {
+    // op soort, dan in rijen van links naar rechts
+    const order = Object.keys(KINDS); let x = 20, y = 48, rowH = 0; const maxW = Math.max(900, wrap.clientWidth / zoom - 40);
+    [...cards].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (b.star - a.star)).forEach(c => {
+      const h = c.type === "note" ? c.h : c.h + (view === "pal" ? 16 : 0);
+      if (x + c.w > maxW) { x = 20; y += rowH + 40; rowH = 0; }
+      c.x = x; c.y = y; x += c.w + 24; rowH = Math.max(rowH, h);
+    });
+    wrap.scrollTo(0, 0); render(); autosave();
+  });
+
+  /* ---------------- bestand ---------------- */
+  $("save").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ app: "verzamelbord", versie: 1, zoom, cards })], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "verzamelbord.json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+  });
+  $("open").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const fr = new FileReader();
+    fr.onload = async ev => {
+      try { const d = JSON.parse(ev.target.result); await setBoard(d); autosave(); }
+      catch (err) { toast("Dit bestand kon niet worden gelezen."); }
+    };
+    fr.readAsText(f); e.target.value = "";
+  });
+  $("clear").addEventListener("click", () => {
+    if (!cards.length) return;
+    if (!confirm("Het hele bord leegmaken? Sla het eerst op als je het wilt bewaren.")) return;
+    cards = []; analysis.clear(); render(); autosave();
+  });
+  async function setBoard(d) {
+    cards = (d.cards || []).map(c => ({ ...c })); zoom = d.zoom || 0.8; $("zoom").value = Math.round(zoom * 100); applyZoom();
+    analysis.clear(); render();
+    for (const c of cards) if (c.type === "img") await analyse(c);
+    render();
+  }
+
+  (async () => {
+    applyZoom();
+    db = await openDB();
+    const saved = await loadSaved();
+    if (saved && saved.cards?.length) { await setBoard(saved); $("status").textContent = "Je vorige bord is teruggezet."; }
+    else render();
+    if (!db) $("status").textContent = "Automatisch bewaren werkt hier niet — gebruik Bord opslaan.";
+  })();
+})();
+</script>
+</body>
+</html>

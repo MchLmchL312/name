@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fotografische kleurcorrectie · Schilder Flow</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📷%3C/text%3E%3C/svg%3E">
+<style>
+.export-format{display:flex;align-items:center;gap:5px;font-size:13px}.export-format select{font:inherit;min-height:30px;padding:4px 6px;border:1px solid #cfd4dd;border-radius:8px;background:white}
+:root{--bg:#eceef3;--panel:#fff;--ink:#1d1f24;--muted:#5d6270;--line:#cfd4dd;--blue:#2f5f8f;--soft:#dfe8f3}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Roboto,"Segoe UI",sans-serif}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 8px}p{margin:8px 0}a{color:var(--blue)}button,input,select{font:inherit}button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#f4f5f8;padding:8px 12px;color:var(--ink);cursor:pointer}button:hover:not(:disabled){border-color:var(--blue);background:var(--soft)}button:disabled{opacity:.45;cursor:default}.primary{background:linear-gradient(90deg,#3d9be9,#1565c0);color:#fff;border-color:transparent}.primary:hover:not(:disabled){background:#1565c0}button.active{background:var(--soft);border-color:var(--blue);color:var(--blue)}input[type=number]{width:100%;min-height:36px;border:1px solid var(--line);border-radius:7px;background:white;padding:4px 6px;color:var(--ink)}input[type=range]{width:100%;accent-color:var(--blue)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #5a9ed2;outline-offset:2px}[hidden]{display:none!important}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 24px;background:white;border-bottom:1px solid var(--line)}header p{margin:2px 0 0;color:var(--muted)}main{max-width:1700px;margin:20px auto;padding:0 20px 30px}.toolbar,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{margin-bottom:14px}.status{padding:10px 14px;border-radius:9px;background:var(--soft);color:#244e78;margin:0 0 14px;overflow-wrap:anywhere}.status.error{background:#fff1e9;color:#8e3516}.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;min-width:0}.field{display:block;margin:10px 0}.field>span{display:block;margin-bottom:4px}.hint{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.note{background:#f0f5fb;border-left:3px solid #88acd0;padding:10px 12px;border-radius:4px}.control{margin:12px 0}.control-head{display:flex;justify-content:space-between;gap:5px;align-items:center}.control-head button{font-size:12px;min-height:28px;padding:2px 7px}.control-inputs{display:grid;grid-template-columns:minmax(0,1fr) 75px;gap:8px;align-items:center}.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.compare.large{grid-template-columns:1fr}.compare .card{margin:0}.photo-stage{background:repeating-conic-gradient(#e5e7eb 0 25%,#f5f6f8 0 50%) 0 0/20px 20px;min-height:220px;display:flex;align-items:center;justify-content:center;border-radius:9px;padding:12px;margin:12px 0}.canvas-wrap{position:relative;width:100%;line-height:0}.canvas-wrap canvas{width:100%;height:auto;display:block}.picking{outline:3px solid #3d9be9;cursor:crosshair}.marker{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;pointer-events:none;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #174e7b}.marker:after{content:"";position:absolute;inset:6px;background:#174e7b;border-radius:50%}.empty{padding:22px;text-align:center;color:var(--muted)}.stale{opacity:.5}.actions{margin-top:14px}.progress-row{display:flex;align-items:center;gap:10px;margin:10px 0}progress{width:100%;accent-color:var(--blue)}#histogram{display:block;width:100%;height:150px;background:#f5f6f8;border-radius:8px}.legend{font-size:13px;display:flex;gap:14px}.legend span:nth-child(1){color:#b22f37}.legend span:nth-child(2){color:#277636}.legend span:nth-child(3){color:#295bbd}.proposal{background:#f0f5fb;padding:12px;border-radius:8px;margin:10px 0}.proposal p{margin:0 0 8px}.workspace{min-width:0}summary{cursor:pointer;color:var(--blue)}
+/* Op desktop blijven beide beelden zichtbaar terwijl alleen de instellingen scrollen. */
+@media(min-width:751px){body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}header{flex:none}main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;margin:12px auto 0;padding-bottom:12px}.toolbar,.status,.progress-row{flex:none}.layout{flex:1;min-height:0;grid-template-columns:270px minmax(0,1fr);align-items:stretch}.settings,.workspace{min-height:0;overflow:auto;scrollbar-gutter:stable;padding-right:4px;overscroll-behavior:contain}.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.compare .card{padding:12px}.photo-stage{min-height:0}.compare .hint{font-size:12px}}
+@media(max-width:750px){.compare{grid-template-columns:1fr}.photo-stage{min-height:180px}}
+@media(max-width:750px){.layout{grid-template-columns:1fr}.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.settings .card{margin:0}.workspace{margin-top:12px}header{padding:14px 16px}main{padding:0 12px 24px}.toolbar button{flex-grow:1}}
+@media(min-width:751px){header{padding:6px 16px;min-height:42px}h1{font-size:18px}header p{display:none}main{margin-top:6px;padding:0 12px 8px}.toolbar{gap:6px;margin-bottom:6px}.toolbar button,.workspace>.row>button{min-height:30px;padding:4px 9px;font-size:13px}.status{font-size:12px;padding:5px 10px;margin-bottom:6px}.layout{gap:12px}.compare{gap:10px;margin-top:8px}.compare .card{padding:8px}.compare h2{font-size:15px;margin-bottom:4px}.photo-stage{padding:6px;margin:6px 0}.image-info{margin:8px 0;font-size:12px}}
+</style>
+</head>
+<body>
+<header><div><h1>📷 Fotografische kleurcorrectie</h1><p>Corrigeer de opname van je schilderij vóór de analyse.</p></div><a href="../index-v2.html">← Schilder Flow</a></header>
+<main>
+<div class="toolbar"><button id="pick-photo" class="primary">Foto laden</button><input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/avif" hidden><button id="pick-project">Bewerking openen</button><input id="project-file" type="file" accept=".json,application/json" hidden><button id="save-file" title="Kies zelf een bestandsnaam en map" disabled>Bewerking opslaan als…</button><button id="save-local" disabled>Bewaar in browser</button><button id="open-local">Heropen browserkopie</button></div>
+<p id="status" class="status" role="status" aria-live="polite">Laad een foto. De originele opname blijft bewaard; alle bewerkingen zijn lokaal.</p>
+<div id="progress-row" class="progress-row" hidden><progress id="progress" max="100" value="0" aria-label="Voortgang"></progress><span id="progress-text">0%</span><button id="cancel">Annuleren</button></div>
+<div class="layout">
+<aside class="settings" aria-label="Fotografische correcties">
+<section class="card"><h2>1 · Witbalans</h2><p class="hint">Kies een vlak dat in werkelijkheid neutraal grijs of wit is. Vermijd glans, diepe schaduw en uitgebeten wit.</p><div class="row"><button id="pick-neutral" disabled>Neutraal vlak aanwijzen</button><button id="reset-wb" disabled>Witbalans resetten</button></div><p id="wb-info" class="hint">Nog geen witbalanscorrectie.</p><button id="auto-wb" disabled>Automatisch voorstel</button>
+<div id="proposal" class="proposal" hidden><p id="proposal-info" class="hint"></p><div class="row"><button id="apply-proposal">Voorstel toepassen</button><button id="discard-proposal">Verwerpen</button></div></div>
+<div id="wb-controls"></div><p class="hint">Temperatuur: links koeler, rechts warmer. Tint: links groener, rechts meer magenta. Het pipet gebruikt het origineel; deze schuiven passen de gekozen witbalans verder aan.</p>
+</section>
+<section class="card"><h2>2 · Licht en kleur</h2><div id="tone-controls"></div><div id="color-controls"></div><p class="hint">Zwart- en witpunt zijn invoerniveaus van 0–255. Gamma boven 1 maakt middentonen lichter. Iedere reset behoudt de andere correcties.</p><button id="reset-all" disabled>Alle correcties resetten</button></section>
+</aside>
+<div class="workspace">
+<div class="row"><button id="compare-layout">Beelden onder elkaar</button><button id="export-png" title="Opslaan als JPG of PNG in een map naar keuze" class="primary" disabled>Opslaan als…</button><label class="export-format">Type<select id="export-format" aria-label="Bestandstype afbeelding"><option value="png">PNG</option><option value="jpg">JPG</option></select></label><button id="send-analysis" disabled>↦ Foto-analyse</button></div>
+<div id="compare" class="compare actions">
+<section class="card"><h2>Originele opname</h2><div class="photo-stage"><div id="original-wrap" class="canvas-wrap" hidden><canvas id="original-canvas" aria-label="Originele foto; klik na activeren van het pipet op een neutraal vlak"></canvas><span id="sample-marker" class="marker" hidden></span></div><p id="original-empty" class="empty">Laad een foto van je schilderij.</p></div></section>
+<section class="card"><h2>Gecorrigeerde opname</h2><div class="photo-stage"><div id="result-wrap" class="canvas-wrap" hidden><canvas id="result-canvas" aria-label="Gecorrigeerde foto"></canvas></div><p id="result-empty" class="empty">Het resultaat verschijnt na het laden.</p></div></section>
+</div>
+<details class="image-info"><summary>Beeldgegevens en pipet</summary><p id="preview-info" class="hint">Nog geen foto geladen.</p><p id="source-info" class="hint">Nog geen foto geladen.</p><p id="result-info" class="hint">Neutrale instellingen behouden het gedecodeerde bronbeeld.</p><p id="sample-info" class="hint">Het pipet middelt een klein vlak van maximaal 9 × 9 bronpixels.</p></details>
+<p class="note">Dit corrigeert een kleurzweem in de <strong>opname</strong>. De warm/koel-kaart in Foto-analyse onderzoekt de kleuren van het beeld. Een exacte overeenkomst met het echte schilderij vraagt een gecontroleerde opname en kleurreferentie.</p>
+<section class="card actions"><h2>Histogram en grenswaarden</h2><canvas id="histogram" width="768" height="180" aria-label="RGB-histogram van het gecorrigeerde werkbeeld"></canvas><div class="legend"><span>Rood</span><span>Groen</span><span>Blauw</span></div><p id="clipping-info" class="hint">Na het laden zie je hier hoeveel pixels volledig zwart of wit zijn.</p><p class="hint">Het histogram gebruikt het gecorrigeerde werkbeeld. Waarden op de grenzen kunnen bewust gekozen zijn; verdwenen details in de bron worden niet teruggehaald.</p></section>
+<section class="card"><h2>Uitvoer en verder werken</h2><label class="field"><span>Langste zijde afbeelding (pixels)</span><input id="export-px" type="number" min="100" max="16000" step="1" value="3000"></label><p id="output-info" class="hint">Laad eerst een foto.</p><p class="hint">Bij Opslaan als… kies je zelf de naam en map. PNG behoudt transparantie; JPG maakt transparante delen wit. JPG en PNG gebruiken het oorspronkelijke bronbeeld en dezelfde correcties als de voorvertoning. Bewaar een bewerkingsbestand om bron en instellingen later te heropenen. De browserkopie bewaart één werk; een bestand is je draagbare reservekopie.</p><p class="hint">Foto-analyse ontvangt een werkbeeld van maximaal 1600 pixels. Als het daar niet verschijnt, sla de PNG op en laad die in Foto-analyse. Foto's blijven op je eigen apparaat.</p></section>
+</div>
+</div>
+</main>
+<script>
+"use strict";
+// Pure kern: instellingen, fotografische correctie, witbalans en histogram.
+const CONTROL_DEFS=[
+ {key:"temperature",label:"Kleurtemperatuur",min:-100,max:100,step:1,value:0,group:"wb"},
+ {key:"tint",label:"Tint groen / magenta",min:-100,max:100,step:1,value:0,group:"wb"},
+ {key:"exposure",label:"Belichting (EV)",min:-4,max:4,step:.05,value:0,group:"tone"},
+ {key:"brightness",label:"Helderheid",min:-100,max:100,step:1,value:0,group:"tone"},
+ {key:"blackPoint",label:"Zwartpunt",min:0,max:254,step:1,value:0,group:"tone"},
+ {key:"whitePoint",label:"Witpunt",min:1,max:255,step:1,value:255,group:"tone"},
+ {key:"gamma",label:"Middentonen / gamma",min:.2,max:3,step:.05,value:1,group:"tone"},
+ {key:"saturation",label:"Verzadiging (%)",min:0,max:200,step:1,value:100,group:"color"}
+];
+function clamp(v,a=0,b=1){return Math.max(a,Math.min(b,v));}
+function freshSettings(){return {wbGains:[1,1,1],wbOrigin:"none",wbSample:null,...Object.fromEntries(CONTROL_DEFS.map(d=>[d.key,d.value])),exportPx:3000};}
+function srgbToLinear(v){return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}
+function linearToSrgb(v){return v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055;}
+const LINEAR_LUT=Float64Array.from({length:256},(_,i)=>srgbToLinear(i/255));
+function validateSettings(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("De correctie-instellingen ontbreken.");
+ const s={};
+ for(const d of CONTROL_DEFS){const v=raw[d.key];if(typeof v!=="number"||!Number.isFinite(v)||v<d.min||v>d.max||(["blackPoint","whitePoint"].includes(d.key)&&!Number.isInteger(v)))throw Error(`Controleer ${d.label}: ${d.min} tot ${d.max}.`);s[d.key]=v;}
+ if(s.blackPoint>=s.whitePoint)throw Error("Het zwartpunt moet lager zijn dan het witpunt.");
+ if(!Array.isArray(raw.wbGains)||raw.wbGains.length!==3||raw.wbGains.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<.125||v>8))throw Error("De witbalansversterking is ongeldig.");
+ if(!["none","sample","auto"].includes(raw.wbOrigin))throw Error("De witbalansmethode is ongeldig.");
+ let sample=null;if(raw.wbSample!==null){const p=raw.wbSample;if(!p||typeof p.x!=="number"||typeof p.y!=="number"||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1)throw Error("Het witbalanspunt ligt buiten de foto.");sample={x:p.x,y:p.y};}
+ if((raw.wbOrigin==="sample")!==!!sample||(raw.wbOrigin==="none"&&raw.wbGains.some(v=>v!==1)))throw Error("Het witbalansrecept is onvolledig.");
+ if(!Number.isInteger(raw.exportPx)||raw.exportPx<100||raw.exportPx>16000)throw Error("Gebruik een langste afbeeldingszijde van 100 tot 16000 pixels.");
+ return {...s,wbGains:[...raw.wbGains],wbOrigin:raw.wbOrigin,wbSample:sample,exportPx:raw.exportPx};
+}
+function isNeutral(s){return s.wbGains.every(v=>v===1)&&CONTROL_DEFS.every(d=>s[d.key]===d.value);}
+function resetCorrection(s,key){const d=CONTROL_DEFS.find(d=>d.key===key);if(!d)throw Error("Onbekende correctie.");return {...s,[key]:d.value};}
+function correctionTables(s){
+ const warm=Math.pow(2,s.temperature/200),tint=Math.pow(2,s.tint/300),base=[warm*tint,1/(tint*tint),tint/warm],norm=.2126*base[0]+.7152*base[1]+.0722*base[2],exposure=Math.pow(2,s.exposure),black=s.blackPoint/255,range=(s.whitePoint-s.blackPoint)/255;
+ return base.map((v,c)=>Float64Array.from(LINEAR_LUT,linear=>{
+  const encoded=linearToSrgb(linear*s.wbGains[c]*v/norm*exposure),level=clamp((encoded-black)/range),gamma=Math.pow(level,1/s.gamma),value=clamp(gamma+s.brightness/400);
+  return srgbToLinear(value);
+ }));
+}
+function correctRange(input,out,start,end,tables,saturation){
+ for(let i=start;i<end;i+=4){const r=tables[0][input[i]],g=tables[1][input[i+1]],b=tables[2][input[i+2]],y=.2126*r+.7152*g+.0722*b;
+  out[i]=Math.round(clamp(linearToSrgb(clamp(y+(r-y)*saturation)))*255);out[i+1]=Math.round(clamp(linearToSrgb(clamp(y+(g-y)*saturation)))*255);out[i+2]=Math.round(clamp(linearToSrgb(clamp(y+(b-y)*saturation)))*255);out[i+3]=input[i+3];
+ }
+}
+function neutralGains(means){
+ if(!Array.isArray(means)||means.length!==3||means.some(v=>!Number.isFinite(v)||v<.008||v>srgbToLinear(250/255)))throw Error("Dit vlak is te donker, uitgebeten of ongeschikt. Kies een goed belicht neutraal grijs vlak.");
+ const y=.2126*means[0]+.7152*means[1]+.0722*means[2],gains=means.map(v=>y/v);
+ if(gains.some(v=>v<.125||v>8))throw Error("De kleurzweem is te sterk voor een betrouwbare correctie. Kies een ander neutraal vlak.");
+ return gains;
+}
+function meanLinear(data,auto=false){
+ const sums=[0,0,0];let weight=0,count=0;
+ for(let i=0;i<data.length;i+=4){const a=data[i+3]/255;if(a<.1)continue;const r=data[i],g=data[i+1],b=data[i+2];if(auto&&(Math.min(r,g,b)<16||Math.max(r,g,b)>245))continue;
+  sums[0]+=LINEAR_LUT[r]*a;sums[1]+=LINEAR_LUT[g]*a;sums[2]+=LINEAR_LUT[b]*a;weight+=a;count++;
+ }
+ if(!count)throw Error("Dit vlak bevat geen bruikbare, zichtbare pixels. Kies een ander vlak.");
+ return {means:sums.map(v=>v/weight),count};
+}
+function histogram(data){
+ const bins=[new Uint32Array(256),new Uint32Array(256),new Uint32Array(256)];let count=0,black=0,white=0,channel=0;
+ for(let i=0;i<data.length;i+=4){if(!data[i+3])continue;const r=data[i],g=data[i+1],b=data[i+2];bins[0][r]++;bins[1][g]++;bins[2][b]++;count++;if(r===0&&g===0&&b===0)black++;if(r===255&&g===255&&b===255)white++;if(Math.min(r,g,b)===0||Math.max(r,g,b)===255)channel++;}
+ return {bins,count,black,white,channel};
+}
+function outputSize(s,source,maxSide=s.exportPx){const scale=maxSide/Math.max(source.width,source.height);return {width:Math.max(1,Math.round(source.width*scale)),height:Math.max(1,Math.round(source.height*scale))};}
+function validateProject(p){
+ if(!p||p.schemaVersion!==1||p.toolId!=="fotocorrectie"||typeof p.toolVersion!=="string"||typeof p.updatedAt!=="string"||!Number.isFinite(Date.parse(p.updatedAt)))throw Error("Dit is geen ondersteund Fotografische-kleurcorrectie-bestand (versie 1).");
+ const settings=validateSettings(p.settings),a=p.source;
+ if(!a||typeof a.id!=="string"||!a.id||a.id.length>200||p.sourceImageId!==a.id||typeof a.name!=="string"||a.name.length>500||typeof a.dataUrl!=="string"||a.dataUrl.length>71000000||!/^data:image\/(jpeg|png|webp|bmp|avif);base64,[A-Za-z0-9+/=]+$/.test(a.dataUrl)||!Number.isInteger(a.width)||!Number.isInteger(a.height)||a.width<1||a.height<1||a.width*a.height>40000000)throw Error("Het ingebedde bronbeeld ontbreekt of is ongeldig.");
+ return {schemaVersion:1,toolId:"fotocorrectie",toolVersion:p.toolVersion,sourceImageId:a.id,source:{id:a.id,name:a.name,dataUrl:a.dataUrl,width:a.width,height:a.height},settings,updatedAt:p.updatedAt};
+}
+// Einde pure kern.
+const $=id=>document.getElementById(id);
+let source=null,sourceImage=null,previewBase=null,fullPixels=null,settings=freshSettings(),proposal=null,picking=false,busy=false,jobToken=0,renderToken=0,previewTimer=null,previewPending=false,resultReady=false,controlsValid=true;
+function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error);}
+function buildControls(){for(const d of CONTROL_DEFS){const box=document.createElement("div");box.className="control";box.innerHTML=`<div class="control-head"><label for="${d.key}">${d.label}</label><button data-reset="${d.key}" title="Alleen ${d.label.toLowerCase()} resetten">Reset</button></div><div class="control-inputs"><input id="${d.key}-range" type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.value}" aria-label="${d.label}"><input id="${d.key}" type="number" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.value}"></div>`;$(d.group+"-controls").append(box);}}
+function applyControls(){for(const d of CONTROL_DEFS)$(d.key).value=$(d.key+"-range").value=settings[d.key];$("export-px").value=settings.exportPx;syncWb();}
+function readControls(){const raw={...settings};for(const d of CONTROL_DEFS)raw[d.key]=$(d.key).value.trim()===""?NaN:Number($(d.key).value);raw.exportPx=$("export-px").value.trim()===""?NaN:Number($("export-px").value);return validateSettings(raw);}
+function syncWb(){const method={none:"Geen witbalanscorrectie",sample:"Neutraal bronvlak aangewezen",auto:"Automatisch voorstel toegepast"}[settings.wbOrigin];$("wb-info").textContent=method+" · R/G/B × "+settings.wbGains.map(v=>v.toFixed(3)).join(" / ");const p=settings.wbSample;$("sample-marker").hidden=!p;if(p){$("sample-marker").style.left=p.x*100+"%";$("sample-marker").style.top=p.y*100+"%";if(source)$("sample-info").textContent=`Neutraal vlak bij bronpixel ${Math.min(source.width-1,Math.floor(p.x*source.width))}, ${Math.min(source.height-1,Math.floor(p.y*source.height))}. Temperatuur en tint blijven apart instelbaar.`;}else $("sample-info").textContent="Het pipet middelt een klein vlak van maximaal 9 × 9 bronpixels.";}
+function setPicking(value){picking=value;$("pick-neutral").classList.toggle("active",value);$("pick-neutral").textContent=value?"Pipet stoppen":"Neutraal vlak aanwijzen";$("original-wrap").classList.toggle("picking",value);}
+function updateButtons(){
+ $("export-format").disabled=busy;
+ const enabled=!!source&&!busy;for(const id of ["pick-photo","pick-project","open-local"])$(id).disabled=busy;
+ for(const id of ["save-file","save-local"])$(id).disabled=!enabled||!controlsValid;
+ for(const id of ["pick-neutral","auto-wb"])$(id).disabled=!enabled||!controlsValid;
+ for(const id of ["reset-wb","reset-all"])$(id).disabled=!enabled;
+ for(const id of ["export-png","send-analysis"])$(id).disabled=!enabled||!controlsValid||!resultReady||previewPending;
+ document.querySelectorAll(".settings input,.settings [data-reset],#export-px").forEach(el=>el.disabled=!enabled);
+ $("apply-proposal").disabled=!enabled||!controlsValid;$("discard-proposal").disabled=busy;$("progress-row").hidden=!busy;
+}
+function updateOutput(){if(!source){$("output-info").textContent="Laad eerst een foto.";return;}const size=outputSize(settings,source);$("output-info").textContent=`Afbeelding: ${size.width} × ${size.height} pixels · bron ${source.width} × ${source.height} pixels`+(size.width*size.height>40000000?" · te groot: kies minder pixels.":"");}
+function fitComparison(){
+ if(!source)return;const compare=$("compare"),workspace=document.querySelector(".workspace"),ratio=source.width/source.height,wraps=[$("original-wrap"),$("result-wrap")];let height=650;
+ if(innerWidth>750&&!compare.classList.contains("large")){
+  const start=compare.getBoundingClientRect().top-workspace.getBoundingClientRect().top+workspace.scrollTop;
+  const cards=[...compare.children],overhead=Math.max(...cards.map((c,i)=>c.getBoundingClientRect().height-wraps[i].getBoundingClientRect().height));
+  height=Math.max(80,workspace.clientHeight-start-overhead-12);
+  for(const wrap of wraps){const stage=wrap.parentElement,css=getComputedStyle(stage);height=Math.min(height,(stage.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight))/ratio);}
+ }
+ for(const wrap of wraps)wrap.style.maxWidth=Math.max(1,height*ratio)+"px";
+}
+window.addEventListener("resize",fitComparison);
+new ResizeObserver(()=>requestAnimationFrame(fitComparison)).observe(document.querySelector(".workspace"));
+function invalidate(){renderToken++;clearTimeout(previewTimer);resultReady=false;previewPending=!!source;$("result-wrap").classList.add("stale");updateButtons();}
+function abortError(){const e=Error("Berekening geannuleerd. Je bron en instellingen zijn behouden.");e.name="AbortError";return e;}
+function progress(v){$("progress").value=v;$("progress-text").textContent=Math.round(v)+"%";}
+async function correctImage(input,width,height,s,valid=()=>true,onProgress=()=>{}){
+ const out=new Uint8ClampedArray(input.length);if(!valid())throw abortError();
+ if(isNeutral(s)){out.set(input);onProgress(100);return new ImageData(out,width,height);}
+ const tables=correctionTables(s),rowLength=width*4;let y=0;
+ while(y<height){if(!valid())throw abortError();const start=performance.now();do{correctRange(input,out,y*rowLength,(y+1)*rowLength,tables,s.saturation/100);y++;}while(y<height&&performance.now()-start<14);onProgress(y/height*100);await new Promise(r=>setTimeout(r,0));}
+ if(!valid())throw abortError();return new ImageData(out,width,height);
+}
+function drawHistogram(data){const info=histogram(data),ctx=$("histogram").getContext("2d"),w=768,h=180;ctx.clearRect(0,0,w,h);ctx.strokeStyle="#d7dbe2";ctx.lineWidth=1;for(const x of [0,64,128,192,255]){ctx.beginPath();ctx.moveTo(x/255*w,0);ctx.lineTo(x/255*w,h);ctx.stroke();}let peak=1;for(const bins of info.bins)for(const value of bins)peak=Math.max(peak,value);info.bins.forEach((bins,c)=>{ctx.strokeStyle=["#b22f37","#277636","#295bbd"][c];ctx.lineWidth=1.7;ctx.beginPath();for(let x=0;x<256;x++){const y=h-5-(h-10)*Math.log1p(bins[x])/Math.log1p(peak);x?ctx.lineTo(x/255*w,y):ctx.moveTo(0,y);}ctx.stroke();});const pct=n=>info.count?(100*n/info.count).toFixed(2):"0.00";$("clipping-info").textContent=`Volledig zwart: ${pct(info.black)}% · volledig wit: ${pct(info.white)}% · minstens één kanaal op 0 of 255: ${pct(info.channel)}%. Volledig transparante pixels tellen niet mee.`;}
+async function renderPreview(){
+ if(!source||!controlsValid)return;const generation=++renderToken,s=structuredClone(settings),base=previewBase;previewPending=true;resultReady=false;updateButtons();
+ const corrected=await correctImage(base.data,base.width,base.height,s,()=>generation===renderToken);
+ if(generation!==renderToken)throw abortError();const canvas=$("result-canvas");canvas.width=corrected.width;canvas.height=corrected.height;canvas.getContext("2d").putImageData(corrected,0,0);
+ $("result-wrap").hidden=false;$("result-wrap").classList.remove("stale");$("result-empty").hidden=true;drawHistogram(corrected.data);previewPending=false;resultReady=true;$("result-info").textContent=`Voorvertoning ${corrected.width} × ${corrected.height} pixels · ${isNeutral(s)?"neutrale instellingen":"correcties toegepast"}`;if(!busy)status("Correcties bijgewerkt. Vergelijk het resultaat met het origineel; je bronfoto blijft behouden.");updateButtons();fitComparison();
+}
+function schedulePreview(){invalidate();previewTimer=setTimeout(()=>{renderPreview().catch(e=>{if(e.name!=="AbortError"){previewPending=false;status(e.message,true);updateButtons();}});},80);}
+function readData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error("Het bestand kon niet worden gelezen."));r.readAsDataURL(file);});}
+function decode(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Dit beeld kon niet worden geopend. Kies een geldige JPEG, PNG, WebP, BMP of AVIF."));img.src=url;});}
+async function prepareSource(a){const image=await decode(a.dataUrl);if(image.naturalWidth*image.naturalHeight>40000000)throw Error("Dit bronbeeld is groter dan 40 miljoen pixels. Verklein een kopie en probeer opnieuw.");if(a.width&&(a.width!==image.naturalWidth||a.height!==image.naturalHeight))throw Error("De beeldmaten in het bewerkingsbestand kloppen niet met de foto.");const canvas=document.createElement("canvas"),scale=Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);return {source:{...a,width:image.naturalWidth,height:image.naturalHeight},image,base:ctx.getImageData(0,0,canvas.width,canvas.height)};}
+function installSource(prepared,next){invalidate();source=prepared.source;sourceImage=prepared.image;previewBase=prepared.base;fullPixels=null;settings=next;controlsValid=true;proposal=null;$("proposal").hidden=true;setPicking(false);applyControls();const c=$("original-canvas");c.width=previewBase.width;c.height=previewBase.height;c.getContext("2d").putImageData(previewBase,0,0);$("original-wrap").hidden=false;$("original-empty").hidden=true;for(const id of ["original-wrap","result-wrap"])$(id).style.maxWidth=Math.round(650*source.width/source.height)+"px";$("source-info").textContent=`${source.name} · ${source.width} × ${source.height} bronpixels`;$("preview-info").textContent="Origineel en resultaat op dezelfde schaal";updateOutput();}
+async function loadPhoto(file){if(!file)return;if(file.size>50000000)throw Error("De foto is groter dan 50 MB. Kies een kleinere kopie.");if(!/^image\/(jpeg|png|webp|bmp|avif)$/.test(file.type))throw Error("Kies een JPEG, PNG, WebP, BMP of AVIF. SVG wordt niet geladen.");status("Foto openen…");const prepared=await prepareSource({id:crypto.randomUUID(),name:file.name,dataUrl:await readData(file)}),s=freshSettings();s.exportPx=Math.min(16000,Math.max(100,prepared.source.width,prepared.source.height));installSource(prepared,s);await renderPreview();status("Foto geladen met neutrale instellingen. Kies een neutraal vlak of pas de correcties handmatig aan.");}
+async function sampleNeutral(x,y){
+ if(!source)throw Error("Laad eerst een foto.");const px=clamp(Math.floor(x*source.width),0,source.width-1),py=clamp(Math.floor(y*source.height),0,source.height-1),left=Math.max(0,px-4),top=Math.max(0,py-4),w=Math.min(9,source.width-left),h=Math.min(9,source.height-top),canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");ctx.drawImage(sourceImage,left,top,w,h,0,0,w,h);const average=meanLinear(ctx.getImageData(0,0,w,h).data),gains=neutralGains(average.means);
+ settings={...settings,wbGains:gains,wbOrigin:"sample",wbSample:{x:clamp(x),y:clamp(y)}};proposal=null;$("proposal").hidden=true;setPicking(false);syncWb();$("sample-info").textContent=`Neutraal vlak bij bronpixel ${px}, ${py} · ${w} × ${h} pixels. Temperatuur en tint blijven behouden.`;await renderPreview();status("Witbalans op het aangewezen bronvlak toegepast. Beoordeel het resultaat en pas temperatuur of tint zo nodig aan.");
+}
+function proposeWhiteBalance(){if(!source)return;const avg=meanLinear(previewBase.data,true);proposal=neutralGains(avg.means);$("proposal-info").textContent=`Voorstel uit ${avg.count} bruikbare werkpixels: R/G/B × ${proposal.map(v=>v.toFixed(3)).join(" / ")}. Dit veronderstelt gemiddeld neutrale kleuren en kan bij een sterk gekleurd schilderij ongeschikt zijn. Pas toe om het te beoordelen.`;$("proposal").hidden=false;status("Automatisch voorstel staat klaar. Je huidige bewerking is nog niet veranderd.");}
+function snapshot(){if(!source||!controlsValid)throw Error("Laad een foto en controleer de instellingen.");return validateProject({schemaVersion:1,toolId:"fotocorrectie",toolVersion:"1.0.0",sourceImageId:source.id,source:{...source},settings:structuredClone(settings),updatedAt:new Date().toISOString()});}
+async function restoreProject(raw){const p=validateProject(raw),prepared=await prepareSource(p.source);installSource(prepared,p.settings);await renderPreview();status("Bewerking heropend met oorspronkelijke bron, witbalans en alle correcties.");}
+function database(){return new Promise((resolve,reject)=>{try{const req=indexedDB.open("schilderflow-fotocorrectie",1);req.onupgradeneeded=()=>req.result.createObjectStore("werk");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(Error("Browseropslag is niet beschikbaar. Gebruik ‘Bewerking opslaan’."));req.onblocked=()=>reject(Error("Browseropslag is geblokkeerd. Sluit andere tabbladen of gebruik ‘Bewerking opslaan’."));}catch(e){reject(Error("Browseropslag is niet beschikbaar. Gebruik ‘Bewerking opslaan’."));}});}
+async function localCopy(write,payload){const db=await database();try{return await new Promise((resolve,reject)=>{let value;const tx=db.transaction("werk",write?"readwrite":"readonly"),store=tx.objectStore("werk"),req=write?store.put(payload,"laatste"):store.get("laatste");req.onsuccess=()=>{value=req.result;};tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>reject(Error("Browseropslag mislukt of vol. Het huidige werk blijft open; gebruik ‘Bewerking opslaan’."));});}finally{db.close();}}
+async function run(action){if(busy)return;busy=true;jobToken++;progress(0);updateButtons();try{await action();}catch(e){status(e.message||"De bewerking is mislukt. Probeer opnieuw.",e.name!=="AbortError");}finally{busy=false;updateButtons();}}
+async function renderOutput(maxSide=settings.exportPx){
+ if(!source||!controlsValid||previewPending||!resultReady)throw Error("Wacht op het actuele voorbeeld en controleer de instellingen.");const size=outputSize(settings,source,maxSide);if(size.width*size.height>40000000)throw Error("De afbeelding is groter dan 40 miljoen pixels. Kies een kleinere langste zijde.");const token=jobToken;await new Promise(r=>setTimeout(r,0));if(token!==jobToken)throw abortError();
+ let input;if(size.width===source.width&&size.height===source.height&&fullPixels)input=fullPixels;else{const base=document.createElement("canvas");base.width=size.width;base.height=size.height;const ctx=base.getContext("2d",{willReadFrequently:true});ctx.drawImage(sourceImage,0,0,size.width,size.height);input=ctx.getImageData(0,0,size.width,size.height).data;if(size.width===source.width&&size.height===source.height)fullPixels=input;base.width=base.height=1;}
+ const result=await correctImage(input,size.width,size.height,structuredClone(settings),()=>token===jobToken,progress),canvas=document.createElement("canvas");canvas.width=size.width;canvas.height=size.height;canvas.getContext("2d").putImageData(result,0,0);return canvas;
+}
+function baseName(){return (source?source.name.replace(/\.[^.]+$/,""):"schilderij").replace(/[<>:"/\\|?*\u0000-\u001f]/g,"").slice(0,80)||"schilderij";}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+async function pngBlob(canvas){const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));if(!blob)throw Error("PNG maken lukte niet. Kies een kleinere pixelmaat.");return blob;}
+async function imageBlob(canvas,format){
+ if(format==="png")return pngBlob(canvas);if(format!=="jpg")throw Error("Kies JPG of PNG.");
+ const flat=document.createElement("canvas");flat.width=canvas.width;flat.height=canvas.height;const ctx=flat.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,flat.width,flat.height);ctx.drawImage(canvas,0,0);
+ const blob=await new Promise(r=>flat.toBlob(r,"image/jpeg",.95));if(!blob||blob.type!=="image/jpeg")throw Error("JPG maken lukte niet. Kies een kleinere pixelmaat of PNG.");return blob;
+}
+async function chooseSaveTarget(format){
+ const project=format==="json",name=baseName()+(project?".fotocorrectie.json":"-fotocorrectie."+format);
+ if(typeof window.showSaveFilePicker!=="function")return {format,name,handle:null};
+ const types={png:{description:"PNG-afbeelding (met transparantie)",accept:{"image/png":[".png"]}},jpg:{description:"JPG-afbeelding (witte achtergrond)",accept:{"image/jpeg":[".jpg",".jpeg"]}}};
+ try{const handle=await window.showSaveFilePicker({id:"sf-fotocorrectie",startIn:"pictures",suggestedName:name,excludeAcceptAllOption:true,types:project?[{description:"Schilder Flow-bewerking",accept:{"application/json":[".json"]}}]:[types[format],types[format==="png"?"jpg":"png"]]});const chosen=project?(/\.json$/i.test(handle.name)?"json":null):/\.jpe?g$/i.test(handle.name)?"jpg":/\.png$/i.test(handle.name)?"png":null;if(!chosen)throw Error(project?"Gebruik .json als bestandsextensie voor de bewerking.":"Gebruik .jpg, .jpeg of .png als bestandsextensie.");return {handle,name:handle.name,format:chosen};}
+ catch(e){if(e.name==="AbortError"){const error=Error("Opslaan geannuleerd. Je bewerking blijft behouden.");error.name="AbortError";throw error;}if(e.name==="SecurityError")return {format,name,handle:null};throw e;}
+}
+async function saveImageBlob(blob,target){
+ if(!target?.handle){download(blob,target.name);return false;}
+ let writer;try{writer=await target.handle.createWritable();await writer.write(blob);await writer.close();return true;}catch(e){if(writer)try{await writer.abort();}catch(ignore){}throw Error("Opslaan is mislukt. Je bewerking blijft open. Probeer opnieuw met een andere bestandsnaam of map.");}
+}
+async function exportImage(format="png",target=null){status(format.toUpperCase()+" maken vanuit het originele bronbeeld…");const canvas=await renderOutput(),blob=await imageBlob(canvas,format),destination=target||{format,name:baseName()+"-fotocorrectie."+format,handle:null};const native=await saveImageBlob(blob,destination);status(`${format.toUpperCase()} ${native?"opgeslagen":"als browserdownload aangeboden"}: ${canvas.width} × ${canvas.height} pixels.`+(native?"":downloadFolderHint()));}
+async function saveAs(){const target=await chooseSaveTarget($("export-format").value);$("export-format").value=target.format;await exportImage(target.format,target);}
+async function saveProjectAs(){const project=snapshot(),target=await chooseSaveTarget("json"),native=await saveImageBlob(new Blob([JSON.stringify(project)],{type:"application/json"}),target);status(`Bewerking ${native?"opgeslagen in de gekozen map":"als browserdownload aangeboden"}: ${target.name}. Bron en instellingen zijn inbegrepen.`+(native?"":downloadFolderHint()));}
+function downloadFolderHint(){return " Zelf de map kiezen? Zet in Chrome bij Instellingen → Downloads de optie ‘Voorafgaand aan een download vragen waar een bestand moet worden opgeslagen’ aan.";}
+function writeHandoff(data,name){try{localStorage.removeItem("sf-handoff");localStorage.removeItem("sf-handoff-naam");localStorage.setItem("sf-handoff-naam",name);localStorage.setItem("sf-handoff",data);}catch(e){try{localStorage.removeItem("sf-handoff");localStorage.removeItem("sf-handoff-naam");}catch(ignore){}throw Error("Doorgeven is niet beschikbaar of de browseropslag is vol. Sla de PNG op en laad die in Foto-analyse.");}}
+function openAnalysis(){const a=document.createElement("a");a.href="../index-v2.html?handoff=1";a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove();}
+async function sendAnalysis(){status("Foto voorbereiden voor Foto-analyse…");const canvas=await renderOutput(Math.min(1600,settings.exportPx)),data=canvas.toDataURL("image/png");if(data.length>4000000)throw Error("Dit beeld is te groot voor de tijdelijke browseroverdracht. Sla de PNG op en laad die in Foto-analyse.");writeHandoff(data,baseName()+"-fotocorrectie");openAnalysis();status("Foto-analyse geopend met een werkbeeld van maximaal 1600 pixels. Verschijnt de foto daar niet? Sla de PNG op en laad die in Foto-analyse.");}
+function changeControls(){try{settings=readControls();controlsValid=true;updateOutput();schedulePreview();}catch(e){controlsValid=false;invalidate();previewPending=false;status(e.message,true);updateButtons();}}
+buildControls();
+for(const d of CONTROL_DEFS){$(d.key+"-range").addEventListener("input",()=>{$(d.key).value=$(d.key+"-range").value;changeControls();});$(d.key).addEventListener("input",()=>{$(d.key+"-range").value=$(d.key).value;changeControls();});}
+$("export-px").addEventListener("input",changeControls);
+document.querySelectorAll("[data-reset]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.reset,d=CONTROL_DEFS.find(d=>d.key===key);$(key).value=$(key+"-range").value=d.value;changeControls();status(d.label+" gereset; de andere correcties blijven behouden.");}));
+$("reset-wb").addEventListener("click",()=>{settings={...settings,wbGains:[1,1,1],wbOrigin:"none",wbSample:null};proposal=null;$("proposal").hidden=true;setPicking(false);syncWb();schedulePreview();status("Witbalans gereset. Temperatuur, tint en andere correcties blijven behouden.");});
+$("reset-all").addEventListener("click",()=>{const px=controlsValid?settings.exportPx:Math.min(16000,Math.max(100,source.width,source.height));settings={...freshSettings(),exportPx:px};controlsValid=true;proposal=null;$("proposal").hidden=true;setPicking(false);applyControls();schedulePreview();status("Alle correcties gereset; foto en uitvoermaat behouden.");});
+$("pick-neutral").addEventListener("click",()=>{setPicking(!picking);status(picking?"Klik op een goed belicht neutraal vlak in het origineel. Esc stopt het pipet.":"Pipet gestopt.");});
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&picking){setPicking(false);status("Pipet gestopt.");}});
+$("original-canvas").addEventListener("click",e=>{if(!picking||busy)return;const r=e.currentTarget.getBoundingClientRect();run(()=>sampleNeutral(clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)));});
+$("auto-wb").addEventListener("click",()=>run(async()=>proposeWhiteBalance()));
+$("apply-proposal").addEventListener("click",()=>{if(!proposal||busy)return;settings={...settings,wbGains:[...proposal],wbOrigin:"auto",wbSample:null};proposal=null;$("proposal").hidden=true;syncWb();schedulePreview();status("Automatisch voorstel toegepast. Beoordeel het resultaat; handmatig bijstellen of resetten blijft mogelijk.");});
+$("discard-proposal").addEventListener("click",()=>{proposal=null;$("proposal").hidden=true;status("Voorstel verworpen. De correcties zijn niet veranderd.");});
+$("pick-photo").addEventListener("click",()=>$("photo-file").click());$("pick-project").addEventListener("click",()=>$("project-file").click());
+$("photo-file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)run(()=>loadPhoto(f));});
+$("project-file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)run(async()=>{if(f.size>75000000)throw Error("Dit bewerkingsbestand is groter dan 75 MB.");let p;try{p=JSON.parse(await f.text());}catch(e){throw Error("Dit is geen leesbaar JSON-bewerkingsbestand. Het huidige werk blijft behouden.");}await restoreProject(p);});});
+$("save-file").addEventListener("click",()=>run(saveProjectAs));
+$("save-local").addEventListener("click",()=>run(async()=>{await localCopy(true,snapshot());status("Browserkopie bewaard. Bewaar ook een bewerkingsbestand als reservekopie.");}));
+$("open-local").addEventListener("click",()=>run(async()=>{const p=await localCopy(false);if(!p)throw Error("Nog geen browserkopie. Open een bewerkingsbestand of bewaar eerst je werk.");await restoreProject(p);}));
+$("export-png").addEventListener("click",()=>run(saveAs));$("send-analysis").addEventListener("click",()=>run(sendAnalysis));$("cancel").addEventListener("click",()=>{jobToken++;});
+$("compare-layout").addEventListener("click",()=>{const large=$("compare").classList.toggle("large");$("compare-layout").textContent=large?"Beelden naast elkaar":"Beelden onder elkaar";fitComparison();});
+applyControls();updateButtons();
+</script>
+</body>
+</html>

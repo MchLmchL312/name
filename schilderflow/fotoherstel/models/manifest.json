@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/Saafke/FSRCNN_Tensorflow",
+  "revision": "6a4812c4ef1c4f5947d79beafa32a05a6eb4a94d",
+  "license": "Apache-2.0",
+  "models": [
+    {
+      "id": "fsrcnn-small-x2",
+      "scale": 2,
+      "file": "FSRCNN-small_x2.pb",
+      "bytes": 9595,
+      "sha256": "429e4793d049c1ae16ddbbc322fd11c3c08831c0c20137390b4d098976a2b0d9",
+      "url": "https://raw.githubusercontent.com/Saafke/FSRCNN_Tensorflow/6a4812c4ef1c4f5947d79beafa32a05a6eb4a94d/models/FSRCNN-small_x2.pb"
+    },
+    {
+      "id": "fsrcnn-small-x4",
+      "scale": 4,
+      "file": "FSRCNN-small_x4.pb",
+      "bytes": 11131,
+      "sha256": "92a9f57c28494813b4dc073b51a300cb909401454d77541bcdc96b4d55901d02",
+      "url": "https://raw.githubusercontent.com/Saafke/FSRCNN_Tensorflow/6a4812c4ef1c4f5947d79beafa32a05a6eb4a94d/models/FSRCNN-small_x4.pb"
+    }
+  ]
+}

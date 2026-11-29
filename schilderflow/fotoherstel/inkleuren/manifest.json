@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "modelId": "zhang-eccv16-v2-21e61293",
+  "revision": "a1642d6ac6fc80fe08885edba34c166da09465f6",
+  "files": [
+    {
+      "file": "colorization_release_v2.caffemodel",
+      "url": "https://media.githubusercontent.com/media/hamzaelmassaoudy/AI-Image-Colorization-OpenCV/main/models/colorization_release_v2.caffemodel",
+      "size": 128946764,
+      "sha1": "21e61293a3fa6747308171c11b6dd18a68a26e7f",
+      "sha256": "f5af1e602646328c792e1094f9876fe9cd4c09ac46fa886e5708a1abc89137b1"
+    },
+    {
+      "file": "colorization_deploy_v2.prototxt",
+      "url": "https://raw.githubusercontent.com/richzhang/colorization/a1642d6ac6fc80fe08885edba34c166da09465f6/models/colorization_deploy_v2.prototxt",
+      "size": 9945,
+      "sha1": "f528334e386a69cbaaf237a7611d833bef8e5219",
+      "sha256": "d16418cef8df4ccd703a55ae0ef3960861d5010418f77c90d0a47689998a7169"
+    },
+    {
+      "file": "pts_in_hull.npy",
+      "url": "https://raw.githubusercontent.com/richzhang/colorization/a1642d6ac6fc80fe08885edba34c166da09465f6/resources/pts_in_hull.npy",
+      "size": 5088,
+      "sha1": "8bddb49d731f0ee3a7c81a3561cde845de0f230b",
+      "sha256": "b5dec01315c34f43f1c8c089e84c45ae35d1838d8e77ed0e7ca930f79ffa450e"
+    },
+    {
+      "file": "LICENSE-COLORIZATION.txt",
+      "url": "https://raw.githubusercontent.com/richzhang/colorization/a1642d6ac6fc80fe08885edba34c166da09465f6/LICENSE",
+      "size": 1328,
+      "sha1": "74e375012994ae0515da4241083a80382c192992",
+      "sha256": "0df922ed99775db79b6f3c40b9d1d0b4d95194dcead6a5cac6cff2cf4006fade"
+    }
+  ]
+}

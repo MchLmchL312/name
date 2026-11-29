@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("index.html");})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schilder Flow</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2746%27%20fill%3D%27%2390ee90%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style-v2.css">
+</head>
+<body>
+  <header class="app-header">
+    <span class="brand" aria-hidden="true">🎨</span>
+    <h1 id="page-title">Schilder Flow</h1>
+    <nav class="top-tabs" id="top-tabs">
+      <button class="top-tab" data-view="theorie">Theorie</button>
+      <button class="top-tab active" data-view="analyse">Foto-analyse</button>
+      <button class="top-tab" data-view="tools">Gereedschap</button>
+      <button class="top-tab" data-view="lessen">Lessen</button>
+    </nav>
+    <div class="header-right hidden" id="header-photo">
+      <img id="thumb" alt="Geüploade foto" />
+      <button id="change-photo" class="header-btn" title="Andere foto kiezen">✕ Andere foto</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="upload-section" class="upload-section">
+      <div class="upload-dropzone" id="dropzone">
+        <label for="photo-input" class="upload-pill">
+          <span class="upload-icon">🖼</span>
+          <span class="upload-text">Kies een foto</span>
+        </label>
+        <input type="file" id="photo-input" accept="image/*" hidden>
+        <p class="upload-lead">Vereenvoudig je referentiefoto tot heldere vormen, waarden en kleuren.</p>
+        <p class="privacy-note">Of sleep een foto hierheen · Je foto blijft op je eigen apparaat.</p>
+      </div>
+
+      <!-- De hele flow alvast als tegels, zodat je vooraf ziet wat er komt.
+           Stap 1-9 worden in script-v2.js gekopieerd uit de Theorie-tegels. -->
+      <div class="flow-overview">
+        <h2 class="tools-group">De flow</h2>
+        <p class="flow-lead">Met je foto loop je deze stappen langs in de zijbalk. Hier zie je ze alvast aan een voorbeeld; klik op een stap voor de uitleg.</p>
+        <div class="flow-tiles" id="flow-tiles">
+          <a class="flow-tile flow-prep" href="uitsnede-maker/index.html" target="_blank" rel="noopener">
+            <span class="tile-thumb tile-icon" aria-hidden="true">✂️</span>
+            <span class="flow-num">Vooraf</span>
+            <span class="tile-label">Uitsnede</span>
+            <span class="tile-desc">Snijd je foto bij op het formaat van je doek.</span>
+          </a>
+        </div>
+      </div>
+
+    </section>
+
+    <section id="theory-section" class="theory-section hidden">
+      <nav class="tabs" id="th-tabs">
+        <button class="th-btn active" data-th="inleiding">
+          <span class="tile-thumb tile-icon" aria-hidden="true">△</span>
+          <span class="tile-label">Inleiding</span>
+          <span class="tile-desc">Een schilderij is alles tegelijk: de drie piramides.</span>
+        </button>
+        <button class="th-btn" data-th="kleur">
+          <img class="tile-thumb" src="theorie/kleur.jpg" alt="">
+          <span class="tile-label">Origineel</span>
+          <span class="tile-desc">Het palet teruggebracht tot een handvol hoofdkleuren.</span>
+        </button>
+        <button class="th-btn" data-th="drawing">
+          <img class="tile-thumb" src="theorie/drawing.jpg" alt="">
+          <span class="tile-label">Tekening</span>
+          <span class="tile-desc">Alleen de lijn: contouren en grote scheidingen, zonder toon of kleur.</span>
+        </button>
+        <button class="th-btn" data-th="notan">
+          <img class="tile-thumb" src="theorie/notan.jpg" alt="">
+          <span class="tile-label">Notan</span>
+          <span class="tile-desc">Twee tinten: werkt de verdeling van licht en donker?</span>
+        </button>
+        <button class="th-btn" data-th="value">
+          <img class="tile-thumb" src="theorie/value.jpg" alt="">
+          <span class="tile-label">Grijswaarden</span>
+          <span class="tile-desc">De toonwaarden in een paar stappen, los van kleur.</span>
+        </button>
+        <button class="th-btn" data-th="temperature">
+          <img class="tile-thumb" src="theorie/temperature.jpg" alt="">
+          <span class="tile-label">Temperatuur</span>
+          <span class="tile-desc">Welke delen warm zijn en welke koel.</span>
+        </button>
+        <button class="th-btn" data-th="saturation">
+          <img class="tile-thumb" src="theorie/saturation.jpg" alt="">
+          <span class="tile-label">Verzadiging</span>
+          <span class="tile-desc">Waar de kleur fel is en waar gedempt of neutraal.</span>
+        </button>
+        <button class="th-btn" data-th="shape">
+          <img class="tile-thumb" src="theorie/shape.jpg" alt="">
+          <span class="tile-label">Vereenvoudigen</span>
+          <span class="tile-desc">Details weg: alleen de grote vormen blijven over.</span>
+        </button>
+        <button class="th-btn" data-th="edges">
+          <img class="tile-thumb" src="theorie/edges.jpg" alt="">
+          <span class="tile-label">Randen</span>
+          <span class="tile-desc">Welke overgangen hard zijn, welke zacht en welke verloren.</span>
+        </button>
+        <button class="th-btn" data-th="focus">
+          <img class="tile-thumb" src="theorie/focus.jpg" alt="">
+          <span class="tile-label">Focus</span>
+          <span class="tile-desc">Eén punt scherp: waar landt het oog?</span>
+        </button>
+      </nav>
+      <div class="stage">
+      <section class="th-panel active" id="th-inleiding">
+        <div class="sheet sheet-full">
+          <p class="hint">Lesstof en achtergrond — deze onderdelen werken zonder foto.</p>
+
+          <div class="lead-block">
+            <p class="lead-opening">Een schilderij is alles tegelijkertijd.</p>
+            <p>
+              Het ontstaat uit een reeks keuzes: wat wil je schilderen, waarop en met welke materialen?
+              Hoe bouw je het schilderij op? En vervolgens krijg je te maken met compositie, kleur,
+              beweging en vorm. Veel daarvan gaat vanzelf — je ervaring wijst je de weg. Maar begrijpen
+              wat er tijdens het schilderen allemaal gebeurt, en als het ware naar jezelf kunnen kijken
+              terwijl je werkt, kan het hele proces sterker maken.
+            </p>
+            <p>
+              Om te voorkomen dat het resultaat te veel aan het toeval wordt overgelaten, of dat er
+              onnodige frustratie ontstaat, vatten drie piramides de hele werkwijze samen. Een piramide
+              heeft een brede basis waarop je steeds verder bouwt; dat geeft houvast. Loop je tijdens
+              het schilderen ergens vast, dan kun je aan de hand van deze modellen onderzoeken waar
+              dat aan ligt — en soms een trede lager gaan om eerst het fundament te versterken.
+            </p>
+          </div>
+
+          <h3 class="section-title">De werkwijze in drie modellen</h3>
+          <p class="section-lead">
+            Klik op een model om het op ware grootte te bekijken. Ziet het er nu nog ingewikkeld uit?
+            Dat hoeft niet erg te zijn — de modellen zijn bedoeld om stap voor stap door te lopen.
+          </p>
+
+          <div class="pyramids">
+            <figure class="pyramid">
+              <a href="piramides/ideepiramide.png" target="_blank" rel="noopener">
+                <img src="piramides/ideepiramide.png"
+                     alt="Model 1 — Ideepiramide: verzamelen, schetsen, kiezen, uitwerken en maken">
+              </a>
+              <figcaption>
+                <strong>Model 1 · Ideepiramide</strong>
+                Verzamelen → schetsen → kiezen → uitwerken. Van ruwe input naar een onderbouwd
+                beeldidee: eerst verzamelen zonder te filteren, dan pas benoemen waaróm een schets werkt.
+              </figcaption>
+            </figure>
+
+            <figure class="pyramid">
+              <a href="piramides/model_2_techniek_en_materiaalpiramide.png" target="_blank" rel="noopener">
+                <img src="piramides/model_2_techniek_en_materiaalpiramide.png"
+                     alt="Model 2 — Techniek- en materiaalpiramide: ondergrond, tekening, inkt, verf">
+              </a>
+              <figcaption>
+                <strong>Model 2 · Techniek en materiaal</strong>
+                Ondergrond → tekening → inkt → verf. De drager en de maat komen eerst; daarna bouw je
+                de lagen op van droog naar nat, van tekening naar schilderij.
+              </figcaption>
+            </figure>
+
+            <figure class="pyramid">
+              <a href="piramides/model_3_schilderspiramide.png" target="_blank" rel="noopener">
+                <img src="piramides/model_3_schilderspiramide.png"
+                     alt="Model 3 — Schilderspiramide: compositie, toonwaarden, randen, kleur, effecten">
+              </a>
+              <figcaption>
+                <strong>Model 3 · Schilderspiramide</strong>
+                Compositie → toonwaarden → randen → kleur → effecten. Ga pas hoger wanneer de laag
+                eronder overtuigt; details kunnen een zwakke basis niet herstellen.
+              </figcaption>
+            </figure>
+          </div>
+
+          <h3 class="section-title">Meer lesstof</h3>
+          <div class="tool-cards">
+            <a class="tool-card" href="keuzeboom/index.html" target="_blank" rel="noopener">
+              <span class="tool-icon">⎇</span>
+              <span class="tool-name">Keuzeboom</span>
+              <span class="tool-desc">Waar zit de creativiteit in een schilderij? Drie routes:
+                inhoudelijk, via de beeldmiddelen, en technisch.</span>
+            </a>
+          </div>
+
+          <div class="info-block">
+            <h3>Waarom een apart tabblad voor theorie?</h3>
+            <p>
+              De andere tabbladen zijn gereedschap: je zet er een foto in en krijgt er een analyse uit.
+              Wat hier staat werkt andersom — het gaat over de keuzes die je maakt <em>voordat</em> je
+              een foto openslaat, en over waarom een schilderij wel of niet werkt. Geen knoppen, geen
+              resultaat: alleen iets om over na te denken.
+            </p>
+
+            <h4>De schilderspiramide en deze app</h4>
+            <p>
+              Model 3 loopt bijna gelijk op met de tabbladen van de foto-analyse, en dat is geen toeval — het is
+              dezelfde volgorde waarin een schilderij wordt opgebouwd:
+            </p>
+            <ul>
+              <li><strong>1 · Compositie en tekening</strong> — het tabblad <em>Tekening</em>: contouren
+                en grote vormen, nog zonder toon of kleur.</li>
+              <li><strong>2 · Toonwaarden en licht</strong> — <em>Notan</em> voor de grote licht- en
+                schaduwmassa's, daarna <em>Grijswaarden</em> voor de tussenliggende tonen.</li>
+              <li><strong>3 · Randen en modellering</strong> — <em>Vereenvoudigen</em> voor de grote vlakken,
+                en <em>Randen</em>: welke grenzen tussen die vlakken zijn hard, zacht of verloren?</li>
+              <li><strong>4 · Kleur en verfbehandeling</strong> — <em>Origineel (kleur)</em> voor het
+                palet, <em>Temperatuur</em> voor de warm-koelverdeling en <em>Verzadiging</em> voor fel tegenover
+                gedempt.</li>
+              <li><strong>5 · Effecten en details</strong> — die laag zit niet in de app. Accenten,
+                impasto en textuur ontstaan aan het penseel, niet in een analyse.</li>
+            </ul>
+            <p>
+              Daarmee wordt de piramide ook bruikbaar als <strong>diagnose</strong>. Werkt een schilderij
+              niet, zoek dan de laagste laag die rammelt en herstel díé eerst. Loopt je notan niet, dan
+              gaat geen enkele kleurcorrectie het redden — precies wat model 3 met "diagnosticeren"
+              bedoelt. Met de <a href="piramide-check/index.html" target="_blank" rel="noopener">Piramide-check</a>
+              loop je die lagen stap voor stap af met een foto van je eigen doek.
+            </p>
+          </div>
+
+          <div class="closing-block">
+            <p>
+              Overzie je het geheel nog niet? Geen probleem. Het gaat er vooral om ervaring op te doen:
+              alles aanraken, onderzoeken en voelen — de kleuren, de beweging of juist de verstilling,
+              het materiaal, de thema's.
+            </p>
+            <p class="closing-note">
+              Ook grote kunstenaars zijn hun hele leven bezig hun werkwijze en resultaat te doorgronden.
+              Uiteindelijk blijft er altijd iets ongrijpbaars. Je kunt onderzoeken wáárom een schilderij
+              werkt, maar het mysterie ervan nooit pakken.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="th-panel" id="th-kleur">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/kleur.jpg" alt="Origineel"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Het palet teruggebracht tot een handvol hoofdkleuren.</p><div class="th-info" data-from="kleur"></div></div>
+      </section>
+      <section class="th-panel" id="th-drawing">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/drawing.jpg" alt="Tekening"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Alleen de lijn: contouren en grote scheidingen, zonder toon of kleur.</p><div class="th-info" data-from="drawing"></div></div>
+      </section>
+      <section class="th-panel" id="th-notan">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/notan.jpg" alt="Notan"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Twee tinten: werkt de verdeling van licht en donker?</p><div class="th-info" data-from="notan"></div></div>
+      </section>
+      <section class="th-panel" id="th-value">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/value.jpg" alt="Grijswaarden"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">De toonwaarden in een paar stappen, los van kleur.</p><div class="th-info" data-from="value"></div></div>
+      </section>
+      <section class="th-panel" id="th-temperature">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/temperature.jpg" alt="Temperatuur"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Welke delen warm zijn en welke koel.</p><div class="th-info" data-from="temperature"></div></div>
+      </section>
+      <section class="th-panel" id="th-saturation">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/saturation.jpg" alt="Verzadiging"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Waar de kleur fel is en waar gedempt of neutraal.</p><div class="th-info" data-from="saturation"></div></div>
+      </section>
+      <section class="th-panel" id="th-shape">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/shape.jpg" alt="Vereenvoudigen"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Details weg: alleen de grote vormen blijven over.</p><div class="th-info" data-from="shape"></div></div>
+      </section>
+      <section class="th-panel" id="th-edges">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/edges.jpg" alt="Randen"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Welke overgangen hard zijn, welke zacht en welke verloren.</p><div class="th-info" data-from="edges"></div></div>
+      </section>
+      <section class="th-panel" id="th-focus">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/focus.jpg" alt="Focus"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Eén punt scherp: waar landt het oog?</p><div class="th-info" data-from="focus"></div></div>
+      </section>
+      </div>
+    </section>
+
+    <section id="tools-section" class="tools-section hidden">
+      <p class="tools-lead">Losse hulpmiddelen naast de foto-analyse. Elk gereedschap opent in een nieuw browsertabblad.</p>
+      <h2 class="tools-group">Idee</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="verzamelbord/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-theorie" aria-hidden="true">📌</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Verzamelbord</span>
+            <span class="tool-desc">Verzamel foto's, objecten, materialen, herinneringen en knipsels op één bord en bekijk ze samen als notan of palet.</span>
+            <span class="tile-tag foto">Eigen beelden</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="referentiekeuze/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-theorie" aria-hidden="true">🖼️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Referentiefoto’s rangschikken</span>
+            <span class="tool-desc">Vergelijk je foto's twee aan twee en ontdek welke referenties je het liefst wilt schilderen.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" id="collage-tile" href="collage-maker/collage-embleem.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-theorie" aria-hidden="true">🧩</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Collage &amp; Embleem</span>
+            <span class="tool-desc">Combineer eigen beelden in lagen tot een collage of embleem. Voor de werkmap, de slimme lasso en het wegwerken van elementen eerst <em>Start collage-maker.bat</em> in de map collage-maker starten; de tegel opent dan vanzelf die versie.</span>
+            <span class="tile-tag foto">Eigen beelden</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Formaat</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="uitsnede-maker/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">✂️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Uitsnede maker</span>
+            <span class="tool-desc">Snijd je foto bij op de verhouding van je doek of papier (30 × 40, 40 × 50, A4 …) en stuur de uitsnede door naar de foto-analyse.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="tekenraster/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">📐</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Tekenraster</span>
+            <span class="tool-desc">Zet een raster over je referentie en druk het af op het formaat van je doek of papier.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="perspectiefcorrectie/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">🔲</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Perspectiefcorrectie</span>
+            <span class="tool-desc">Zet een schuin gefotografeerd schilderij recht met vier hoekpunten.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Foto voorbereiden</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="fotocorrectie/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">📷</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Fotografische kleurcorrectie</span>
+            <span class="tool-desc">Corrigeer witbalans, belichting en kleur van een foto van je schilderij.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="fotoherstel/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">✨</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Fotoherstel</span>
+            <span class="tool-desc">Herstel, vergroot en kleur je referentiefoto, of vul buiten het kader nieuwe beeldinhoud aan.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="Claire_Obscure_App/clair_obscura_studio.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">🕯️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Clair-Obscura</span>
+            <span class="tool-desc">Maak clair-obscur met licht en schaduw.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Techniek en materiaal</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="logboek/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">📓</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Schilderlogboek</span>
+            <span class="tool-desc">Leg per werk de opbouw vast — ondergrond, imprimatura, palet, medium, volgorde, vernis — en houd een dagboek bij met foto's van elk stadium.</span>
+            <span class="tile-tag">Met of zonder foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="https://opbouw.pages.dev/" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">🪜</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Opbouw</span>
+            <span class="tool-desc">Noteer stap voor stap de opbouw van een schilderij of tekening, met per stap een korte tekst en een klein beeld. Online; op de iPhone als app op het beginscherm te zetten.</span>
+            <span class="tile-tag">Met of zonder foto</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Vorm</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="licht-midden-schaduwvormen/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-vorm" aria-hidden="true">🌓</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Licht- en schaduwvormen</span>
+            <span class="tool-desc">Je foto in twee of drie platte vlakken met hun gemiddelde kleur en contourlijnen.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Toon en temperatuur</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="toonversimpeler/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-toon" aria-hidden="true">👁️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Toonvereenvoudiger</span>
+            <span class="tool-desc">Door je wimpers kijken: je foto als gladgestreken toonwaardenkaart.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="toon-temperatuur/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-toon" aria-hidden="true">🌡️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Toonwaarde picker</span>
+            <span class="tool-desc">Wijs een punt aan en lees de toonwaarde of de warm/koud-verhouding af.</span>
+            <span class="tile-tag foto">Eigen foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="grijswaarde-meter/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-toon" aria-hidden="true">📷</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Grijswaarde-meter</span>
+            <span class="tool-desc">Meet de grijswaarde in het midden van een foto, of live door de camera te richten.</span>
+            <span class="tile-tag foto">Eigen foto of camera</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Kleur</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="kleurencirkel/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-kleur" aria-hidden="true">🌈</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Kleurencirkel</span>
+            <span class="tool-desc">Kies een basiskleur en zie de harmonieschema's op een 12-delige cirkel.</span>
+            <span class="tile-tag">Geen foto nodig</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="kleurenmenger/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-kleur" aria-hidden="true">🧪</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Kleurenmenger</span>
+            <span class="tool-desc">Meng twee kleuren zoals verf mengt (geel + blauw = groen), en zie de grijswaarde.</span>
+            <span class="tile-tag">Geen foto nodig</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="kleur-impressie/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-kleur" aria-hidden="true">🎨</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Kleuren Indruk</span>
+            <span class="tool-desc">Blokjes van maximaal zes kleuren: test hoe een palet op afstand optisch samensmelt.</span>
+            <span class="tile-tag">Geen foto nodig</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="gamut-masker/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-kleur" aria-hidden="true">🔺</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Gamut-masker</span>
+            <span class="tool-desc">Kies met een vorm op de kleurencirkel welke kleuren bij je schilderij horen, naar James Gurney.</span>
+            <span class="tile-tag">Met of zonder foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="glacis/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-kleur" aria-hidden="true">🫙</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Glacis over grisaille</span>
+            <span class="tool-desc">Maak een doodverf van je foto en leg er doorschijnende kleurlagen overheen, zoals de oude meesters.</span>
+            <span class="tile-tag">Met of zonder foto</span>
+          </span>
+        </a>
+        <a class="tool-tile" href="glacis_regio/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-kleur" aria-hidden="true">🗺️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Glacis per regio</span>
+            <span class="tool-desc">Grisaille in een paar tonen, en per gebied een eigen kleur: lucht, landschap, huid, vorm.</span>
+            <span class="tile-tag">Met of zonder foto</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Nakijken</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="piramide-check/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-theorie" aria-hidden="true">🔍</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Piramide-check</span>
+            <span class="tool-desc">Leg een foto van je schilderij naast de referentie en loop de schilderspiramide laag voor laag af.</span>
+            <span class="tile-tag foto">Foto van je doek</span>
+          </span>
+        </a>
+      </div>
+      <h2 class="tools-group">Theorie</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="keuzeboom/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-theorie" aria-hidden="true">🌳</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Keuzeboom</span>
+            <span class="tool-desc">Waar zit de creativiteit in een schilderij? Drie routes: inhoud, beeldmiddelen en techniek.</span>
+            <span class="tile-tag">Geen foto nodig</span>
+          </span>
+        </a>
+      </div>
+      <details class="tools-refs" id="tools-refs">
+        <summary>🔗 Referenties: vergelijkbare apps</summary>
+        <div class="tools-refs-body">
+          <p class="tools-refs-lead">Andere apps en hulpmiddelen die lijken op het gereedschap hierboven, in dezelfde groepen, en onderaan wat Schilder Flow nog niet heeft. Links openen in een nieuw tabblad. Bijgewerkt 15-11-2026.</p>
+          <h3>Alles-in-één-apps met veel overlap</h3>
+          <ul>
+            <li><a href="https://github.com/eugene-khyst/artistassistapp" target="_blank" rel="noopener">ArtistAssistApp</a> (open source, web-app/PWA): kleur zoeken en mengen met eigen verfmerken, mengkaarten, auto-palet, outlines, raster, toonwaarden, vereenvoudigen, beperkt palet, stijloverdracht, witbalans/kleur, perspectiefcorrectie met automatische hoekdetectie, achtergrond verwijderen, uitbreiden, opschalen, inkleuren, rangschikken door paarsgewijs vergelijken.</li>
+            <li><a href="https://apps.apple.com/us/app/color-study/id6755313672" target="_blank" rel="noopener">Color Study: Simplify Painting</a> (iOS/Android/web): het voorbeeld waarop de Foto-analyse is gebaseerd.</li>
+            <li><a href="https://github.com/maxnorero/squint" target="_blank" rel="noopener">Squint</a> (GitHub, web-app/PWA): kleuren, vereenvoudigen, notan, temperatuur en overtrekken; vergelijkbaar met Color Study.</li>
+            <li><a href="https://github.com/AGPATHAK/PaintersRef" target="_blank" rel="noopener">Painter's Reference Lab</a> (GitHub, browser/PWA): compositie (uitsnede vergelijken op de derdenregel), outline-schets, notan, temperatuurstudie.</li>
+            <li><a href="https://github.com/Heisaa/abstract" target="_blank" rel="noopener">Painting Reference</a> (GitHub, browser met WebGPU): waarden, randen, chroma, vereenvoudigen, penseelweergaven.</li>
+            <li><a href="https://github.com/georgina-walsh/painting-lab" target="_blank" rel="noopener">PaintPal</a> (GitHub, Python, in ontwikkeling): vorm-, waarde- en kleurstudies, grisaille, imprimatura (gebrande sienna/omber), verdaccio.</li>
+            <li><a href="https://github.com/mahirpc/ArtistHelper" target="_blank" rel="noopener">ArtRef Studio</a> (GitHub, web-app/PWA, zonder server): rasters en hulplijnen, grijswaarden/posteriseren/silhouet, vervagen om te knijpen, meethulpen (passer, schietlood, hoekmeter), raster op papiermaat met afdrukbare PDF.</li>
+            <li><a href="https://github.com/TAnhMinh/painting-prep" target="_blank" rel="noopener">painting-prep</a> (GitHub): waardestudies en rasterlagen.</li>
+            <li><a href="https://mwm.ai/apps/atlas-muse-photo-reference/6757681826" target="_blank" rel="noopener">Paintsight: Notan, Value Study</a> (iOS): 2–7 waarden en notanvarianten, kleurmassa's, warm/koel-zones, platte vlakken, raster op doekmaat, uitsnijden/spiegelen, schilderij vergelijken met referentie (overlay, flikkeren, naast elkaar), referentiebibliotheek met tags en notities.</li>
+            <li><a href="https://timgagnon.com/?p=295784" target="_blank" rel="noopener">Artist Tools – Tim Gagnon</a> (abonnement): Grid Creator, Stencil Maker, Color Mix Finder, Value Scale Analyzer, Tonal Photo Reference.</li>
+            <li>GitHub-onderwerpen om zelf verder te kijken: <a href="https://github.com/topics/art-tool" target="_blank" rel="noopener">art-tool</a>, <a href="https://github.com/topics/art-reference" target="_blank" rel="noopener">art-reference</a>, <a href="https://github.com/topics/oil-painting" target="_blank" rel="noopener">oil-painting</a>, <a href="https://github.com/topics/paint-mixing" target="_blank" rel="noopener">paint-mixing</a>.</li>
+          </ul>
+          <h3>Idee</h3>
+          <ul>
+            <li><strong>📌 Verzamelbord</strong> — <a href="https://alternativeto.net/software/pureref/" target="_blank" rel="noopener">PureRef</a>, <a href="https://librearts.org/2021/07/introducing-beeref/" target="_blank" rel="noopener">BeeRef</a> (open source, gratis PureRef-alternatief), <a href="https://github.com/hlophlopgaming/mothRef" target="_blank" rel="noopener">mothRef</a> (opvolger van BeeRef met bordbibliotheek), <a href="https://github.com/p4inz-code/kanvaz" target="_blank" rel="noopener">Kanvaz</a> (oneindig canvas, offline, ook video en notities), <a href="https://github.com/Stigged/refboard" target="_blank" rel="noopener">refboard</a> (zweeft boven je werk, Python + Qt), <a href="https://github.com/perrtang/infinite-moodboard" target="_blank" rel="noopener">infinite-moodboard</a> (lokaal, ook printlay-outs), <a href="https://github.com/a2rp/moodboard-builder" target="_blank" rel="noopener">moodboard-builder</a> (met kleurverhalen en notities), <a href="https://github.com/ElnuDev/DroidRef" target="_blank" rel="noopener">DroidRef</a> (Android), <a href="https://www.blendernation.com/2021/04/20/non-blender-allusion-open-source-visual-library-management/" target="_blank" rel="noopener">Allusion</a> (open source beeldbibliotheek), <a href="https://alternativeto.net/software/kuadro" target="_blank" rel="noopener">Kuadro</a>, <a href="https://alternativeto.net/software/libreref" target="_blank" rel="noopener">LibreRef</a>, <a href="https://alternativeto.net/software/refcanvas" target="_blank" rel="noopener">RefCanvas</a>, GitHub-onderwerp <a href="https://github.com/topics/mood-board" target="_blank" rel="noopener">mood-board</a>. Geen van deze toont het bord als notan of palet.</li>
+            <li><strong>🖼️ Referentiefoto's rangschikken</strong> — <strong>ArtistAssistApp Ranking</strong> (paarsgewijs vergelijken), <a href="https://github.com/QuentinWach/image-ranker" target="_blank" rel="noopener">image-ranker</a> (TrueSkill in de browser), <a href="https://github.com/Elldreth/ImageRanker" target="_blank" rel="noopener">ImageRanker</a> (web, Elo, voortgang als JSON), <a href="https://github.com/onlaj/Kura" target="_blank" rel="noopener">Kura</a> (Elo, ook video), <a href="https://github.com/iamskp99/compare" target="_blank" rel="noopener">compare</a>, <a href="https://github.com/fmmendo/preference-ranker" target="_blank" rel="noopener">preference-ranker</a>, <a href="https://github.com/pascalwhoop/pairwise-ranker" target="_blank" rel="noopener">pairwise-ranker</a>, <a href="https://github.com/diesys/pomelo" target="_blank" rel="noopener">pomelo</a> (toernooi, zelf te hosten), <a href="https://github.com/dessalines/rank-my-favs" target="_blank" rel="noopener">rank-my-favs</a> (Android), <a href="https://github.com/TheJacksonLaboratory/ImageEchelon" target="_blank" rel="noopener">ImageEchelon</a> (Elo-rangschikking van beelden, uit onderzoek), GitHub-onderwerp <a href="https://github.com/topics/image-ranking" target="_blank" rel="noopener">image-ranking</a>.</li>
+            <li><strong>🧩 Collage &amp; Embleem</strong> — <a href="https://github.com/danielgatis/rembg" target="_blank" rel="noopener">rembg</a> (gebruikt door de slimme lasso van de Collage-maker), <a href="https://pypi.org/project/IOPaint/" target="_blank" rel="noopener">IOPaint</a> en <a href="https://github.com/lxfater/inpaint-web" target="_blank" rel="noopener">inpaint-web</a> (wegwerken, de laatste helemaal in de browser), <a href="https://github.com/adrienverge/PhotoCollage" target="_blank" rel="noopener">PhotoCollage</a> (desktop, posters), <a href="https://github.com/khoks/collage-maker" target="_blank" rel="noopener">collage-maker</a> (één offline HTML-bestand), <a href="https://github.com/adam-design/Collage-Maker" target="_blank" rel="noopener">Collage-Maker</a>, <a href="https://github.com/hisschemoller/collage" target="_blank" rel="noopener">collage</a> (willekeurige beelden uit een map), ArtistAssistApp achtergrond verwijderen, <a href="https://alternativeto.net/software/photopea" target="_blank" rel="noopener">Photopea en alternatieven</a> (lagen in de browser).</li>
+          </ul>
+          <h3>Formaat</h3>
+          <ul>
+            <li><strong>✂️ Uitsnede maker</strong> — Paintsight (uitsnijden + raster op doekmaat), <a href="https://github.com/winddpan/ImageAspectCropper" target="_blank" rel="noopener">ImageAspectCropper</a> (elke verhouding, exportmaat), <a href="https://github.com/benvankruistum/CropCanvas" target="_blank" rel="noopener">CropCanvas</a> (vult met AI aan als het beeld te smal is). Niets gevonden met vrij plaatsen en overloop in cm/mm.</li>
+            <li><strong>📐 Tekenraster</strong> — <strong>ArtistAssistApp Grid</strong>, <a href="https://github.com/mahirpc/ArtistHelper" target="_blank" rel="noopener">ArtRef Studio</a> (raster op papiermaat, afdrukbare PDF), <a href="https://github.com/FranGarc/GridMethod" target="_blank" rel="noopener">GridMethod</a> en <a href="https://github.com/FranGarc/Construction-Lines" target="_blank" rel="noopener">Construction-Lines</a>, <a href="https://github.com/kidwon/image-grid-tool" target="_blank" rel="noopener">image-grid-tool</a>, <a href="https://github.com/mirola777/grid-maker" target="_blank" rel="noopener">grid-maker</a>, <a href="https://github.com/alfredbaudisch/grider" target="_blank" rel="noopener">grider</a>, <a href="https://github.com/noobski/canvas-grid" target="_blank" rel="noopener">canvas-grid</a>, <a href="https://github.com/MxZoe/drawing-app" target="_blank" rel="noopener">drawing-app</a>, <a href="https://github.com/jmprieur/drawing-grid" target="_blank" rel="noopener">drawing-grid</a> (Android); <a href="https://imageonline.io/grid-maker/" target="_blank" rel="noopener">Grid Maker for Artists</a> (web); <a href="https://apps.apple.com/us/app/id1373800089" target="_blank" rel="noopener">Grid Drawing Tool for Artists</a>, <a href="https://apps.apple.com/us/app/grid-painter/id1089049611" target="_blank" rel="noopener">Grid Painter</a>, <a href="https://mwm.ai/apps/griddy-sketch/6752120566" target="_blank" rel="noopener">Griddy Sketch</a>, <a href="https://mwm.ai/apps/gridder/6745344814" target="_blank" rel="noopener">Gridder</a>, <a href="https://apps.apple.com/app/id6755917738" target="_blank" rel="noopener">Atelier: Art Grid</a> (iOS). Afdruk op A4 met overlap en meetlijn niet gevonden.</li>
+            <li><strong>🔲 Perspectiefcorrectie</strong> — <strong>ArtistAssistApp</strong> (automatische hoekdetectie), <a href="https://github.com/thsnu/Anti-Perspective" target="_blank" rel="noopener">Anti-Perspective</a> (noemt uitdrukkelijk schuin gefotografeerde schilderijen), <a href="https://github.com/stamselberg/perspective-corrector-app" target="_blank" rel="noopener">perspective-corrector-app</a> (voor foto's van schilderijen, samen met Paint.NET), <a href="https://github.com/puffinsoft/jscanify" target="_blank" rel="noopener">jscanify</a> (opencv.js, hoekdetectie), <a href="https://github.com/Faiziev/FixPerspective" target="_blank" rel="noopener">FixPerspective</a> (Bezier-punten, browser), <a href="https://github.com/oathanrex/perspective-fix" target="_blank" rel="noopener">perspective-fix</a>, <a href="https://github.com/bobm123/dewarp" target="_blank" rel="noopener">dewarp</a>, <a href="https://github.com/bahmutov/fix-perspective" target="_blank" rel="noopener">fix-perspective</a>, <a href="https://github.com/reactcodes/crop-perspective-correction-image" target="_blank" rel="noopener">crop-perspective-correction-image</a>, <a href="https://github.com/spleenteo/quadra" target="_blank" rel="noopener">quadra</a> (macOS).</li>
+          </ul>
+          <h3>Foto voorbereiden</h3>
+          <ul>
+            <li><strong>📷 Fotografische kleurcorrectie</strong> — <strong>ArtistAssistApp White balance and color</strong>, <a href="https://imagen-ai.com/tools/white-balance-fixer.md" target="_blank" rel="noopener">White Balance Fixer</a> en <a href="https://imagen-ai.com/tools/gray-card-white-balance" target="_blank" rel="noopener">Gray Card White Balance</a> (web), <a href="https://github.com/jessolmstead/greycard" target="_blank" rel="noopener">greycard</a> (RAW-editor), <a href="https://www.darktable.org" target="_blank" rel="noopener">darktable</a> en <a href="https://www.rawtherapee.com" target="_blank" rel="noopener">RawTherapee</a> (open source, desktop); algoritmen: <a href="https://github.com/shunsukeaihara/colorcorrect" target="_blank" rel="noopener">colorcorrect</a> (gray world, white patch e.a.), <a href="https://github.com/kiananvari/basic-color-constancy-methods" target="_blank" rel="noopener">basic-color-constancy-methods</a>, <a href="https://github.com/mahmoudnafifi/Interactive_WB_correction" target="_blank" rel="noopener">Interactive_WB_correction</a> (Afifi &amp; Brown, CIC 2020), <a href="https://github.com/pmascalchi/ImageJ_Auto-white-balance-correction" target="_blank" rel="noopener">ImageJ-macro voor automatische witbalans</a>.</li>
+            <li><strong>✨ Fotoherstel</strong> — <a href="https://best-of-web.builder.io/library/upscayl/upscayl" target="_blank" rel="noopener">Upscayl</a> (opschalen), <a href="https://github.com/c40zAtGitHub/Real-ESRGAN" target="_blank" rel="noopener">Real-ESRGAN</a> (fork; het origineel is xinntao/Real-ESRGAN), chaiNNer (knooppunten-app voor beeldmodellen), <a href="https://www.ipol.im/pub/art/2022/403/" target="_blank" rel="noopener">DeOldify</a> (inkleuren), <a href="https://github.com/richzhang/colorization" target="_blank" rel="noopener">richzhang/colorization</a> (het inkleurmodel dat Fotoherstel gebruikt), <a href="https://cdn.jsdelivr.net/gh/advimman/lama@main/README.md" target="_blank" rel="noopener">LaMa</a> (het model achter Beeld uitbreiden in Fotoherstel), <a href="https://pypi.org/project/IOPaint/" target="_blank" rel="noopener">IOPaint</a> (in- en outpainting); helemaal in de browser: <a href="https://github.com/lxfater/inpaint-web" target="_blank" rel="noopener">inpaint-web</a> (inpainting + opschalen met WebGPU/wasm), <a href="https://github.com/josephrocca/super-resolution-js" target="_blank" rel="noopener">super-resolution-js</a> (SwinIR als ONNX in JavaScript), <a href="https://github.com/gqgs/upscalejs" target="_blank" rel="noopener">upscalejs</a>, <a href="https://github.com/patmos-io/webgpu-upscaler" target="_blank" rel="noopener">webgpu-upscaler</a>, <a href="https://github.com/isixe/bg2x" target="_blank" rel="noopener">bg2x</a>.</li>
+            <li><strong>🕯️ Clair-Obscura</strong> — <a href="https://github.com/lllyasviel/IC-Light/" target="_blank" rel="noopener">IC-Light</a> (lllyasviel, ook maker van ControlNet), <a href="https://github.com/neohh/Creative-Relight" target="_blank" rel="noopener">Creative-Relight</a> (albedo/schaduw/diepte uit één beeld), <a href="https://github.com/EnragedAntelope/comfyui-relight" target="_blank" rel="noopener">comfyui-relight</a> (tot 3 lichtbronnen, zonder model), <a href="https://github.com/francoislaberge/relit" target="_blank" rel="noopener">relit</a> (herbelichten met normal maps), <a href="https://github.com/xiaoyanng/normal-map-generator" target="_blank" rel="noopener">normal-map-generator</a> (browser), <a href="https://github.com/cnr-isti-vclab/relight" target="_blank" rel="noopener">RTI relight</a> (Reflectance Transformation Imaging, uit het erfgoedonderzoek), <a href="https://github.com/tandaily/Awesome-Relighting" target="_blank" rel="noopener">Awesome-Relighting</a> (overzichtslijst), <a href="https://clipdrop.co/relight" target="_blank" rel="noopener">Clipdrop Relight</a>, <a href="https://cgpress.org/archives/switchlight-ai-based-relighting-service.html" target="_blank" rel="noopener">SwitchLight / Beeble</a> (<a href="https://beeble.ai/compare/clipdrop-relight-vs-beeble-3d-relight" target="_blank" rel="noopener">vergelijking</a>).</li>
+          </ul>
+          <h3>Techniek en materiaal</h3>
+          <ul>
+            <li><strong>📓 Schilderlogboek</strong> — <a href="https://github.com/Alexevh/atelier-journal" target="_blank" rel="noopener">Atelier</a> (GitHub, PWA: per olieverfwerk foto's, materialen en beslissingen; ook certificaat van echtheid en QR-code), <a href="https://github.com/Taron2013/EaseLogs-Community" target="_blank" rel="noopener">EaseLogs-Community</a> (documentatie en inventaris van werk), <a href="https://github.com/kimberly-bird/art-archive" target="_blank" rel="noopener">art-archive</a>, <a href="https://github.com/JackWiler485/paint-log" target="_blank" rel="noopener">paint-log</a> (miniaturen), <a href="https://apps.apple.com/be/app/brushlog/id6763442950" target="_blank" rel="noopener">BrushLog</a>, <a href="https://apps.apple.com/cn/app/id6758288034" target="_blank" rel="noopener">SketchForge Log</a>, <a href="https://apps.apple.com/us/app/maker-journal/id6479205653?l=ko" target="_blank" rel="noopener">MakerLog: Craft Diary</a> (iOS), <a href="https://www.producthunt.com/products/art-supply-tracker" target="_blank" rel="noopener">art supply tracker</a>. Een opbouwplan voor olieverf (imprimatura, vet over mager, vernis) heeft geen van alle; Atelier komt het dichtst bij.</li>
+            <li><strong>🪜 Opbouw</strong> — <a href="https://apps.apple.com/us/app/paint-codex/id6752630177" target="_blank" rel="noopener">Paint Codex</a> (iOS, miniaturen: elke fase met kleuren en voortgangsfoto, fasen zelf te benoemen en te ordenen), <a href="https://apps.apple.com/be/app/paintledger/id6762442016" target="_blank" rel="noopener">Paintledger</a> (iPhone, miniaturen: per stadium verf, foto en notities), <a href="https://apps.apple.com/us/app/-/id1669170536" target="_blank" rel="noopener">Craft Creations</a> (iOS: stappen van begin tot eind met foto's, alleen op het toestel), <a href="https://www.smithsonianmag.com/science-nature/want-to-see-how-an-artist-creates-a-painting-theres-an-app-for-that-48681199/" target="_blank" rel="noopener">Repentir</a> (onderzoeksapp van Newcastle en Northumbria University: richt je telefoon op Nathan Walsh' olieverfschilderij <em>Transamerica</em> en spoel de lagen terug via zo'n 90 dagfoto's uit zijn atelier). Zie ook de apps bij het Schilderlogboek. De meeste komen uit de miniaturenhobby.</li>
+          </ul>
+          <h3>Vorm</h3>
+          <ul>
+            <li><strong>🌓 Licht- en schaduwvormen</strong> — <a href="https://github.com/PauloEnglerOrg/shape-study" target="_blank" rel="noopener">Shape Study</a> (platte lagen in Lab + schildervolgorde, browser, zonder server), <a href="https://github.com/parallaxmetrology/notan" target="_blank" rel="noopener">notan</a> (grote licht/donker-massa's, ongevoelig voor textuur; toont ook welke delen op waarde of op kleur steunen), Paintsight (platte vlakken, 2–7 waarden), <a href="https://apps.apple.com/app/id1169086981" target="_blank" rel="noopener">Notanizer</a> (iOS), <a href="https://artincontext.org/notan-generator/" target="_blank" rel="noopener">Notan Generator</a> (web), <strong>ArtistAssistApp Simplify</strong>; schilderen-op-nummer-generatoren als verwante techniek: <a href="https://github.com/kmikiy/paintbynumbersgenerator" target="_blank" rel="noopener">paintbynumbersgenerator</a>, <a href="https://github.com/CoderHam/PaintingByNumbersIFY" target="_blank" rel="noopener">PaintingByNumbersIFY</a>, <a href="https://github.com/QuinnsCode/pbn-engine" target="_blank" rel="noopener">pbn-engine</a>, <a href="https://github.com/barrubba/pbnify/blob/master/faq.html" target="_blank" rel="noopener">pbnify</a>.</li>
+          </ul>
+          <h3>Toon en temperatuur</h3>
+          <ul>
+            <li><strong>👁️ Toonvereenvoudiger ("Squinting Tool")</strong> — <strong>ArtistAssistApp Simplify + Tonal values</strong>, <a href="https://github.com/maxnorero/squint" target="_blank" rel="noopener">Squint</a> (GitHub), squint-modus in <a href="https://github.com/mahirpc/ArtistHelper" target="_blank" rel="noopener">ArtRef Studio</a> (vervagen) en <a href="https://github.com/yotamlevit/Image2Pencil" target="_blank" rel="noopener">Image2Pencil</a> (2–6 platte tonen, OpenCV.js in de browser), <a href="https://github.com/Heisaa/abstract" target="_blank" rel="noopener">Painting Reference</a>, <a href="https://apps.apple.com/au/app/value-study/id1546616127" target="_blank" rel="noopener">Value Study</a>, <a href="https://apps.apple.com/app/id6759689446" target="_blank" rel="noopener">Value Study Assistant</a> (iOS), Paintsight, Color Study; de Chrome-extensies <a href="https://chromewebstore.google.com/detail/lkejkjechfgcjbklappljamhkdfinnkb" target="_blank" rel="noopener">Squint Test</a> en <a href="https://www.chromeboard.com/extension/blurry-eye-test-panidpjdcjkdhjamnogampinhbkjdkpo" target="_blank" rel="noopener">Blurry Eye Test</a> doen hetzelfde voor webpagina's.</li>
+            <li><strong>🌡️ Toonwaarde picker</strong> — <strong>ArtistAssistApp</strong> (kleurpipet + toonwaarden), <a href="https://github.com/rasii/comp-art" target="_blank" rel="noopener">Comp-Art</a> (Munsell-uitlezing), <a href="https://apps.apple.com/us/app/id1531149807" target="_blank" rel="noopener">Painter Values Check</a> (iOS), Artist Tools (Value Scale Analyzer); warm/koel: <a href="https://github.com/Higeneko9/ColorTemperature" target="_blank" rel="noopener">ColorTemperature</a> (Photoshop-plug-in die een warmere en koelere variant van een kleur toont), als overzicht Color Study, Paintsight en Painter's Reference Lab.</li>
+            <li><strong>📷 Grijswaarde-meter</strong> — <a href="https://apps.apple.com/app/id1567093159" target="_blank" rel="noopener">ValuePal</a>, <a href="https://apps.apple.com/sa/app/id6749919621" target="_blank" rel="noopener">ValueScale</a> (iOS); GitHub: <a href="https://github.com/loorisvalf/light-meter" target="_blank" rel="noopener">light-meter</a> (RGB en luminantie), <a href="https://github.com/akmy2k/cine-scout-meter" target="_blank" rel="noopener">cine-scout-meter</a> (camerazoeker met kleurbalans en lichtverhoudingen), <a href="https://github.com/radiantlab/LumiLab" target="_blank" rel="noopener">LumiLab</a> (HDR-luminantie, onderzoek, in de browser); als karton/plastic: de <a href="https://www.virtualartacademy.com/?p=3920" target="_blank" rel="noopener">Value Finder van Virtual Art Academy</a> en de <a href="https://www.wetcanvas.com/forums/topic/value-viewer-from-plein-air-magazine" target="_blank" rel="noopener">Value Viewer van Plein Air Magazine</a>.</li>
+          </ul>
+          <h3>Kleur</h3>
+          <ul>
+            <li><strong>🌈 Kleurencirkel</strong> — schilderscirkels (RYB): <a href="https://github.com/elbertv/Chroma" target="_blank" rel="noopener">Chroma</a> (harmonieën, verfmenging, palet uit beeld), <a href="https://github.com/ProfJski/ArtColors" target="_blank" rel="noopener">ArtColors</a> (RYB-mengen, harmonieën), <a href="https://github.com/Iurika-N-T-R/ColorFlows" target="_blank" rel="noopener">ColorFlows</a> (Android, RGB- en RYB-cirkel, palet uit foto, schaduwbol), <a href="https://github.com/meodai/RYBitten" target="_blank" rel="noopener">RYBitten</a> (RYB naar de cirkel van Itten), <a href="https://github.com/breeze4/color-picker" target="_blank" rel="noopener">Palette Wheel</a>, <a href="https://github.com/bahamas10/ryb" target="_blank" rel="noopener">ryb</a>, GitHub-onderwerp <a href="https://github.com/topics/ryb" target="_blank" rel="noopener">ryb</a>; lichtcirkels: <a href="https://alternativeto.net/software/paletton/" target="_blank" rel="noopener">Paletton</a>, <a href="https://alternativeto.net/software/kuler/" target="_blank" rel="noopener">Adobe Color</a>, <a href="https://www.stork.ai/alternatives/coolors" target="_blank" rel="noopener">Coolors</a>, <a href="https://addons.mozilla.org/firefox/addon/color-wheel-tool/" target="_blank" rel="noopener">Color Wheel Tool</a> (Firefox), <a href="https://codeshack.io/color-scheme-generator/" target="_blank" rel="noopener">Color Scheme Generator</a>, de Artistic Color Selector in <a href="https://docs.krita.org/user_manual/gamut_masks.html" target="_blank" rel="noopener">Krita</a>, Paintsight. Geen van alle heeft de mengproef.</li>
+            <li><strong>🧪 Kleurenmenger</strong> — <a href="https://npmjs.com/package/spectral.js" target="_blank" rel="noopener">spectral.js</a> (rekent mee in de Kleurenmenger), <a href="https://github.com/scrtwpns/mixbox" target="_blank" rel="noopener">Mixbox</a> (Secret Weapons, Kubelka-Munk; <a href="https://scrtwpns.com/mixbox/docs/" target="_blank" rel="noopener">docs</a>), <a href="https://github.com/miciwan/PaintMixing" target="_blank" rel="noopener">PaintMixing</a> (Kubelka-Munk met gemeten Kimera-verf, recept zoeken), <a href="https://github.com/lindemeier/PaintMixer" target="_blank" rel="noopener">PaintMixer</a> (Kubelka-Munk, Lindemeier/Gülzow/Deussen 2018), <a href="https://github.com/rubenwiersma/painting_tools" target="_blank" rel="noopener">painting_tools</a> (TU Delft: hyperspectrale scans van historische reconstructies en olieverfpigmenten, Kubelka-Munk), <a href="https://github.com/pwil3058/pcatk" target="_blank" rel="noopener">pcatk</a> (paletplanner, verfreeksen uit gefotografeerde stalen), <a href="https://github.com/milleran41/MixLab" target="_blank" rel="noopener">MixLab</a> (recept uit beeld, offline, MIT), <a href="https://github.com/AndersCarlson/Painters-Palette" target="_blank" rel="noopener">Painter's Palette</a> (44 olieverven, beperkt palet testen), <strong>ArtistAssistApp</strong> (mengen met eigen verfmerken), <a href="https://github.com/Official-Husko/ratio-color-mixer" target="_blank" rel="noopener">ratio-color-mixer</a>, <a href="https://github.com/qvanphong/paint-mixer" target="_blank" rel="noopener">paint-mixer (acryl)</a>, <a href="https://github.com/palette-pickers/paint-mixer" target="_blank" rel="noopener">paint-mixer</a>, <a href="https://github.com/hkmtechnology/pigment-mixing" target="_blank" rel="noopener">pigment-mixing</a>, <a href="https://github.com/thekymchee/Mixbox-Palette-Blending" target="_blank" rel="noopener">Mixbox-Palette-Blending</a>, <a href="https://github.com/awltux/pixelpalette" target="_blank" rel="noopener">pixelpalette</a>; apps: <a href="https://apps.apple.com/us/app/id1431308757" target="_blank" rel="noopener">Real Paint mixing tools</a> (iOS, gemeten spectrale data van Gamblin, Golden, Winsor &amp; Newton e.a.), <a href="https://apps.apple.com/app/id1517758900" target="_blank" rel="noopener">Real Color Mixer</a>, <a href="https://apps.apple.com/app/id6769655280" target="_blank" rel="noopener">Mixable</a>, <a href="https://feedbagel.com/post/huebuddy-ai-powered-paint-mixing-app-for-artists-using-real-pigments" target="_blank" rel="noopener">HueBuddy</a>, <a href="https://artsupplies.kcai.edu/blogs/messages-from-the-kcai-underground/mix-match-and-master-color-with-goldens-digital-co/" target="_blank" rel="noopener">Golden's digitale kleurtool</a>, Artist Tools (Color Mix Finder); discussie: <a href="https://krita-artists.org/t/paint-like-color-mixing-kubelka-munk/78156" target="_blank" rel="noopener">Kubelka-Munk in Krita</a>.</li>
+            <li><strong>🎨 Kleuren Indruk</strong> — geen app gevonden die optische menging op afstand test; achtergrond: <a href="https://www.virtualartacademy.com/?p=6663" target="_blank" rel="noopener">Virtual Art Academy over broken color</a>.</li>
+            <li><strong>🔺 Gamut-masker</strong> — <a href="https://github.com/Wreckstation/AGamutMaskToolFork" target="_blank" rel="noopener">AGamutMaskToolFork</a> (offline fork van de Gamut Mask Tool van Richard Robinson, mypaintingclub.com), <a href="https://docs.krita.org/user_manual/gamut_masks.html" target="_blank" rel="noopener">Krita gamutmaskers</a> (ingebouwd), <a href="https://github.com/mypaint/mypaint/wiki/v1.2-HCY-Wheel-and-Gamut-Mask-Editor" target="_blank" rel="noopener">MyPaint HCY-cirkel met gamutmaskers</a>, <a href="https://github.com/itoudium/colormasktool" target="_blank" rel="noopener">colormasktool</a>, <a href="https://github.com/RodrickJemna/gamut-mask" target="_blank" rel="noopener">gamut-mask</a>, <a href="https://github.com/Yu-RGB555/GamutCut" target="_blank" rel="noopener">GamutCut</a>, <a href="https://alsofungames.itch.io/gamut-color-wheel-masking" target="_blank" rel="noopener">Gamut Color Wheel Masking</a> (itch.io), <a href="https://tips.clip-studio.com/en-us/articles/11618" target="_blank" rel="noopener">Clip Studio-tip</a>, onderzoek: <a href="https://www.epfl.ch/labs/ivrl/wp-content/uploads/2018/08/song_2014_AnInteractiveToolForGamutMasking.pdf" target="_blank" rel="noopener">Song e.a., EPFL 2014</a>; uitleg: <a href="https://muddycolors.com/?p=17435" target="_blank" rel="noopener">Muddy Colors</a>, <a href="https://www.sessions.edu/notes-on-design/color-series-gamut-masks/" target="_blank" rel="noopener">Sessions College</a>. Verwant: ArtistAssistApp Limited palettes.</li>
+            <li><strong>🫙 Glacis over grisaille</strong> — <a href="https://apps.apple.com/us/app/-/id6456409293" target="_blank" rel="noopener">Glaze – oil painting studio</a> (iOS), <a href="https://oldwebsite.art.art/blog/glazeart-the-app-reviving-renaissance-painting" target="_blank" rel="noopener">Glaze.art</a>, <a href="https://www.escapemotions.com/products/rebelle/about" target="_blank" rel="noopener">Rebelle</a> (Escape Motions, digitaal schilderen met realistische natte lagen), <a href="https://github.com/georgina-walsh/painting-lab" target="_blank" rel="noopener">PaintPal</a> (grisaille, imprimatura en verdaccio als ondergrond, geen glacis), <a href="https://github.com/msurguy/watercolor-playground" target="_blank" rel="noopener">watercolor-playground</a> (doorschijnende aquarellagen).</li>
+            <li><strong>🗺️ Glacis per regio</strong> — niets gevonden.</li>
+          </ul>
+          <h3>Nakijken</h3>
+          <ul>
+            <li><strong>🔍 Piramide-check</strong> — <a href="https://github.com/rasii/comp-art" target="_blank" rel="noopener">Comp-Art</a> (GitHub, voor olieverfschilders: doek en referentie uitlijnen, overlay, naast elkaar, zwart-witcontrole, Munsell, tijdlijn met timelapse; komt het dichtst bij), <a href="https://github.com/ugmurthy/compare-images" target="_blank" rel="noopener">compare-images</a> (referentie en schets, automatisch uitlijnen), <a href="https://github.com/BrennanGit/ArtAlign" target="_blank" rel="noopener">ArtAlign</a>, <a href="https://github.com/olive-groves/butterfly_viewer" target="_blank" rel="noopener">Butterfly Viewer</a> (schuifoverlay met gesynchroniseerd zoomen, gemaakt voor schilderijonderzoek: röntgen, XRF), <a href="https://github.com/castlabs/flicker" target="_blank" rel="noopener">flicker</a> (knipperend vergelijken), <a href="https://www.producthunt.com/products/doublecheck-2" target="_blank" rel="noopener">DoubleCheck</a>, <a href="https://apps.apple.com/us/app/-/id1275927763" target="_blank" rel="noopener">Overlay – Figure Drawing Tool</a> (iOS, referentie half doorzichtig over de camera), <a href="https://apps.apple.com/us/app/-/id1490326761" target="_blank" rel="noopener">Drawing Proportions</a> (iOS), Paintsight (vergelijken). Niets gevonden dat laag voor laag een diagnose geeft.</li>
+          </ul>
+          <h3>Theorie</h3>
+          <ul>
+            <li><strong>🌳 Keuzeboom</strong> — geen app-equivalent (lesstof).</li>
+          </ul>
+          <h3>Webcam-overlay: referentie live over je doek</h3>
+          <ul>
+            <li><strong>Camera op de ezel, referentie over het doek</strong> — <a href="https://github.com/raliev/artprojector" target="_blank" rel="noopener">artprojector</a> (Python/OpenCV: USB-camera op het doek op de ezel, perspectief ijken met een geprinte ijkkaart, rechtgetrokken beeld of referentie over het doek gelegd; tweede opstelling met projector die via de camera wordt geijkt; komt het dichtst bij), Da Vinci Eye (<a href="https://davincieyeapp.com/painting-camera/" target="_blank" rel="noopener">schildercamera-opstelling</a>: één toestel als camera boven het werk, een tweede als scherm, gesynchroniseerd).</li>
+            <li><strong>Camera-overlay in de browser (open source)</strong> — <a href="https://github.com/mandlcho/camera-trace" target="_blank" rel="noopener">Camera Trace</a> (Rust/WebAssembly, doorzichtigheid, schaal, draaien, spiegelen, laatste 12 projecten), <a href="https://github.com/deathy/draw-overlay" target="_blank" rel="noopener">draw-overlay</a> (statische PWA, vastzetten, scherm blijft aan, keuze achterlens), <a href="https://github.com/asaadzx/sketchlens" target="_blank" rel="noopener">sketchlens</a> (op een muur, zonder installatie), <a href="https://github.com/rajprajapati2001/AR-Trace-n-Draw" target="_blank" rel="noopener">AR-Trace-n-Draw</a> (camera of scherm als lichtbak); niet open source: <a href="https://gridmakerpro.com/tools/art-projector/" target="_blank" rel="noopener">Art Projector van Grid Maker Pro</a> (gratis, offline na eerste bezoek), <a href="https://traceoverlay.com/" target="_blank" rel="noopener">TraceOverlay</a> (ook grijswaarden, randdetectie en raster).</li>
+            <li><strong>Android (open source)</strong> — <a href="https://github.com/JN0V/TraceGlass" target="_blank" rel="noopener">TraceGlass</a> (F-Droid, GPL-3.0: ArUco-markers op de vier hoeken met perspectiefcorrectie, timelapse), <a href="https://github.com/saptarshidas578/ar_drawing_app" target="_blank" rel="noopener">TraceAR</a> (telefoon als camera lucida, volgt het papier, raster en toonlagen), <a href="https://github.com/veritasX1/LiCida" target="_blank" rel="noopener">LiCida</a> (filters, timelapse, sessies), <a href="https://github.com/hikinokomora/Transparent-art" target="_blank" rel="noopener">Transparent-art</a> (foto eerst naar potloodschets), <a href="https://github.com/Krekker0101/Kashak" target="_blank" rel="noopener">Kashak</a> (Flutter, oppervlak volgen, optioneel AR), <a href="https://github.com/hollowbytez/velum-ar" target="_blank" rel="noopener">VELUM</a> (Sobel-randen, lagen), <a href="https://github.com/Rroosz/lucida" target="_blank" rel="noopener">Lúcida</a>, <a href="https://github.com/Yashaswi-Katta/Lucida" target="_blank" rel="noopener">Lucida</a>, <a href="https://github.com/gunmin20/AR-Tracing" target="_blank" rel="noopener">AR-Tracing</a>, <a href="https://github.com/wnsrn3436/util-art-animation" target="_blank" rel="noopener">util-art-animation</a> (tekening stap voor stap over het papier), <a href="https://github.com/HereLiesAz/GraffitiXR" target="_blank" rel="noopener">GraffitiXR</a> (muurschilderingen, AR met ruimtelijke kaart).</li>
+            <li><strong>Projector op het doek</strong> — <a href="https://github.com/yemelinart/ProjectorTrace" target="_blank" rel="noopener">ProjectorTrace</a> (Android TV-projector, bediening met afstandsbediening), <a href="https://github.com/adamstirtan/projection-mapping" target="_blank" rel="noopener">projection-mapping</a> (web-app, beeld vervormen met versleepbare hoeken, offline), <a href="https://github.com/atullal/projection-mapping" target="_blank" rel="noopener">projection-mapping (album)</a> (automatisch ijken op een kunstwerk, OpenCV), <a href="https://github.com/kamino410/procam-calibration" target="_blank" rel="noopener">procam-calibration</a> (projector en camera samen ijken met gestructureerd licht), <a href="https://github.com/SkylarCastator/promap" target="_blank" rel="noopener">promap</a>.</li>
+            <li><strong>Overlay op je eigen scherm (digitaal overtrekken)</strong> — <a href="https://github.com/UrTexts/DrawOverlay" target="_blank" rel="noopener">DrawOverlay</a> (altijd bovenop, doorzichtig, klikken gaat erdoorheen), <a href="https://github.com/SaranshGupta123/TraceIt" target="_blank" rel="noopener">TraceIt</a>, <a href="https://www.refern.app/blog/how-to-pin-reference-image-on-top" target="_blank" rel="noopener">refern</a> (vastpinnen met doorzichtigheid), <a href="https://github.com/azoyan/tracing-box/" target="_blank" rel="noopener">tracing-box</a> (scherm als lichtbak).</li>
+            <li><strong>Commerciële apps</strong> — <a href="https://apps.apple.com/us/app/-/id1120304868" target="_blank" rel="noopener">Da Vinci Eye</a> (iOS/Android), <a href="https://apps.apple.com/us/app/camera-lucida/id362499096?uo=4" target="_blank" rel="noopener">Camera Lucida: AR Drawing</a> (iOS), <a href="https://traceoverlay.com/" target="_blank" rel="noopener">TraceOverlay</a> (iOS/Android/web), <a href="https://appshunter.io/ios/app/ar-drawing-tracing-projector/id6450997517/similar" target="_blank" rel="noopener">AR Drawing – Tracing Projector</a>, <a href="https://apps.appfollow.io/ios/ar-projector-tracing-drawing/6450824634?country=ag" target="_blank" rel="noopener">AR Projector Tracing &amp; Drawing</a>, <a href="https://apps.apple.com/app/id6450619018" target="_blank" rel="noopener">AR Drawing Sketch: Trace Draw</a>, <a href="https://apps.appfollow.io/ios/ar-sketch-draw-trace/6452471623?country=de" target="_blank" rel="noopener">AR Sketch – Draw &amp; Trace</a>, <a href="https://apps.apple.com/us/app/-/id1275927763" target="_blank" rel="noopener">Overlay – Figure Drawing Tool</a>, <a href="https://cameraoverlay.com/" target="_blank" rel="noopener">Camera Overlay</a> (vorige foto als spookbeeld over de camera, om elk stadium van een schilderij vanuit dezelfde hoek te fotograferen); overzicht: <a href="https://kraftgeek.com/blogs/artist-guide/the-top-3-ar-projector-apps-to-master-your-sketching-skills" target="_blank" rel="noopener">Kraftgeek: top 3 AR-projectorapps</a>, <a href="https://alternativeto.net/software/lucida-camera/" target="_blank" rel="noopener">alternatieven voor Lucida Camera</a>.</li>
+            <li><strong>Optische voorlopers</strong> — de camera lucida (Wollaston, 1806) en de moderne <a href="https://www.pablogarcia.org/neolucida" target="_blank" rel="noopener">NeoLucida</a> van Pablo Garcia en Golan Levin (Kickstarter 2013; <a href="https://collection.sciencemuseumgroup.org.uk/objects/co8645164/neolucida-xl" target="_blank" rel="noopener">NeoLucida XL in het Science Museum</a>); de vergelijkspiegel uit <a href="https://en.wikipedia.org/wiki/Tim%27s_Vermeer" target="_blank" rel="noopener">Tim's Vermeer</a> (2013): een klein spiegeltje op 45° boven het doek, kleur klopt als de rand van de spiegel wegvalt; kritische bespreking: <a href="https://www.essentialvermeer.com/misc/StorkTylerSchechner21.pdf" target="_blank" rel="noopener">Stork, Tyler en Schechner, "Did Tim paint a Vermeer?"</a>.</li>
+          </ul>
+          <h3>Nog niet in Schilder Flow — gevonden op GitHub</h3>
+          <ul>
+            <li><strong>Oefentimer voor gebaarstudies</strong> — <a href="https://github.com/AvaLovelace1/speed-sketch" target="_blank" rel="noopener">speed-sketch</a> (web en desktop), <a href="https://github.com/ronsuthlor3-lab/quickpose" target="_blank" rel="noopener">quickpose</a> (browser), <a href="https://github.com/blendermf/QuickDraw" target="_blank" rel="noopener">QuickDraw</a>, <a href="https://github.com/LeonWGal/GestArt" target="_blank" rel="noopener">GestArt</a>, <a href="https://github.com/adnv3k/GestureSesh" target="_blank" rel="noopener">GestureSesh</a>, <a href="https://github.com/hutnerr/gecko-sketch" target="_blank" rel="noopener">gecko-sketch</a> (met getagde eigen bibliotheek), <a href="https://github.com/mpostument/refboard" target="_blank" rel="noopener">refboard</a> (zelf te hosten, met pigmentgids).</li>
+            <li><strong>Mengrecept uit foto met je eigen verf</strong> — <strong>ArtistAssistApp</strong>, <a href="https://github.com/milleran41/MixLab" target="_blank" rel="noopener">MixLab</a>, <a href="https://github.com/AndersCarlson/Painters-Palette" target="_blank" rel="noopener">Painter's Palette</a>, <a href="https://github.com/miciwan/PaintMixing" target="_blank" rel="noopener">PaintMixing</a>, <a href="https://github.com/pwil3058/pcatk" target="_blank" rel="noopener">pcatk</a>.</li>
+            <li><strong>Imprimatura en verdaccio als ondergrond</strong> — <a href="https://github.com/georgina-walsh/painting-lab" target="_blank" rel="noopener">PaintPal</a>.</li>
+            <li><strong>Schildervolgorde uit een foto (welke vlakken eerst)</strong> — <a href="https://github.com/PauloEnglerOrg/shape-study" target="_blank" rel="noopener">Shape Study</a>.</li>
+            <li><strong>Meet- en richthulpen: passer, schietlood, hoekmeter</strong> — <a href="https://github.com/mahirpc/ArtistHelper" target="_blank" rel="noopener">ArtRef Studio</a>, <a href="https://github.com/rikiyanai/drawloom" target="_blank" rel="noopener">Drawloom</a>, <a href="https://github.com/maartenvanels/Measure-It" target="_blank" rel="noopener">Measure-It</a>, <a href="https://github.com/TomaszDzieduszynski/perspective-measure" target="_blank" rel="noopener">perspective-measure</a>.</li>
+            <li><strong>Perspectiefraster tekenen (verdwijnpunten)</strong> — <a href="https://github.com/El-Ahmed/Perspective-Generator" target="_blank" rel="noopener">Perspective-Generator</a>.</li>
+            <li><strong>Compositiehulplijnen (derden, gulden snede, spiraal, diagonalen)</strong> — <a href="https://github.com/salimadour31-boop/composition-atelier" target="_blank" rel="noopener">composition-atelier</a> (browser, MIT), <a href="https://github.com/xremix/Rule-of-Thirds-Golden-Ratio-online-Overlay" target="_blank" rel="noopener">Rule-of-Thirds-Golden-Ratio-online-Overlay</a>, <a href="https://github.com/ngocquy020196/composition-grid" target="_blank" rel="noopener">Composition-Grid</a> (browserextensie), <a href="https://github.com/Grum999/CompositionHelper" target="_blank" rel="noopener">CompositionHelper</a> (Krita), Painter's Reference Lab (uitsnedes vergelijken).</li>
+            <li><strong>Overtrekken: lichtbak, projector, AR (meer onder Webcam-overlay)</strong> — <a href="https://github.com/azoyan/tracing-box/" target="_blank" rel="noopener">tracing-box</a> (scherm als lichtbak), <a href="https://github.com/saptarshidas578/ar_drawing_app" target="_blank" rel="noopener">TraceAR</a> (telefoon als camera lucida), <a href="https://github.com/rajprajapati2001/AR-Trace-n-Draw" target="_blank" rel="noopener">AR-Trace-n-Draw</a>, <a href="https://github.com/yemelinart/ProjectorTrace" target="_blank" rel="noopener">ProjectorTrace</a> (projector via Android TV), <a href="https://github.com/raliev/artprojector" target="_blank" rel="noopener">artprojector</a>, ArtistAssistApp outlines.</li>
+            <li><strong>3D-hoofd en licht als studiemodel</strong> — <a href="https://github.com/EmanueleFittipaldi/Testa-Asaro" target="_blank" rel="noopener">Testa Asaro</a> (Asaro-vlakkenhoofd belichten en naast een referentiefoto leggen, browser), <a href="https://github.com/Plonq/draw-tools" target="_blank" rel="noopener">draw-tools</a> (Loomis-hoofd, vlakkenhoofd, schedel), <a href="https://github.com/xiataptara/faceref-webgl" target="_blank" rel="noopener">faceref-webgl</a>, <a href="https://github.com/enjmiah/head-visualizer" target="_blank" rel="noopener">head-visualizer</a> (portretbelichtingen), <a href="https://github.com/SickleFire/PaintersBook" target="_blank" rel="noopener">PaintersBook</a> (3D-figuren met instelbaar licht).</li>
+            <li><strong>Portretoefening met gezichtsherkenning (Loomis, ooglijn, notan, schedel)</strong> — <a href="https://github.com/rikiyanai/drawloom" target="_blank" rel="noopener">Drawloom</a>.</li>
+            <li><strong>Kleurmengen oefenen als spel</strong> — <a href="https://github.com/arochat9/color-matching" target="_blank" rel="noopener">Color Match</a> (iPhone).</li>
+            <li><strong>Historische pigmenten herkennen en pigmentkenmerken</strong> — <a href="https://github.com/MuggleBornPadawan/palete-craft" target="_blank" rel="noopener">PaletteCraft</a> (koppelt kleuren aan pigmenten als Pruisisch blauw en vermiljoen; één HTML-bestand), <a href="https://github.com/colleen-love/watercolor-palette-builder" target="_blank" rel="noopener">watercolor-palette-builder</a> (aquarel), <a href="https://github.com/ajmers/palette-scout" target="_blank" rel="noopener">palette-scout</a>.</li>
+            <li><strong>Palet vergelijken met bekende schilderijen</strong> — <a href="https://github.com/itzik123/PaletteAtlas" target="_blank" rel="noopener">PaletteAtlas</a>, <a href="https://github.com/tomasokal/rtist" target="_blank" rel="noopener">rtist</a> (paletten van beroemde schilders, R), <a href="https://github.com/coolwanglu/Krita-Palettes" target="_blank" rel="noopener">Krita-paletten met Zorn-palet</a>.</li>
+            <li><strong>Kleuranalyse van een beeld of video (dominante kleuren, chroma, waardeopbouw)</strong> — <a href="https://github.com/animegolem/color-tool-kmeans" target="_blank" rel="noopener">Color Tool</a> (OKLab k-means, desktop).</li>
+            <li><strong>AI-kritiek op een schilderij</strong> — <a href="https://github.com/ericblue/art-analyzer" target="_blank" rel="noopener">art-analyzer</a> (GPT Vision).</li>
+            <li><strong>Sjabloon/stencil maken</strong> — Artist Tools (Stencil Maker).</li>
+          </ul>
+          <p class="tools-refs-note"><strong>Nergens gevonden, dus eigen aan Schilder Flow:</strong> Kleuren Indruk, Glacis per regio, Piramide-check als diagnose per laag, Keuzeboom, het opbouwplan in het Schilderlogboek, en de Uitsnede maker met vrij plaatsen en overloop.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="lessons-section" class="lessons-section hidden">
+      <div class="lesson-stage" id="lesson-stage" hidden>
+        <div class="lesson-player" id="lesson-player">
+          <button class="lesson-poster" id="lesson-poster" title="Afspelen">
+            <img id="lesson-poster-img" src="https://i.ytimg.com/vi/CZyFHy6MrLc/hqdefault.jpg" alt="">
+            <span class="lesson-play big">▶</span><span class="lesson-extern-note">Speelt af op YouTube ↗</span>
+          </button>
+        </div>
+        <div class="lesson-caption">
+          <span class="lesson-now" id="lesson-now">Les 1 · Introductie</span>
+          <a id="lesson-yt" href="https://youtu.be/CZyFHy6MrLc" target="_blank" rel="noopener">Openen op YouTube ↗</a>
+        </div>
+      </div>
+      <h2 class="tools-group">Alle lessen</h2>
+      <div class="lesson-tiles">
+        <button class="lesson-tile" data-video="CZyFHy6MrLc" data-title="Introductie">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/CZyFHy6MrLc/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 1</span><span class="lesson-name">Introductie</span></span>
+        </button>
+        <button class="lesson-tile" data-video="8ZsbRbkLMfc" data-title="Materiaal">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/8ZsbRbkLMfc/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 2</span><span class="lesson-name">Materiaal</span></span>
+        </button>
+        <button class="lesson-tile" data-video="NPiiPD-Oc8c" data-title="Schilderpiramide">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/NPiiPD-Oc8c/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 3</span><span class="lesson-name">Schilderpiramide</span></span>
+        </button>
+        <button class="lesson-tile" data-video="VCMplGTIXYM" data-title="Compositie">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/VCMplGTIXYM/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 4</span><span class="lesson-name">Compositie</span></span>
+        </button>
+        <button class="lesson-tile" data-video="DKy7cQGNqto" data-title="Tonaliteit">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/DKy7cQGNqto/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 5</span><span class="lesson-name">Tonaliteit</span></span>
+        </button>
+        <button class="lesson-tile" data-video="LOWRFgoFC8E" data-title="Randen">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/LOWRFgoFC8E/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 6</span><span class="lesson-name">Randen</span></span>
+        </button>
+        <button class="lesson-tile" data-video="ga60TDuMPZE" data-title="Kleur">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/ga60TDuMPZE/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 7</span><span class="lesson-name">Kleur</span></span>
+        </button>
+        <button class="lesson-tile" data-video="8Y9RjCcXEds" data-title="Details">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/8Y9RjCcXEds/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 8</span><span class="lesson-name">Details</span></span>
+        </button>
+        <button class="lesson-tile" data-video="_o4ao3J2j6Q" data-title="Creativiteit 1">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/_o4ao3J2j6Q/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 9</span><span class="lesson-name">Creativiteit 1</span></span>
+        </button>
+        <button class="lesson-tile" data-video="e3ai_B_VzHw" data-title="Creativiteit 2">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/e3ai_B_VzHw/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 10</span><span class="lesson-name">Creativiteit 2</span></span>
+        </button>
+        <button class="lesson-tile" data-video="BXLGSflfXUE" data-title="Papier">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/BXLGSflfXUE/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 11</span><span class="lesson-name">Papier</span></span>
+        </button>
+        <button class="lesson-tile" data-video="zxXhj2K3iAs" data-title="Contrast 1">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/zxXhj2K3iAs/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 12</span><span class="lesson-name">Contrast 1</span></span>
+        </button>
+        <button class="lesson-tile" data-video="eruXOnwtoCI" data-title="Contrast 2">
+          <span class="lesson-thumb"><img src="https://i.ytimg.com/vi/eruXOnwtoCI/hqdefault.jpg" alt="" loading="lazy"><span class="lesson-play">▶</span></span>
+          <span class="lesson-meta"><span class="lesson-num">Les 13</span><span class="lesson-name">Contrast 2</span></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <!-- Zijbalk: elk onderdeel als tegel met een live voorbeeld, zoals in Color Study -->
+      <nav class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="kleur" data-title="Origineel (kleur)">
+          <canvas class="tile-thumb" data-thumb="kleur"></canvas><span class="tile-label">Origineel</span>
+        </button>
+        <button class="tab-btn" data-tab="drawing" data-title="Tekening">
+          <canvas class="tile-thumb" data-thumb="drawing"></canvas><span class="tile-label">Tekening</span>
+        </button>
+        <button class="tab-btn" data-tab="notan" data-title="Notan">
+          <canvas class="tile-thumb" data-thumb="notan"></canvas><span class="tile-label">Notan</span>
+        </button>
+        <button class="tab-btn" data-tab="value" data-title="Grijswaarden">
+          <canvas class="tile-thumb" data-thumb="value"></canvas><span class="tile-label">Grijswaarden</span>
+        </button>
+        <button class="tab-btn" data-tab="temperature" data-title="Temperatuur">
+          <canvas class="tile-thumb" data-thumb="temperature"></canvas><span class="tile-label">Temperatuur</span>
+        </button>
+        <button class="tab-btn" data-tab="saturation" data-title="Verzadiging">
+          <canvas class="tile-thumb" data-thumb="saturation"></canvas><span class="tile-label">Verzadiging</span>
+        </button>
+        <button class="tab-btn" data-tab="shape" data-title="Vereenvoudigen">
+          <canvas class="tile-thumb" data-thumb="shape"></canvas><span class="tile-label">Vereenvoudigen</span>
+        </button>
+        <button class="tab-btn" data-tab="edges" data-title="Randen">
+          <canvas class="tile-thumb" data-thumb="edges"></canvas><span class="tile-label">Randen</span>
+        </button>
+        <button class="tab-btn" data-tab="focus" data-title="Focus">
+          <canvas class="tile-thumb" data-thumb="focus"></canvas><span class="tile-label">Focus</span>
+        </button>
+      </nav>
+
+      <div class="stage">
+
+      <!-- ============ ORIGINEEL (KLEUR) ============ -->
+      <section class="tab-panel active" id="panel-kleur">
+        <div class="viewer">
+          <div class="canvas-pair">
+            <figure class="orig-wrap">
+              <div class="canvas-wrap"><canvas id="kleur-canvas"></canvas></div>
+              <figcaption>Origineel</figcaption>
+            </figure>
+            <figure>
+              <div class="canvas-wrap"><canvas id="kleur-result-canvas"></canvas></div>
+              <figcaption>Resultaat</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="sheet">
+          <div id="kleur-palette" class="palette"></div>
+          <div class="controls">
+            <div class="ctrl">
+              <label for="kleur-count">Aantal kleuren <span class="ctrl-val" id="kleur-count-val">5</span></label>
+              <input type="range" id="kleur-count" min="2" max="10" value="5">
+            </div>
+          </div>
+          <button class="download-btn" data-canvas="kleur-result-canvas" data-name="kleuren">⬇ Exporteren</button>
+          <div class="info-block">
+            <h3>Kleur: het palet terugbrengen</h3>
+            <p>
+              Een foto bevat tienduizenden kleuren; een schilder mengt er misschien tien. Door het beeld
+              terug te brengen tot een handvol hoofdkleuren zie je welke kleurmassa's het beeld dragen en
+              welke kleuren eigenlijk variaties op elkaar zijn.
+            </p>
+            <h4>Werken met weinig</h4>
+            <p>
+              Een beroemd voorbeeld is het <strong>Zorn-palet</strong>, toegeschreven aan de Zweed
+              <strong>Anders Zorn</strong>: gele oker, vermiljoen, ivoorzwart en loodwit. Geen echt blauw —
+              het zwart doet in menging met wit dienst als koele tegenkleur. Dat Zorn soms meer kleuren
+              gebruikte, doet niet af aan het idee: met weinig tubes krijg je vanzelf samenhang, omdat alle
+              mengingen uit dezelfde familie komen.
+            </p>
+            <h4>Zo gebruik je dit onderdeel</h4>
+            <p>
+              Zet het aantal kleuren laag en kijk of het beeld nog klopt. De hexcodes onder het beeld zijn
+              geen recept om na te mengen, maar een kaart: welke kleuren overheersen, en in welke
+              verhouding?
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WAARDEN (VALUE STUDY) ============ -->
+      <section class="tab-panel" id="panel-value">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="value-canvas"></canvas>
+            <button class="compare-btn" data-canvas="value-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div id="value-swatches" class="value-swatches"></div>
+        <p class="hint">Tik op een waarde om alle gebieden met die waarde te markeren. Meerdere tegelijk kan ook.</p>
+        <div class="controls">
+          <div class="ctrl">
+            <label>Methode</label>
+            <div class="segmented" id="value-method">
+              <button class="seg-btn" data-val="equal">Gelijke stappen</button>
+              <button class="seg-btn active" data-val="smart">Slim groeperen</button>
+            </div>
+            <p class="method-note" id="value-method-note">Zoekt de natuurlijke groepen in de grijswaarden van deze foto. De niveaus liggen waar de foto zijn tonen heeft.</p>
+          </div>
+          <div class="ctrl">
+            <label for="value-levels">Aantal waarden <span class="ctrl-val" id="value-levels-val">5</span></label>
+            <input type="range" id="value-levels" min="2" max="12" value="5">
+          </div>
+          <div class="ctrl">
+            <label>Verzachten</label>
+            <div class="segmented" data-smooth="value">
+              <button class="seg-btn active" data-val="none">Geen</button>
+              <button class="seg-btn" data-val="subtle">Subtiel</button>
+              <button class="seg-btn" data-val="strong">Sterk</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="value-brightness">Helderheid <span class="ctrl-val" id="value-brightness-val">0</span></label>
+            <input type="range" id="value-brightness" min="-60" max="60" value="0">
+          </div>
+          <div class="ctrl">
+            <label>Weergave</label>
+            <button class="toggle-btn" id="value-showhue">Kleurtint tonen</button>
+          </div>
+        </div>
+
+          <button class="download-btn" data-canvas="value-canvas" data-name="waarden">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Grijswaarden: de grisaille</h3>
+            <p>
+              Wat je hier ziet is in feite een <strong>grisaille</strong> — van het Franse
+              <em>gris</em>, grijs: een voorstelling volledig opgebouwd in grijstinten. Het is een van
+              de oudste hulpmiddelen van de schilder, en het bestond eeuwenlang in twee heel
+              verschillende hoedanigheden: als <em>eindwerk</em> én als <em>tussenstadium</em>.
+            </p>
+
+            <h4>Eerst een kunstwerk op zichzelf</h4>
+            <p>
+              Middeleeuwse handschriften werden vaak in pen en was met een zeer beperkt kleurbereik
+              uitgevoerd; makers als Jean Pucelle en Matthew Paris specialiseerden zich daarin. Giotto
+              gebruikte grisaille in de onderste registers van zijn fresco's in de Scrovegni-kapel: de
+              deugden en ondeugden zijn daar zo strak gemodelleerd dat ze doorgaan voor stenen
+              reliëfs. Dat was precies het idee — grijs met sterke modellering wekt de illusie van
+              beeldhouwwerk.
+            </p>
+            <p>
+              De bekendste toepassing zit op de <strong>buitenluiken van altaarstukken</strong>, zoals
+              bij het Gentse Altaarstuk van de gebroeders Van Eyck. De reden is nuchter en praktisch:
+              de luiken bleven het grootste deel van het jaar dicht en gingen alleen open op
+              feestdagen. De buitenkant was dus wat men doorgaans zag, en die werd in grisaille
+              geschilderd — het imiteerde beeldhouwwerk, hield de pracht van het geopende binnenwerk
+              in reserve, en scheelde kostbare pigmenten. Varianten kregen eigen namen: in bruin heet
+              het <em>brunaille</em>, in groen <em>verdaille</em>.
+            </p>
+            <p>
+              Er was nog een heel praktisch gebruik: Rubens en zijn atelier maakten monochrome
+              schetsen als voorbeeld voor <strong>graveurs</strong>. Wie een prent moest snijden, had
+              niets aan kleur — alleen aan licht en donker.
+            </p>
+
+            <h4>Daarna een stadium in de opbouw</h4>
+            <p>
+              In de Vlaamse werkwijze van de 15e eeuw werd grisaille een <em>fase</em>. De volgorde was
+              ongeveer: ondertekening in houtskool, een getinte <em>imprimatura</em>, dan de
+              monochrome laag, en pas daarna de kleur in dunne, doorschijnende lagen eroverheen. Die
+              monochrome laag heet in het Nederlands de <strong>doodverf</strong> — in het Engels
+              treffend de "dead layer", omdat de gezichten in dat stadium spookachtig bleek en
+              levenloos ogen. Franse academieschilders noemden diezelfde fase grisaille.
+            </p>
+            <p>
+              Waarom die omweg? Twee redenen. Ten eerste <strong>splitst het het probleem</strong>:
+              in de doodverf los je vorm, licht en tekening op zonder je met kleur bezig te houden.
+              Klopt de waardestructuur eenmaal, dan hoeft de kleur die alleen nog te volgen. Ten
+              tweede is er een optische reden: transparante kleur over een lichte ondergrond wint aan
+              lichtkracht, omdat het licht dwars door de glacislaag heen gaat, weerkaatst op de
+              lichte onderlaag en er weer doorheen terugkomt. Diezelfde kleur op een donkere grond
+              oogt dof.
+            </p>
+            <p>
+              Er kleeft ook een bezwaar aan, en dat is goed om te weten. Een grisaille met glacis
+              eroverheen kan gemakkelijk koud en kleurloos worden in de schaduwen, omdat je daar in
+              feite grijs door je kleur heen ziet schemeren. De impressionisten en de latere
+              alla-prima-traditie keerden zich er juist om die reden van af, en schilderden meteen in
+              volle kleur. Beide wegen zijn verdedigbaar — maar wie in kleur begint, moet de
+              waardestructuur in zijn hoofd hebben zitten.
+            </p>
+
+            <h4>Zo gebruik je dit tabblad</h4>
+            <p>
+              Zet het aantal waarden laag — vier of vijf — en kijk of je onderwerp dán nog leesbaar
+              is. Zo niet, dan is je licht-donkerverdeling het probleem, niet je kleur. Tik op een
+              waarde om te zien waar die in het beeld terugkomt: vaak blijken partijen die je voor
+              verschillend hield precies dezelfde waarde te hebben. Zet je vervolgens
+              <strong>Kleurtint tonen</strong> aan, dan zie je de stap van doodverf naar kleur in het
+              klein: dezelfde vereenvoudigde waardestructuur, maar nu met de kleur er weer overheen.
+            </p>
+            <p>
+              <strong>Slim groeperen</strong> legt de grenzen waar de tonen van deze foto echt liggen:
+              een overwegend donkere foto krijgt zo meer onderscheid in het donker.
+              <strong>Gelijke stappen</strong> verdeelt de schaal van zwart tot wit in stappen die voor het oog
+              even groot zijn, zodat elk niveau bij elke foto dezelfde grijswaarde heeft — handig als je met een
+              vaste, vooraf gemengde waardeschaal werkt.
+            </p>
+            <p>
+              De getallen onder de stalen zijn de waargenomen lichtheid, <strong>L*</strong> uit de CIE-kleurruimte
+              Lab: 0 is zwart, 100 is wit. Die maat sluit aan bij de waardeschaal van Albert Munsell (50 is ongeveer
+              Munsell-waarde 5) en is in alle onderdelen van Schilder Flow dezelfde.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TEMPERATUUR ============ -->
+      <section class="tab-panel" id="panel-temperature">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="temperature-canvas"></canvas>
+            <button class="compare-btn" data-canvas="temperature-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div class="legend">
+          <span class="legend-item"><span class="swatch cool"></span> Koel</span>
+          <span class="legend-bar"></span>
+          <span class="legend-item"><span class="swatch warm"></span> Warm</span>
+        </div>
+        <div class="controls">
+          <div class="ctrl">
+            <label for="temp-balance">Balans <span class="ctrl-val" id="temp-balance-val">0</span></label>
+            <input type="range" id="temp-balance" min="-50" max="50" value="0">
+          </div>
+          <div class="ctrl">
+            <label>Verzachten</label>
+            <div class="segmented" data-smooth="temperature">
+              <button class="seg-btn active" data-val="none">Geen</button>
+              <button class="seg-btn" data-val="subtle">Subtiel</button>
+              <button class="seg-btn" data-val="strong">Sterk</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>Weergave</label>
+            <button class="toggle-btn" id="temp-invert">Omkeren</button>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="temperature-canvas" data-name="temperatuur">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Waar staat kleurtemperatuur voor?</h3>
+            <p>
+              De basisregel is kort: <strong>warm licht geeft koele schaduwen, en omgekeerd.</strong>
+              Dat is geen afspraak maar natuurkunde. Direct zonlicht is warm, terwijl de schaduwpartijen
+              worden ingevuld door het blauwe hemellicht — vandaar die blauwviolette schaduwen op een
+              heldere dag. Bij bewolking draait het om: het licht wordt koel en diffuus, en de schaduwen
+              worden juist relatief warmer. Weet je welke van de twee je voor je hebt, dan weet je bij
+              elke opname welke kant je op moet mengen.
+            </p>
+
+            <h4>Temperatuur beschrijft vorm</h4>
+            <p>
+              Waar notan je laat zien of de <em>compositie</em> klopt, laat temperatuur je zien of de
+              <em>vorm</em> klopt. Een bol wordt niet alleen donkerder naar de schaduwkant toe — hij
+              verschuift ook van warm naar koel. Schilder je alleen de donkerte en niet die verschuiving,
+              dan blijft het beeld plat of wordt de kleur grauw. Deze kaart legt elke pixel op de
+              warm–koele as: oranje voor warm, blauw voor koel, met de lichtheid van het origineel eronder
+              zodat je de vormen blijft herkennen.
+            </p>
+
+            <h4>Achtergrond: een eigen compositie-as</h4>
+            <p>
+              <strong>Johannes Itten</strong>, kleurdocent aan het Bauhaus, beschreef in
+              <em>Kunst der Farbe</em> (1961) zeven kleurcontrasten. Het
+              <strong>koud-warmcontrast</strong> staat daar náást het licht-donkercontrast, dus
+              nadrukkelijk als een zelfstandige as om een beeld mee op te bouwen — niet als bijproduct
+              van waarde. Oranjerood geldt bij hem als het warmste punt, blauwgroen als het koudste. Hij
+              koppelde de as aan ruimtelijke werking: koel wijkt terug, warm komt naar voren.
+            </p>
+            <p>
+              Nog verder ging de <strong>Cape Cod School of Art</strong>, in 1899 opgericht door
+              Charles Hawthorne en decennialang voortgezet door <strong>Henry Hensche</strong>. Hun
+              leer: vorm wordt niet beschreven door licht-donker maar door de temperatuursprong bij de
+              overgang van licht naar schaduw. Leerlingen schilderden daar jarenlang niets anders dan
+              gekleurde blokken met een plamuurmes — hele vlakken in licht of schaduw — puur om het oog
+              die verschuiving te leren zien. Hun buitenportretten in fel zonlicht noemden studenten zelf
+              "mudheads", omdat de kleur zo makkelijk modderig werd bij het zoeken naar de juiste
+              temperatuur.
+            </p>
+            <p>
+              De wortels liggen ouder. <strong>Goethe</strong> zette in <em>Zur Farbenlehre</em> (1810)
+              de polariteit al neer als "plus" (geel-rood, actief) tegenover "min" (blauw, passief) — een
+              van de eerste keren dat warm-koel als systematische tegenstelling werd beschreven in plaats
+              van als smaak. En het <strong>atmosferisch perspectief</strong> gaat terug op Leonardo, die
+              beschreef hoe dingen in de verte lichter, koeler en contrastarmer worden.
+            </p>
+
+            <h4>Een aardige omkering</h4>
+            <p>
+              "Kleurtemperatuur" in de natuurkunde werkt precies andersom dan bij schilders. Een
+              kaarsvlam zit rond 1900 kelvin en oogt warm; een blauwe hemel zit rond 10.000 kelvin en
+              oogt koel. Wat de schilder warm noemt, is fysisch juist de láge temperatuur.
+            </p>
+
+            <h4>Zo gebruik je deze kaart</h4>
+            <p>
+              Schuif met <strong>Balans</strong> tot het omslagpunt zichtbaar wordt: je ziet dan welke
+              partijen echt warm zijn en welke alleen warm <em>lijken</em> naast hun buren. Kijk
+              vervolgens of er één temperatuur overheerst met de tegenkleur als accent — dat werkt
+              meestal sterker dan een beeld dat half warm en half koel is. En let op de overgangen:
+              precies daar, op de rand van licht naar schaduw, zit de informatie die je vorm overtuigend
+              maakt.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VERZADIGING ============ -->
+      <section class="tab-panel" id="panel-saturation">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="saturation-canvas"></canvas>
+            <button class="compare-btn" data-canvas="saturation-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div id="sat-swatches" class="value-swatches sat-steps-only"></div>
+        <p class="hint" id="sat-stat"></p>
+        <div class="controls">
+          <div class="ctrl">
+            <label>Weergave</label>
+            <div class="segmented" id="sat-mode">
+              <button class="seg-btn active" data-val="steps">Stappen</button>
+              <button class="seg-btn" data-val="accent">Kleuraccenten</button>
+            </div>
+          </div>
+          <div class="ctrl sat-steps-only">
+            <label for="sat-levels">Aantal stappen <span class="ctrl-val" id="sat-levels-val">4</span></label>
+            <input type="range" id="sat-levels" min="2" max="6" value="4">
+            <p class="range-note">Van neutraal (grijs) via gedempt naar fel (rood). Neutraal is een vaste grens; de andere stappen verdelen de kleuren van deze foto. Tik op een staal om die gebieden te markeren.</p>
+          </div>
+          <div class="ctrl sat-accent-only hidden">
+            <label for="sat-thresh">Drempel <span class="ctrl-val" id="sat-thresh-val">45</span></label>
+            <input type="range" id="sat-thresh" min="5" max="95" value="45">
+            <p class="range-note">← ook de gedempte kleuren &nbsp;·&nbsp; alleen de felste →</p>
+          </div>
+          <div class="ctrl">
+            <label>Verzachten</label>
+            <div class="segmented" data-smooth="saturation">
+              <button class="seg-btn active" data-val="none">Geen</button>
+              <button class="seg-btn" data-val="subtle">Subtiel</button>
+              <button class="seg-btn" data-val="strong">Sterk</button>
+            </div>
+          </div>
+          <div class="ctrl sat-steps-only">
+            <label>Weergave</label>
+            <button class="toggle-btn active" id="sat-keepl">Lichtheid behouden</button>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="saturation-canvas" data-name="verzadiging">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Verzadiging: hoe fel is de kleur?</h3>
+            <p>
+              Een kleur heeft drie eigenschappen: welke kleur het is (de <em>tint</em>), hoe licht of donker
+              (de <em>toonwaarde</em>) en hoe fel of gedempt (de <em>verzadiging</em>, of kleurkracht). De Amerikaanse
+              schilder en docent <strong>Albert Munsell</strong> maakte daar in <em>A Color Notation</em> (1905) drie
+              aparte assen van — <em>hue</em>, <em>value</em> en <em>chroma</em> — en dat systeem wordt nog steeds
+              gebruikt. Grijswaarden en Temperatuur laten de eerste twee zien; dit onderdeel de derde.
+            </p>
+            <h4>Grijs laat kleur zingen</h4>
+            <p>
+              De meeste kleuren in een goed schilderij zijn gedempt. Dat is geen gebrek maar een middel: naast grijs
+              oogt een kleur feller dan hij is. De Franse scheikundige <strong>Michel-Eugène Chevreul</strong>, die
+              als directeur van de verfafdeling van de Gobelins-manufactuur klachten over "doffe" wol moest
+              onderzoeken, ontdekte dat het probleem niet in de verf zat maar in de buren: in <em>De la loi du
+              contraste simultané des couleurs</em> (1839) beschreef hij hoe kleuren elkaar beïnvloeden. Een klein
+              fel accent in een veld van gebroken tonen werkt sterker dan een doek dat overal fel is.
+            </p>
+            <h4>Ruimte en verzadiging</h4>
+            <p>
+              Net als het contrast neemt ook de verzadiging af met de afstand: de lucht tussen jou en een heuvel
+              maakt de kleur grijzer en blauwer. Fel voor en gedempt achter geeft diepte; omgekeerd kan een fel
+              detail in de verte ineens naar voren springen.
+            </p>
+            <h4>Zo gebruik je dit onderdeel</h4>
+            <p>
+              Kijk bij <strong>Stappen</strong> hoeveel van het beeld neutraal of gedempt is, en tik op de felste
+              staal: liggen die plekken bij je brandpunt? Met <strong>Kleuraccenten</strong> blijven alleen de
+              kleuren boven de drempel over — schuif de drempel omhoog tot je de twee of drie plekken overhoudt waar
+              je je zuiverste verf wilt gebruiken.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VORM ============ -->
+      <section class="tab-panel" id="panel-shape">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="shape-canvas"></canvas>
+            <button class="compare-btn" data-canvas="shape-canvas" title="Houd vast om het origineel te zien">🖼</button>
+            <div class="busy hidden" id="shape-busy">Bezig met berekenen…</div>
+          </div>
+        </div>
+        <div class="sheet">
+        <div class="controls">
+          <div class="ctrl">
+            <label>Methode</label>
+            <div class="segmented" id="shape-method">
+              <button class="seg-btn active" data-val="cluster">Clusteren</button>
+              <button class="seg-btn" data-val="graph">Randen</button>
+              <button class="seg-btn" data-val="posterize">Posteriseren</button>
+            </div>
+            <p class="method-note" id="shape-method-note">Groepeert vergelijkbare kleuren tot duidelijke vlakken. Betrouwbare allrounder voor mooie, schilderbare massa's.</p>
+          </div>
+          <div class="ctrl">
+            <label for="shape-details">Detail <span class="ctrl-val" id="shape-details-val">5</span></label>
+            <input type="range" id="shape-details" min="1" max="10" value="5">
+            <p class="range-note">← minder detail (grotere vormen) &nbsp;·&nbsp; meer detail →</p>
+          </div>
+          <div class="ctrl">
+            <label>Verzachten</label>
+            <div class="segmented" data-smooth="shape">
+              <button class="seg-btn active" data-val="none">Geen</button>
+              <button class="seg-btn" data-val="subtle">Subtiel</button>
+              <button class="seg-btn" data-val="strong">Sterk</button>
+            </div>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="shape-canvas" data-name="vereenvoudigd">⬇ Exporteren</button>
+          <div class="info-block">
+            <h3>Vereenvoudigen: denken in vlakken</h3>
+            <p>
+              Details trekken de aandacht, maar een schilderij staat of valt met de grote vormen. Door het
+              beeld te vereenvoudigen tot een paar vlakken zie je de <strong>massa's</strong>: waar ligt het
+              grote donker, waar het licht, en hoe grijpen ze in elkaar?
+            </p>
+            <h4>Uit de landschapsschilderkunst</h4>
+            <p>
+              De Amerikaanse landschapsschilder <strong>Edgar Payne</strong> beschreef in <em>Composition of
+              Outdoor Painting</em> (1941) een reeks grondpatronen voor de verdeling van massa's — met namen
+              als de unster (<em>steelyard</em>), de weegschaal, de O en de S. Het idee erachter: eerst het
+              patroon van de grote vlakken, pas daarna wat er binnen die vlakken gebeurt.
+            </p>
+            <h4>Zo gebruik je dit onderdeel</h4>
+            <p>
+              Zet <strong>Detail</strong> laag en kijk of het beeld nog leesbaar is. Werk je schilderij in dat
+              stadium op: grote vlakken met een brede kwast, en pas als die kloppen de kleinere vormen erin.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TEKENING ============ -->
+      <section class="tab-panel" id="panel-drawing">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="drawing-canvas"></canvas>
+            <button class="compare-btn" data-canvas="drawing-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div class="controls">
+          <div class="ctrl">
+            <label>Stijl</label>
+            <div class="segmented" id="drawing-style">
+              <button class="seg-btn active" data-val="sketch">Schets</button>
+              <button class="seg-btn" data-val="contour">Contouren</button>
+            </div>
+            <p class="method-note" id="drawing-style-note">Zachte potloodlijnen met tonale arcering, zoals een schets in grafiet.</p>
+          </div>
+          <div class="ctrl">
+            <label for="drawing-line">Lijn <span class="ctrl-val" id="drawing-line-val">50</span></label>
+            <input type="range" id="drawing-line" min="0" max="100" value="50">
+            <p class="range-note">← licht &nbsp;·&nbsp; donker →</p>
+          </div>
+          <div class="ctrl hidden" id="drawing-stroke-ctrl">
+            <label for="drawing-stroke">Streek <span class="ctrl-val" id="drawing-stroke-val">50</span></label>
+            <input type="range" id="drawing-stroke" min="0" max="100" value="50">
+            <p class="range-note">← minder &nbsp;·&nbsp; meer →</p>
+          </div>
+          <div class="ctrl">
+            <label>Weergave</label>
+            <button class="toggle-btn" id="drawing-invert">Omkeren</button>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="drawing-canvas" data-name="tekening">⬇ Exporteren</button>
+          <div class="info-block">
+            <h3>Tekening: eerst de lijn</h3>
+            <p>
+              Onder elk schilderij ligt een tekening — ook als je die later niet meer ziet. Dit onderdeel
+              laat alleen de lijn over: de contouren en de grote scheidingen, zonder toon of kleur.
+            </p>
+            <h4>Disegno tegenover colore</h4>
+            <p>
+              In de 16e eeuw werd daar fel over getwist. <strong>Vasari</strong> en de Florentijnen zagen
+              <em>disegno</em> — tekening én ontwerp — als de basis van alle kunst; de Venetianen rond
+              <strong>Titiaan</strong> bouwden hun schilderijen juist op vanuit kleur en verf. Ruim een eeuw
+              later, rond 1670–1700, herhaalde het debat zich in de Franse academie als strijd tussen de
+              "poussinisten" en de "rubenisten". <strong>Ingres</strong> vatte zijn kant samen als
+              "le dessin est la probité de l'art": de tekening is de eerlijkheid van de kunst.
+            </p>
+            <h4>Zo gebruik je dit onderdeel</h4>
+            <p>
+              <em>Schets</em> geeft een zachte potloodweergave met toon, <em>Contouren</em> alleen de harde
+              randen. Gebruik het om de compositie over te zetten op je doek: welke lijnen dragen het beeld,
+              en welke zijn bijzaak?
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ NOTAN ============ -->
+      <section class="tab-panel" id="panel-notan">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="notan-canvas"></canvas>
+            <button class="compare-btn" data-canvas="notan-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div class="controls">
+          <div class="ctrl">
+            <label for="notan-balance">Balans <span class="ctrl-val" id="notan-balance-val">0</span></label>
+            <input type="range" id="notan-balance" min="-80" max="80" value="0">
+            <p class="range-note">← meer middentonen bij licht &nbsp;·&nbsp; bij donker →</p>
+          </div>
+          <div class="ctrl">
+            <label>Verzachten</label>
+            <div class="segmented" data-smooth="notan">
+              <button class="seg-btn active" data-val="none">Geen</button>
+              <button class="seg-btn" data-val="subtle">Subtiel</button>
+              <button class="seg-btn" data-val="strong">Sterk</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>Weergave</label>
+            <button class="toggle-btn" id="notan-invert">Omkeren</button>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="notan-canvas" data-name="notan">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Waar staat notan voor?</h3>
+            <p>
+              <strong>Notan</strong> is een Japans woord (濃淡) dat letterlijk
+              <em>dicht–dun</em> betekent: donker tegenover licht. Het is geen techniek maar een
+              manier van kijken — je beoordeelt of de <em>verdeling</em> van licht en donker in je
+              compositie werkt, los van kleur, detail en alle tussentonen. Daarom wordt het beeld
+              teruggebracht tot precies twee tinten: zwart en wit, meer niet.
+            </p>
+            <h4>Uit de Japanse prentkunst</h4>
+            <p>
+              Het idee komt uit de Japanse prentkunst en kwam in 1899 het westerse kunstonderwijs
+              binnen via <strong>Arthur Wesley Dow</strong> en zijn boek <em>Composition</em>, waarin
+              hij er een van de bouwstenen van compositie van maakte. De gedachte erachter: werkt een
+              schilderij niet als simpel patroon van lichte en donkere vlekken, dan gaat kleur het ook
+              niet redden. Het is dezelfde reden waarom schilders hun ogen half dichtknijpen — je gooit
+              detail en kleur weg om te zien wat er dan nog overblijft.
+            </p>
+
+            <h4>Wat een sterke notan is</h4>
+            <p>
+              Een sterke notan herken je aan vormen die <strong>in elkaar grijpen</strong> — licht en
+              donker vormen samen een boeiend patroon, in plaats van dat het onderwerp los in een leeg
+              vlak zweeft. Let ook op de verhouding: een duidelijk overwicht van licht óf donker werkt
+              meestal sterker dan een beeld dat half-om-half is verdeeld. En kijk of de donkere massa's
+              onderling verbonden zijn tot één doorlopende vorm, in plaats van als losse vlekken over
+              het vlak verspreid te liggen.
+            </p>
+
+            <h4>Zo gebruik je dit tabblad</h4>
+            <p>
+              Schuif met <strong>Balans</strong> heen en weer. De startwaarde ligt op de mediane
+              lichtheid van je foto, dus precies op het punt waar licht en donker elkaar in evenwicht
+              houden; naar links duw je meer middentonen naar het licht, naar rechts naar het donker.
+              Blijft je onderwerp over dat hele bereik herkenbaar, dan zit je licht-donkerverdeling
+              goed. Valt het bij elke stand uit elkaar, dan is dát je probleem — en geen kleur die je
+              er later overheen legt, gaat het repareren.
+            </p>
+            <p>
+              Zet <strong>Verzachten</strong> op subtiel of sterk om ruis en kleine details weg te
+              nemen; je houdt dan de grote massa's over in plaats van korrelige spikkels. Dat is de
+              digitale versie van het half dichtknijpen van je ogen.
+            </p>
+            <p>
+              <strong>Omkeren</strong> is meer dan een aardigheidje. Door zwart en wit te verwisselen
+              zie je hetzelfde patroon met verse ogen, en let je opeens op de vorm van de <em>negatieve
+              ruimte</em> — de lege stukken tussen je onderwerpen. Een compositie die ook omgekeerd
+              overeind blijft, is doorgaans een sterke. Gebruik dit alles als sneltest vóór je begint:
+              werkt het patroon niet, verplaats dan iets — beter nu dan halverwege het schilderen.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RANDEN ============ -->
+      <section class="tab-panel" id="panel-edges">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="edges-canvas"></canvas>
+            <button class="compare-btn" data-canvas="edges-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div class="legend edge-legend">
+          <span class="legend-item"><span class="swatch" style="background:#cd202c"></span> Hard</span>
+          <span class="legend-item"><span class="swatch" style="background:#f29618"></span> Zacht</span>
+          <span class="legend-item"><span class="swatch" style="background:#2468de"></span> Verloren</span>
+        </div>
+        <p class="hint">Rood = hard, oranje = zacht, blauw = verloren (de kleur verschilt, de lichtheid bijna niet).</p>
+        <div class="controls">
+          <div class="ctrl">
+            <label for="edges-sens">Gevoeligheid <span class="ctrl-val" id="edges-sens-val">5</span></label>
+            <input type="range" id="edges-sens" min="1" max="10" value="5">
+            <p class="range-note">← alleen de sterkste randen &nbsp;·&nbsp; ook de fijne randen →</p>
+          </div>
+          <div class="ctrl">
+            <label for="edges-bias">Hard of zacht <span class="ctrl-val" id="edges-bias-val">0</span></label>
+            <input type="range" id="edges-bias" min="-50" max="50" value="0">
+            <p class="range-note">← eerder zacht &nbsp;·&nbsp; eerder hard →</p>
+          </div>
+          <div class="ctrl">
+            <label>Tonen</label>
+            <div class="edge-toggles" id="edges-show">
+              <button class="toggle-btn active" data-kind="hard">Hard</button>
+              <button class="toggle-btn active" data-kind="soft">Zacht</button>
+              <button class="toggle-btn active" data-kind="lost">Verloren</button>
+            </div>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="edges-canvas" data-name="randen">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Randen: hard, zacht en verloren</h3>
+            <p>
+              Een rand is de plek waar twee vormen elkaar raken. Hoe die overgang geschilderd is — scherp, zacht of
+              helemaal opgelost — bepaalt voor een groot deel hoe het oog door een schilderij loopt. Harde randen
+              trekken de blik; zachte randen laten hem doorglijden; verloren randen laten twee vormen in elkaar
+              overgaan.
+            </p>
+            <h4>Wat de kaart laat zien</h4>
+            <p>
+              <strong>Rood</strong> is hard: de hele overgang zit in een paar pixels. <strong>Oranje</strong> is
+              zacht: de overgang is uitgesmeerd over een breder stuk. <strong>Blauw</strong> is verloren: aan beide
+              kanten verschilt de kleur, maar de lichtheid bijna niet — knijp je je ogen dicht, dan verdwijnt de
+              rand. Precies daar kun je in verf een rand laten wegvallen zonder dat de vorm verloren gaat.
+            </p>
+            <h4>Uit de praktijk</h4>
+            <p>
+              Leonardo noemde het wegsmelten van randen <em>sfumato</em> — "in rook opgegaan": bij de
+              <em>Mona Lisa</em> zijn mondhoeken en ooghoeken zo zacht dat de uitdrukking niet vast te pinnen is.
+              In het atelieronderwijs heet het samenspel <em>verloren en gevonden randen</em>, en schilders als
+              <strong>Richard Schmid</strong> (<em>Alla Prima</em>, 1998) rekenen randen tot de hoofdzaken van het
+              schilderen, naast tekening, waarde en kleur. Een vuistregel: de hardste randen horen bij het
+              brandpunt, en in de schaduw worden randen zachter dan in het licht.
+            </p>
+            <h4>Zo gebruik je dit onderdeel</h4>
+            <p>
+              Kijk waar de rode lijnen liggen: staan ze waar je de aandacht wilt hebben? Harde randen overal
+              maken een beeld onrustig en "uitgeknipt". Zet dan <strong>Hard</strong> en <strong>Zacht</strong> uit
+              en kijk naar de blauwe randen: dat zijn de plekken waar je kunt laten wegvallen.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ FOCUS ============ -->
+      <section class="tab-panel" id="panel-focus">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="focus-canvas" class="focus-target"></canvas>
+            <button class="compare-btn" data-canvas="focus-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <p class="hint" id="focus-hint">Beweeg over het beeld: waar je cursor is, wordt het scherp. Klik om het focuspunt vast te zetten, scroll om de cirkel groter of kleiner te maken.</p>
+        <div class="controls">
+          <div class="ctrl">
+            <label for="focus-size">Grootte <span class="ctrl-val" id="focus-size-val">22</span></label>
+            <input type="range" id="focus-size" min="4" max="70" value="22">
+            <p class="range-note">← kleine cirkel &nbsp;·&nbsp; grote cirkel →</p>
+          </div>
+          <div class="ctrl">
+            <label for="focus-blur">Vervaging <span class="ctrl-val" id="focus-blur-val">5</span></label>
+            <input type="range" id="focus-blur" min="1" max="10" value="5">
+          </div>
+          <div class="ctrl">
+            <label for="focus-feather">Overgang <span class="ctrl-val" id="focus-feather-val">50</span></label>
+            <input type="range" id="focus-feather" min="0" max="100" value="50">
+            <p class="range-note">← harde rand &nbsp;·&nbsp; zachte overgang →</p>
+          </div>
+          <div class="ctrl">
+            <label for="focus-dark">Verdonkeren <span class="ctrl-val" id="focus-dark-val">0</span></label>
+            <input type="range" id="focus-dark" min="0" max="90" value="0">
+            <p class="range-note">Maakt alles buiten het focuspunt donkerder.</p>
+          </div>
+          <div class="ctrl">
+            <label for="focus-vignet">Vignet <span class="ctrl-val" id="focus-vignet-val">0</span></label>
+            <input type="range" id="focus-vignet" min="0" max="100" value="0">
+            <p class="range-note">Verdonkert het beeld vanuit de vier hoeken.</p>
+          </div>
+          <div class="ctrl">
+            <label>Focuspunt</label>
+            <button class="toggle-btn" id="focus-pin">Vastgezet</button>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="focus-canvas" data-name="focus">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Focus: waar kijkt de kijker?</h3>
+            <p>
+              Een oog ziet maar een heel klein stukje scherp: de <strong>fovea</strong>, het gele
+              vlekje in het netvlies, beslaat nog geen twee graden van het blikveld. Al het andere
+              zie je vaag, en je hersenen vullen het aan. Een schilderij dat overal even scherp is,
+              gedraagt zich daarom anders dan hoe we kijken — het oog weet niet waar het moet landen.
+            </p>
+            <h4>Scherp en onscherp als keuze</h4>
+            <p>
+              Veel schilders legden de scherpte bewust op één plek. Bij <strong>Velázquez</strong>
+              lossen handen en gewaden aan de rand van het beeld op in losse streken, terwijl het gezicht
+              uitgewerkt is. <strong>Eugène Carrière</strong> ging nog verder: zijn figuren komen uit een
+              bruine nevel tevoorschijn en alleen gezicht en handen krijgen vorm. In de lespraktijk heet
+              dat werken met <em>verloren en gevonden randen</em>: een harde rand trekt de blik, een
+              zachte rand laat hem verder glijden.
+            </p>
+            <h4>Verdonkeren en vignet</h4>
+            <p>
+              Verdonkeren rond het focuspunt is wat het licht bij <strong>Rembrandt</strong> en de
+              caravaggisten doet: het onderwerp staat in het licht, de rest zakt weg. Het vignet — donkere
+              hoeken — kent iedereen uit de vroege fotografie, waar lenzen van nature minder licht in de hoeken
+              gaven. Fotografen en schilders gebruiken het sindsdien ook bewust, om de blik naar het midden te
+              sturen.
+            </p>
+            <h4>Zo gebruik je dit tabblad</h4>
+            <p>
+              Beweeg over je foto en zoek het punt waar je het schilderij wilt laten "landen". Werkt
+              het beeld als alleen dat stuk scherp is? Dan weet je waar je je detail en je hardste randen
+              moet leggen — en waar je los mag laten. Klik om het punt vast te zetten en vergelijk met
+              het origineel ernaast.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      </div><!-- /stage -->
+
+      <!-- Onderbalk: acties voor het actieve onderdeel, zoals in Color Study -->
+      <footer class="bottombar">
+        <span class="bar-status" id="export-all-status" role="status" aria-live="polite"></span>
+        <div class="bar-actions">
+          <button class="bar-btn active" id="orig-btn" title="Origineel naast het resultaat tonen of verbergen">
+            <span class="bar-icon">◧</span><span>Origineel</span>
+          </button>
+          <button class="bar-btn" id="info-btn" title="Achtergrond en uitleg tonen">
+            <span class="bar-icon">ⓘ</span><span>Info</span>
+          </button>
+          <button class="bar-btn" id="export-btn" title="Deze weergave als PNG opslaan">
+            <span class="bar-icon">⇪</span><span>Exporteren</span>
+          </button>
+          <button class="bar-btn" id="export-all-btn" title="Alle stappen met hun huidige instellingen als afbeeldingen in één nieuwe map opslaan">
+            <span class="bar-icon">▦</span><span>Alle stappen</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <canvas id="source-canvas" hidden></canvas>
+
+  <script src="script-v2.js"></script>
+</body>
+</html>
