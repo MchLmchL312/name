@@ -2034,26 +2034,4 @@
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
   }
 
-  /* Collage & Embleem (collage-maker/) hoort bij een eigen Python-server
-     (werkruimte_server.py, localhost:8766; 8765 is de workflowserver).
-     Antwoordt daar echt de collageserver, dan opent de tegel de serverversie
-     (werkmap, slimme lasso, wegwerken); anders het bestand zelf. */
-  const collageTile = document.getElementById("collage-tile");
-  if (collageTile) {
-    collageTile.addEventListener("click", ev => {
-      ev.preventDefault();
-      const lokaal = collageTile.href;
-      const server = "http://127.0.0.1:8766";
-      const w = window.open("", "_blank");
-      const ga = url => { if (w) w.location.href = url; else window.open(url, "_blank"); };
-      const stop = new AbortController();
-      const timer = setTimeout(() => stop.abort(), 700);
-      fetch(server + "/__ptp_ping__", { cache: "no-store", signal: stop.signal })
-        .then(r => r.json())
-        .then(d => ga(d && d.app === "ptp-collage-werkruimte-v4" ? server + "/collage-embleem.html" : lokaal))
-        .catch(() => ga(lokaal))
-        .finally(() => clearTimeout(timer));
-    });
-  }
-
 })();

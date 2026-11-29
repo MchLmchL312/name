@@ -60,23 +60,6 @@
         .layout-actions { display: flex; gap: 6px; }
 
         /* 28 okt: workflow, bewerkte collage terugzetten */
-        .ptp-terug { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
-        .ptp-terug span { color: #30353a; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ptp-terug button {
-            border: 1px solid #1e7e34;
-            border-radius: 5px;
-            background: var(--success-color);
-            color: #fff;
-            padding: 8px 12px;
-            font: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .ptp-terug button:hover { background: #218838; }
-        .ptp-terug button:disabled { opacity: .6; cursor: wait; }
-        .ptp-terug[hidden] { display: none; }
 
         .layout-actions button,
         .sidebar-tabs button {
@@ -855,10 +838,6 @@
 
     <header id="workspace-toolbar">
         <h1>Collage &amp; Embleem</h1>
-        <div class="ptp-terug" id="ptpTerug" hidden>
-            <span id="ptpTerugInfo"></span>
-            <button id="ptpTerugBtn" type="button" title="Zet deze compositie terug in de workflow, op de plek van de collage. Het origineel blijft daar bewaard.">&#8617; Terug naar de workflow</button>
-        </div>
         <div class="layout-actions" role="group" aria-label="Werkruimte indelen">
             <button id="toggleLeftPanelBtn" type="button" aria-controls="left-sidebar" aria-expanded="true">Beelden &amp; lagen</button>
             <button id="toggleRightPanelBtn" type="button" aria-controls="right-sidebar" aria-expanded="true">Gereedschap</button>
@@ -927,7 +906,6 @@
             <button id="editBackgroundBtn" style="display:none;">Bewerk Achtergrond</button>
             <button id="addImageBtn">Afbeelding toevoegen</button>
             <button id="removeBgPrepBtn">Achtergrond verwijderen</button>
-            <button id="removeObjectBtn">Element wegvegen</button>
             <button id="addTextBtn">Tekstvak toevoegen</button>
             <button id="addEmblemBtn">Embleem toevoegen</button>
         </div>
@@ -961,8 +939,6 @@
             <button id="saveAsBtn">Opslaan als...</button>
             <button id="saveImageBtn">Opslaan als PNG</button>
             <button id="saveJpgBtn">Opslaan als JPG</button>
-            <button id="sendSplitterBtn">Naar Splitter</button>
-            <button id="sendAestheticBtn">Naar Aesthetic</button>
             <button id="sendClairBtn">Naar Clair-Obscura</button>
         </div>
     </div>
@@ -1909,7 +1885,6 @@
         document.getElementById('bringForwardBtn').onclick = () => { const obj = canvas.getActiveObject(); if (obj) { canvas.bringForward(obj); canvas.renderAll(); saveState({ type: 'layerMoved' }); updateLayersPanel(); } };
         document.getElementById('sendBackBtn').onclick = () => { const obj = canvas.getActiveObject(); if (obj) { canvas.sendBackwards(obj); canvas.renderAll(); saveState({ type: 'layerMoved' }); updateLayersPanel(); } };
         document.getElementById('removeBgPrepBtn').onclick = openBackgroundEditor;
-        document.getElementById('removeObjectBtn').onclick = openObjectRemovalEditor;
         document.getElementById('chooseWorkspaceBtn').onclick = chooseWorkspace;
         document.getElementById('workspaceChooseSmallBtn').onclick = chooseWorkspace;
         document.getElementById('workspaceRefreshBtn').onclick = refreshAssetLibrary;
@@ -1948,34 +1923,7 @@
         };
         document.getElementById('saveImageBtn').onclick = () => saveComposite('png');
         document.getElementById('saveJpgBtn').onclick = () => saveComposite('jpg');
-        document.getElementById('sendSplitterBtn').onclick = () => sendCompositeToTool('beeld_splitter.html', 'Beeld Splitter');
-        document.getElementById('sendAestheticBtn').onclick = () => sendCompositeToTool('aesthetic_filter_studio.html', 'Aesthetic Filter Studio');
-        /* via de workflow (poort 8765) gaat de compositie naar stap 2 en Flux clair-obscur. */
-        const viaPtpWorkflow = location.port === '8765';
-        if (viaPtpWorkflow) document.getElementById('sendClairBtn').textContent = 'Naar Flux clair-obscur (stap 2)';
-        document.getElementById('sendClairBtn').onclick = () => viaPtpWorkflow
-            ? naarFluxClairObscur()
-            : sendCompositeToTool('clair_obscura_studio.html', 'Clair-Obscura Studio');
-
-        async function naarFluxClairObscur() {
-            const id = new URLSearchParams(location.search).get('ptp') || '';
-            const venster = window.open('about:blank', '_blank');
-            try {
-                const beeld = exportCompositeDataURL('png');
-                const r = await fetch('/api/collagemaker-flux', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id, beeld, sterkte: 'sterk' })
-                });
-                const antwoord = await r.json();
-                if (!r.ok || antwoord.fout) throw new Error(antwoord.fout || r.status);
-                showWorkspaceToast(`${antwoord.naam} staat in stap 2; Flux clair-obscur loopt`);
-                if (venster) venster.location.href = '/workflow.html#stap2'; else window.open('/workflow.html#stap2', '_blank');
-            } catch (err) {
-                if (venster) venster.close();
-                console.error(err);
-                alert(`Naar Flux clair-obscur mislukt: ${err.message || err}`);
-            }
-        }
+        document.getElementById('sendClairBtn').onclick = () => sendCompositeToTool('../Claire_Obscure_App/clair_obscura_studio.html', 'Clair-Obscura Studio');
 
         // === Opslaan (PNG/JPG) met map-keuze (File System Access API) ===
         function dataURLToBlob(dataURL) {
@@ -3271,61 +3219,7 @@
         saveState({ type: 'initial' });
         updateUndoRedoButtons();
         updateLayersPanel();
-        /* ?ptp=<nummer> opent die collage uit stap 1 als losse lagen (landschap = achtergrond,
-           ingewand en lichamen verschuifbaar). De werkmap wordt dan niet automatisch gekoppeld,
-           zodat een bestaand project daar niet wordt overschreven. */
-        const ptpCollage = new URLSearchParams(location.search).get('ptp');
-        if (ptpCollage) laadPtpCollage(ptpCollage); else restoreWorkspace();
-
-        /* 28 okt: '↩ Terug naar de workflow' zet de bewerkte compositie terug in stap 1 (op de plek van de collage)
-           en bewaart het project, zodat '✎ bewerk' de volgende keer verdergaat waar je was. */
-        if (ptpCollage) {
-            document.getElementById('ptpTerug').hidden = false;
-            document.getElementById('ptpTerugInfo').textContent = `Collage ${ptpCollage}`;
-            document.getElementById('ptpTerugBtn').onclick = ptpTerugzetten;
-        }
-
-        async function ptpTerugzetten() {
-            const knop = document.getElementById('ptpTerugBtn');
-            knop.disabled = true;
-            try {
-                const beeld = exportCompositeDataURL('png');
-                const r = await fetch('/api/collage-terugzetten', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: ptpCollage, beeld, project: getProjectData() })
-                });
-                const antwoord = await r.json().catch(() => ({}));
-                if (!r.ok || antwoord.fout) throw new Error(antwoord.fout || r.status);
-                try { new BroadcastChannel('ptp-collage').postMessage({ soort: 'teruggezet', id: ptpCollage, tijd: antwoord.bewerkt && antwoord.bewerkt.tijd }); } catch (e) {}
-                setWorkspaceStatus(`Collage ${ptpCollage} staat bewerkt terug in stap 1. Je kunt dit tabblad sluiten, of verder bewerken en opnieuw terugzetten.`, 'ready');
-                showWorkspaceToast(`Collage ${ptpCollage} staat bewerkt terug in de workflow`);
-                knop.innerHTML = '&#10003; Teruggezet &middot; opnieuw';
-            } catch (err) {
-                console.error(err);
-                alert(`Terugzetten mislukt: ${err.message || err}\nStaat Open workflow.bat aan?`);
-            } finally {
-                knop.disabled = false;
-            }
-        }
-
-        async function laadPtpCollage(id) {
-            try {
-                setWorkspaceStatus(`Collage ${id} laden…`, 'warning');
-                const r = await fetch('/api/collage-lagen?id=' + encodeURIComponent(id), { cache: 'no-store' });
-                const project = await r.json();
-                if (!r.ok || project.fout) throw new Error(project.fout || r.status);
-                await loadProjectData(project);
-                document.title = `Collage ${id} · Collage maker`;
-                setWorkspaceStatus(project.bewerkt
-                    ? `Collage ${id}: je vorige bewerking. Klaar? Rechtsboven ↩ Terug naar de workflow.`
-                    : `Collage ${id}: landschap als achtergrond, ingewand en lichamen los te verplaatsen. Klaar? Rechtsboven ↩ Terug naar de workflow.`, 'ready');
-                showWorkspaceToast(project.bewerkt ? `Collage ${id}: verder met je vorige bewerking` : `Collage ${id} geopend als lagen`);
-            } catch (err) {
-                console.error(err);
-                setWorkspaceStatus(`Collage ${id} niet geladen: ${err.message || err}`, 'warning');
-                alert(`De collage ${id} kon niet worden geladen: ${err.message || err}\nStaat Open workflow.bat aan?`);
-            }
-        }
+        restoreWorkspace();
 
         /* ========================================================= */
         /* === EMBLEEM EDITOR LOGICA                             === */

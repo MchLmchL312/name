@@ -24,9 +24,6 @@
 
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    .ai-preview { width: 100%; max-height: 300px; object-fit: contain; background: #111; border-radius: 8px; margin: 10px 0; }
-    #aiPrompt { width: 100%; min-height: 100px; resize: vertical; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; font-size: 12px; }
-    .ai-link { color: var(--accent-2); }
 
     body {
       margin: 0;
@@ -378,7 +375,6 @@
           <label class="file-btn primary" for="fileInput">Open afbeelding</label>
           <input id="fileInput" type="file" accept="image/*" />
           <button id="exportBtn" class="good" disabled>Exporteer PNG</button>
-          <button id="sendAestheticBtn" disabled>Naar Aesthetic</button>
         </div>
       </header>
 
@@ -420,34 +416,11 @@
     </main>
 
     <aside>
-      <section class="section" id="aiSection" hidden>
-        <h2>AI-lichtvoorstel · IC-Light</h2>
-        <p class="hint">Via jouw <a class="ai-link" href="#" target="_blank" rel="noopener noreferrer">Hugging Face Space</a>. Je foto wordt daar verwerkt. AI kan details, vormen en achtergrond veranderen. Resultaat maximaal 768 px per zijde.</p>
-        <label class="control"><span>Lichtbeschrijving</span><textarea id="aiPrompt" maxlength="2000">Dramatic chiaroscuro, strong directional light from the left, deep shadows, dark background, sculptural forms, rich tonal contrast. Preserve the original subjects and composition.</textarea></label>
-        <label class="control"><span>Lichtrichting</span><select id="aiDirection"><option value="Left Light">Links</option><option value="Right Light">Rechts</option><option value="Top Light">Boven</option><option value="Bottom Light">Onder</option><option value="Ambient">Omgevingslicht</option></select></label>
-        <label class="control"><span>Variatienummer · ander nummer = ander voorstel</span><input id="aiSeed" type="number" min="0" max="2147483647" step="1" value="12345"></label>
-        <label class="check-row"><input id="aiMono" type="checkbox"><span>Zwart-wit</span></label>
-        <div class="row"><button id="aiCheck">Verbinding controleren</button><button id="aiGenerate" class="primary" disabled>Lichtvoorstel maken</button><button id="aiCancel" hidden>Wachten annuleren</button></div>
-        <p id="aiStatus" class="hint" role="status">Start ‘Start lichthulp.bat’ in deze map en controleer de verbinding.</p>
-        <img id="aiPreview" class="ai-preview" alt="Nieuw AI-lichtvoorstel" hidden>
-        <div class="row"><button id="aiApply" disabled>Voorstel gebruiken</button><button id="aiRestore" disabled>Terug naar oorspronkelijke foto</button></div>
-        <p class="hint">Na ‘Voorstel gebruiken’ kun je verder met de regelaars en PNG exporteren. De oorspronkelijke foto blijft bereikbaar. Annuleren stopt het wachten; een gestarte GPU-taak kan nog afronden.</p>
-        <details class="hint"><summary>Lokale verbinding</summary><p>Gebruik eenmalig <b>Aanmelding instellen.bat</b> met een apart token voor Clair-Obscura. Dit wordt versleuteld opgeslagen voor jouw Windows-gebruiker; andere Hugging Face-aanmeldingen blijven behouden. Dubbelklik daarna op <b>Start lichthulp.bat</b>. Stoppen: <b>Stop lichthulp.bat</b>.</p></details>
-      </section>
       <section class="section">
         <h2>Onderwerpmasker</h2>
-        <div class="auto-row">
-          <select id="segmentMode" aria-label="Onderwerpmodel">
-            <option value="general">Algemeen onderwerp</option>
-            <option value="person">Mens / lichaam</option>
-          </select>
-          <button id="autoSegmentBtn" class="primary" title="Sneltoets A" disabled>Onderwerp herkennen</button>
-        </div>
-
         <h3>Tekenen en corrigeren</h3>
         <div class="tool-grid" id="maskToolGrid">
           <button data-tool="lasso" title="Sneltoets L" disabled>Directe lasso</button>
-          <button data-tool="smart-lasso" title="Sneltoets S" disabled>Slimme lasso</button>
           <button data-tool="brush-add" title="Sneltoets B" disabled>Penseel +</button>
           <button data-tool="brush-remove" title="Sneltoets N" disabled>Penseel −</button>
         </div>
@@ -476,8 +449,8 @@
           <span class="control-line"><span>Randzachtheid</span><span class="value" id="maskFeatherValue"></span></span>
           <input id="maskFeather" type="range" min="0" max="40" value="4" />
         </label>
-        <p class="hint">Directe lasso gebruikt precies jouw vorm. Slimme lasso zoekt binnen die grove vorm naar de echte objectrand. Corrigeer daarna met de plus- en minpenselen.</p>
-        <p class="hint">Sneltoetsen: <b>L</b> directe lasso, <b>S</b> slimme lasso, <b>B</b> penseel +, <b>N</b> penseel −, <b>A</b> onderwerp herkennen, <b>X</b> omkeren, <b>H</b> masker tonen of verbergen, <b>V</b> vignetcentrum, <b>[</b> en <b>]</b> penseelgrootte, <b>Esc</b> gereedschap loslaten, <b>Ctrl+Z</b> ongedaan, <b>Ctrl+Y</b> opnieuw. Zoomen met het muiswiel of <b>+</b> <b>−</b> <b>0</b>; verschuiven met de middelste muisknop of Alt-slepen. Houd de <b>spatiebalk</b> ingedrukt om het origineel te zien.</p>
+        <p class="hint">Directe lasso gebruikt precies jouw vorm. Corrigeer daarna met de plus- en minpenselen.</p>
+        <p class="hint">Sneltoetsen: <b>L</b> directe lasso, <b>B</b> penseel +, <b>N</b> penseel −, <b>X</b> omkeren, <b>H</b> masker tonen of verbergen, <b>V</b> vignetcentrum, <b>[</b> en <b>]</b> penseelgrootte, <b>Esc</b> gereedschap loslaten, <b>Ctrl+Z</b> ongedaan, <b>Ctrl+Y</b> opnieuw. Zoomen met het muiswiel of <b>+</b> <b>−</b> <b>0</b>; verschuiven met de middelste muisknop of Alt-slepen. Houd de <b>spatiebalk</b> ingedrukt om het origineel te zien.</p>
       </section>
 
       <section class="section">
@@ -674,7 +647,7 @@
       </section>
 
       <section class="section">
-        <p class="hint">Werkvolgorde: Collage → Clair-Obscura → Aesthetic. Selectie en effecten blijven lokaal in deze browserwerkruimte.</p>
+        <p class="hint">Selectie en effecten blijven lokaal in deze browserwerkruimte.</p>
       </section>
     </aside>
   </div>
@@ -724,9 +697,6 @@
     const exportBtn = byId('exportBtn');
     const exportHint = byId('exportHint');
     const fullResExport = byId('fullResExport');
-    const sendAestheticBtn = byId('sendAestheticBtn');
-    const autoSegmentBtn = byId('autoSegmentBtn');
-    const segmentMode = byId('segmentMode');
     const undoMaskBtn = byId('undoMaskBtn');
     const redoMaskBtn = byId('redoMaskBtn');
     const invertMaskBtn = byId('invertMaskBtn');
@@ -752,7 +722,6 @@
     const deletePresetBtn = byId('deletePresetBtn');
     const handoffKey = 'ptp-image-workflow:handoff';
     const presetKey = 'clair-obscura:recepten';
-    const workspaceServerId = 'ptp-collage-werkruimte-v4';
     const maxWorkWidth = 1280;
     const maxWorkHeight = 900;
     const maxExportPixels = 20e6;
@@ -806,7 +775,6 @@
     const toolMessages = {
       none: 'Kies een masker-gereedschap.',
       lasso: 'Teken een gesloten vorm; deze wordt direct het nieuwe onderwerpmasker.',
-      'smart-lasso': 'Teken grof rond het onderwerp; de lokale server verfijnt daarna de rand.',
       'brush-add': 'Schilder delen bij het onderwerp.',
       'brush-remove': 'Schilder delen uit het onderwerp weg.',
       'vignette-center': 'Sleep op het beeld om centrum 1 van het vignet te verplaatsen.',
@@ -931,12 +899,6 @@
     function setStatus(text, kind = '') {
       statusText.textContent = text;
       statusText.className = `badge${kind ? ` ${kind}` : ''}`;
-    }
-
-    function setBusy(busy) {
-      autoSegmentBtn.disabled = busy || !imageLoaded;
-      autoSegmentBtn.textContent = busy ? 'Masker berekenen…' : 'Onderwerp herkennen';
-      segmentMode.disabled = busy;
     }
 
     function fitSize(width, height) {
@@ -1087,7 +1049,6 @@
       Object.entries(defaults).forEach(([key, value]) => {
         controls[key].value = value;
       });
-      segmentMode.value = 'general';
       hardClip.checked = false;
       dither.checked = true;
       lightEnabled.checked = false;
@@ -2021,55 +1982,6 @@
       markMaskChanged();
     }
 
-    async function requestSegment(mode, hintCanvas = null) {
-      if (!imageLoaded) return;
-      const serial = ++requestSerial;
-      setBusy(true);
-      setStatus(
-        mode === 'grabcut'
-          ? 'Slimme lasso wordt lokaal verfijnd…'
-          : 'Lokaal onderwerpmodel wordt geladen; de eerste keer kan langer duren…',
-        'busy'
-      );
-      try {
-        if (location.protocol === 'file:') {
-          throw new Error('Open Clair-Obscura via de lokale controller voor lokale segmentatie.');
-        }
-        const healthResponse = await fetch('/__ptp_ping__', { cache: 'no-store' });
-        const health = await healthResponse.json().catch(() => null);
-        if (!healthResponse.ok || health?.app !== workspaceServerId) {
-          throw new Error(
-            'De lokale server is verouderd. Sluit de oude werkruimteserver en open Clair-Obscura opnieuw via de lokale controller.'
-          );
-        }
-        const payload = {
-          image: sourceDataURL(),
-          mode,
-          ...(hintCanvas ? { hintMask: hintCanvas.toDataURL('image/png') } : {})
-        };
-        const response = await fetch('/api/segment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const result = await response.json().catch(() => null);
-        if (!response.ok || !result?.ok || !result.mask) {
-          throw new Error(result?.error || 'De lokale segmentatieservice gaf geen masker terug.');
-        }
-        if (serial !== requestSerial) return;
-        saveMaskHistory();
-        await loadMaskDataURL(result.mask);
-        if (serial !== requestSerial) return;
-        markMaskChanged();
-        setStatus(`Masker klaar via ${result.engine}. Er zijn geen effecten toegepast.`, 'success');
-      } catch (error) {
-        if (serial !== requestSerial) return;
-        setStatus(error.message || 'Automatische selectie is mislukt.', 'error');
-      } finally {
-        if (serial === requestSerial) setBusy(false);
-      }
-    }
-
     function loadMaskDataURL(dataURL) {
       return new Promise((resolve, reject) => {
         const maskImage = new Image();
@@ -2095,11 +2007,7 @@
         drawGuide();
         return;
       }
-      if (activeTool === 'smart-lasso') {
-        requestSegment('grabcut', polygonCanvas(points));
-      } else {
-        applyDirectLasso(points);
-      }
+      applyDirectLasso(points);
     }
 
     function invertMask() {
@@ -2129,8 +2037,7 @@
 
     function drawOriginal() {
       originalCtx.clearRect(0, 0, originalCanvas.width, originalCanvas.height);
-      if (aiOriginal) originalCtx.drawImage(aiOriginal.image, 0, 0, originalCanvas.width, originalCanvas.height);
-      else originalCtx.drawImage(sourceCanvas, 0, 0);
+      originalCtx.drawImage(sourceCanvas, 0, 0);
     }
 
     function updateExportHint() {
@@ -2148,8 +2055,7 @@
       exportHint.textContent = `Voorbeeld ${canvas.width} × ${canvas.height} px · export ${size} px.`;
     }
 
-    function loadImageFromURL(url, name = 'afbeelding', keepAI = false) {
-      if (!keepAI) resetAIForNewSource();
+    function loadImageFromURL(url, name = 'afbeelding') {
       requestSerial += 1;
       image.onload = () => {
         const size = fitSize(image.naturalWidth, image.naturalHeight);
@@ -2161,8 +2067,6 @@
         currentName = name.replace(/\.[^.]+$/, '') || 'clair-obscura';
         emptyState.style.display = 'none';
         exportBtn.disabled = false;
-        sendAestheticBtn.disabled = false;
-        autoSegmentBtn.disabled = false;
         document.querySelectorAll('#maskToolGrid button').forEach(button => button.disabled = false);
         vignetteCenterBtn.disabled = false;
         updateSecondCenterUI();
@@ -2172,7 +2076,6 @@
         fitZoom();
         updateExportHint();
         scheduleRender();
-        updateAIButtons();
       };
       image.onerror = () => setStatus('Kon afbeelding niet openen.', 'error');
       image.src = url;
@@ -2418,37 +2321,6 @@
       }
     }
 
-    async function sendToAesthetic() {
-      if (!imageLoaded) return;
-      const targetUrl = new URL('aesthetic_filter_studio.html', window.location.href).href;
-      const targetWindow = window.open('about:blank', '_blank');
-      try {
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        if (!blob) throw new Error('Geen PNG gemaakt.');
-        const payload = {
-          source: 'clair-obscura',
-          name: `${currentName}-clair-obscura.png`,
-          type: 'image/png',
-          blob,
-          createdAt: Date.now()
-        };
-        try {
-          await saveWorkflowHandoff(payload);
-        } catch (_) {
-          localStorage.setItem(handoffKey, JSON.stringify({
-            ...payload,
-            blob: undefined,
-            dataURL: await blobToDataURL(blob)
-          }));
-        }
-        if (targetWindow) targetWindow.location.href = targetUrl;
-        else window.location.href = targetUrl;
-      } catch (_) {
-        if (targetWindow) targetWindow.close();
-        alert('Kon niet doorsturen. Exporteer PNG en open die daarna in Aesthetic.');
-      }
-    }
-
     /* ---------- recepten ---------- */
 
     function readOwnPresets() {
@@ -2596,115 +2468,6 @@
       setStatus(`Recept "${name}" verwijderd.`, 'success');
     }
 
-    /* ---------- eigen Hugging Face Space ---------- */
-    const aiEndpoint = 'http://127.0.0.1:8768';
-    let aiSession = '', aiReady = false, aiBusy = false, aiRequest = null, aiSerial = 0;
-    let aiProposal = null, aiOriginal = null;
-    const aiStatus = text => { byId('aiStatus').textContent = text; };
-
-    function updateAIButtons() {
-      byId('aiGenerate').disabled = !imageLoaded || !aiReady || aiBusy;
-      byId('aiCheck').disabled = aiBusy;
-      byId('aiApply').disabled = !aiProposal || aiBusy;
-      byId('aiRestore').disabled = !aiOriginal || aiBusy;
-      byId('aiCancel').hidden = !aiBusy;
-    }
-
-    function resetAIForNewSource() {
-      aiSerial += 1;
-      if (aiRequest) aiRequest.abort();
-      aiRequest = null;
-      aiBusy = false;
-      aiProposal = null;
-      aiOriginal = null;
-      byId('aiPreview').hidden = true;
-      byId('aiPreview').removeAttribute('src');
-      updateAIButtons();
-    }
-
-    async function aiJSON(path, options = {}) {
-      const response = await fetch(aiEndpoint + path, {cache: 'no-store', ...options});
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'De lichthulp reageert niet.');
-      return data;
-    }
-
-    async function checkAIConnection() {
-      aiReady = false;
-      updateAIButtons();
-      aiStatus('Lokale lichthulp en Space controleren…');
-      try {
-        const health = await aiJSON('/api/health', {signal: AbortSignal.timeout(5000)});
-        if (health.app !== 'clair-obscura-lichthulp-v1' || health.space !== 'eigen/clair-obscura') throw new Error('Op poort 8768 draait een andere dienst.');
-        if (!health.signedIn) throw new Error('Gebruik eerst Aanmelding instellen.bat voor de eigen Clair-Obscura-aanmelding.');
-        aiSession = health.token;
-        const status = await aiJSON('/api/check', {method: 'POST', headers: {'X-SF-Token': aiSession}, signal: AbortSignal.timeout(30000)});
-        aiReady = status.stage === 'RUNNING';
-        aiStatus(aiReady ? 'Verbonden met eigen/clair-obscura · jouw Hugging Face-aanmelding wordt gebruikt.' : `Space-status: ${status.stage}. Wacht tot de Space draait en controleer opnieuw.`);
-      } catch (error) {
-        aiStatus(error instanceof TypeError ? 'Start eerst Start lichthulp.bat. Sta zo nodig de lokale verbinding in Chrome toe.' : error.message);
-      }
-      updateAIButtons();
-    }
-
-    async function generateAIProposal() {
-      if (!imageLoaded || !aiReady || aiBusy) return;
-      const seed = Number(byId('aiSeed').value), prompt = byId('aiPrompt').value.trim();
-      if (!prompt || !Number.isInteger(seed) || seed < 0 || seed > 2147483647) { aiStatus('Vul een lichtbeschrijving en geldig geheel variatienummer in.'); return; }
-      const serial = ++aiSerial;
-      aiBusy = true;
-      aiRequest = new AbortController();
-      updateAIButtons();
-      aiStatus('Foto naar jouw Space versturen… wachten op GPU en lichtvoorstel. Dit kan enkele minuten duren.');
-      const timer = setTimeout(() => aiRequest?.abort(), 260000);
-      try {
-        const result = await aiJSON('/api/relight', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-SF-Token': aiSession}, signal: aiRequest.signal,
-          body: JSON.stringify({image: sourceCanvas.toDataURL('image/png'), prompt, direction: byId('aiDirection').value, seed, monochrome: byId('aiMono').checked})});
-        if (serial !== aiSerial) return;
-        if (!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(result.image || '') || result.image.length > 12000000) throw new Error('De Space gaf geen geldig PNG-voorstel terug.');
-        aiProposal = result;
-        byId('aiPreview').src = result.image;
-        byId('aiPreview').hidden = false;
-        aiStatus(`Voorstel gereed · ${result.width} × ${result.height} px. Kies ‘Voorstel gebruiken’ om verder te bewerken.`);
-      } catch (error) {
-        if (serial === aiSerial) aiStatus(error.name === 'AbortError' ? 'Wachten gestopt. Je foto blijft behouden. Een GPU-taak kan nog afronden.' : error instanceof TypeError ? 'Verbinding verbroken. Controleer de lichthulp.' : error.message);
-      } finally {
-        clearTimeout(timer);
-        if (serial === aiSerial) { aiBusy = false; aiRequest = null; updateAIButtons(); }
-      }
-    }
-
-    async function applyAIProposal() {
-      if (!aiProposal || aiBusy) return;
-      const serial = aiSerial, proposal = aiProposal;
-      if (!aiOriginal) {
-        const original = new Image();
-        original.src = image.src;
-        try { await original.decode(); } catch { aiStatus('Oorspronkelijke foto kon niet worden bewaard.'); return; }
-        if (serial !== aiSerial) return;
-        aiOriginal = {url: image.src, name: currentName, image: original};
-      }
-      aiProposal = null;
-      byId('aiPreview').hidden = true;
-      loadImageFromURL(proposal.image, `${aiOriginal.name}-AI-licht`, true);
-      aiStatus('AI-lichtvoorstel in gebruik. Links staat de oorspronkelijke foto; export gebruikt het AI-werkbeeld.');
-      updateAIButtons();
-    }
-
-    function restoreAIOriginal() {
-      if (!aiOriginal) return;
-      const original = aiOriginal;
-      resetAIForNewSource();
-      loadImageFromURL(original.url, original.name, true);
-      aiStatus('Oorspronkelijke foto teruggezet.');
-    }
-
-    byId('aiCheck').addEventListener('click', checkAIConnection);
-    byId('aiGenerate').addEventListener('click', generateAIProposal);
-    byId('aiApply').addEventListener('click', applyAIProposal);
-    byId('aiRestore').addEventListener('click', restoreAIOriginal);
-    byId('aiCancel').addEventListener('click', () => aiRequest?.abort());
-
     /* ---------- bediening ---------- */
 
     controlIds.forEach(id => {
@@ -2739,14 +2502,12 @@
       scheduleRender();
     }
 
-    autoSegmentBtn.addEventListener('click', () => requestSegment(segmentMode.value));
     undoMaskBtn.addEventListener('click', undoMask);
     redoMaskBtn.addEventListener('click', redoMask);
     invertMaskBtn.addEventListener('click', invertMask);
     clearMaskBtn.addEventListener('click', clearMask);
-    resetBtn.addEventListener('click', () => aiOriginal ? restoreAIOriginal() : resetAll());
+    resetBtn.addEventListener('click', () => resetAll());
     exportBtn.addEventListener('click', exportPNG);
-    sendAestheticBtn.addEventListener('click', sendToAesthetic);
     fullResExport.addEventListener('change', updateExportHint);
     presetSelect.addEventListener('change', applySelectedPreset);
     savePresetBtn.addEventListener('click', saveCurrentPreset);
@@ -2926,7 +2687,6 @@
 
     const toolKeys = {
       l: 'lasso',
-      s: 'smart-lasso',
       b: 'brush-add',
       n: 'brush-remove'
     };
@@ -2979,12 +2739,6 @@
           vignetteEnabled.dispatchEvent(new Event('change'));
         }
         drawGuide();
-        return;
-      }
-      if (key === 'a') {
-        if (autoSegmentBtn.disabled) return;
-        event.preventDefault();
-        requestSegment(segmentMode.value);
         return;
       }
       if (key === 'x') {
