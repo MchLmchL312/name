@@ -20,5 +20,16 @@
     "visible": true,
     "embed": false,
     "order": 2
+  },
+  {
+    "id": "item-1796048414183",
+    "label": "Show",
+    "title": "PPP",
+    "href": "",
+    "text": "",
+    "image": "uploads/actueel/ppp-1796048491984-ppp.png",
+    "visible": true,
+    "embed": false,
+    "order": 3
   }
 ]
