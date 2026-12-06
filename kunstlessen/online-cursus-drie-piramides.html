@@ -20,7 +20,8 @@
     <title>Grip op schilderen | Online cursus van Machiel van Soest</title>
     <link rel="icon" href="../favicon.ico?v=3" sizes="any">
     <link rel="icon" href="../favicon_MchL.png?v=3" type="image/png">
-    <link rel="stylesheet" href="styles.css?v=13">
+    <link rel="stylesheet" href="cursuspagina.css?v=1">
+    <link rel="stylesheet" href="cursusdetail.css?v=1">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -67,53 +68,48 @@
       </nav>
     </header>
 
-    <section class="hero-tiles three-up loc-online" id="top" aria-labelledby="hero-title">
-      <div class="hero-main">
-        <p class="eyebrow">Online cursus · 6 weken · kleine klas</p>
-        <h1 id="hero-title">Grip op schilderen</h1>
-        <p class="hero-copy">
-          Een schilderij ontstaat uit een reeks keuzes: wat schilder je, waarop en waarmee, en hoe
-          bouw je het op? In deze online cursus breng ik daar overzicht in, in zes weken en samen
-          met een kleine klas.
-        </p>
-        <div class="hero-actions" aria-label="Belangrijkste acties">
-          <a class="button primary" href="#inschrijven" data-open-inschrijving>Inschrijven</a>
-          <a class="button outline-light" href="#modules">Bekijk de modules</a>
-        </div>
-      </div>
-      <img class="hero-photo" src="img/abstract-schilderen-1.webp" alt="Cursisten werken aan schilderijen in het atelier" fetchpriority="high">
-
-      <h2 class="mini-heading">In het kort</h2>
-      <a class="mini-tile" href="#werkwijze">
-        <span class="mini-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"></rect><path d="M10.5 8.3v4.9l4-2.45z"></path><path d="M8 20.5h8"></path></svg>
-        </span>
-        <span class="mini-info">
-          <strong>Zes weken, vast ritme</strong>
-          <span>Elke week een nieuwe lesvideo</span>
-        </span>
-      </a>
-      <a class="mini-tile" href="#over">
-        <span class="mini-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-.9.8-1.6 1.7-1.6H17a4 4 0 0 0 4-4C21 6.9 17 3 12 3z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="10" cy="7.5" r="1"></circle><circle cx="14.5" cy="7.5" r="1"></circle></svg>
-        </span>
-        <span class="mini-info">
-          <strong>Vrij werk of een voorstel</strong>
-          <span>Je kiest zelf je onderwerp, of werkt met mijn voorstel</span>
-        </span>
-      </a>
-      <a class="mini-tile" href="#werkwijze">
-        <span class="mini-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"></path></svg>
-        </span>
-        <span class="mini-info">
-          <strong>Samen bespreken</strong>
-          <span>Drie online besprekingen, maximaal 8 cursisten</span>
-        </span>
-      </a>
-    </section>
-
     <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <img class="hero-photo" src="img/abstract-schilderen-1.webp" alt="Cursisten werken aan schilderijen in het atelier" fetchpriority="high">
+        <div class="hero-main">
+          <p class="eyebrow">Online cursus · 6 weken · kleine klas</p>
+          <h1 id="hero-title">Grip op schilderen</h1>
+          <p class="hero-copy">
+            Een schilderij ontstaat uit een reeks keuzes: wat schilder je, waarop en waarmee, en hoe
+            bouw je het op? In deze online cursus breng ik daar overzicht in, in zes weken en samen
+            met een kleine klas.
+          </p>
+          <div class="hero-actions" aria-label="Belangrijkste acties">
+            <a class="button primary" href="#inschrijven" data-open-inschrijving>Inschrijven</a>
+            <a class="button outline-light" href="#modules">Bekijk de modules</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section kort" aria-labelledby="kort-title">
+        <h2 id="kort-title">In het kort</h2>
+        <div class="kort-grid">
+          <a class="kort-link" href="#werkwijze">
+            <span class="kort-tekst">
+              <strong>Zes weken, vast ritme</strong>
+              <span>Elke week een nieuwe lesvideo</span>
+            </span>
+          </a>
+          <a class="kort-link" href="#over">
+            <span class="kort-tekst">
+              <strong>Vrij werk of een voorstel</strong>
+              <span>Je kiest zelf je onderwerp, of werkt met mijn voorstel</span>
+            </span>
+          </a>
+          <a class="kort-link" href="#werkwijze">
+            <span class="kort-tekst">
+              <strong>Samen bespreken</strong>
+              <span>Drie online besprekingen, maximaal 8 cursisten</span>
+            </span>
+          </a>
+        </div>
+      </section>
+
       <section class="section" id="over" aria-labelledby="over-title">
         <div class="section-heading">
           <p class="eyebrow">Over de cursus</p>
@@ -127,25 +123,16 @@
         </div>
         <div class="feature-grid loc-online">
           <article class="feature-tile">
-            <span class="mini-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3.5L21 20H3z"></path><path d="M7.3 14.2h9.4"></path><path d="M9.6 9.6h4.8"></path></svg>
-            </span>
             <p class="label">1 · Idee</p>
             <h3>Beeldbankpiramide</h3>
             <p>Waar haal je je inspiratie vandaan, en hoe ontwikkel je een idee tot een beeld?</p>
           </article>
           <article class="feature-tile">
-            <span class="mini-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3.5L21 20H3z"></path><path d="M7.3 14.2h9.4"></path><path d="M9.6 9.6h4.8"></path></svg>
-            </span>
             <p class="label">2 · Materiaal</p>
             <h3>Materiaalpiramide</h3>
             <p>Welke ondergrond en welk schildermateriaal kies je, en wat past bij wat je wilt uitdrukken?</p>
           </article>
           <article class="feature-tile">
-            <span class="mini-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3.5L21 20H3z"></path><path d="M7.3 14.2h9.4"></path><path d="M9.6 9.6h4.8"></path></svg>
-            </span>
             <p class="label">3 · Schilderen</p>
             <h3>Schilderpiramide</h3>
             <p>Hoe bouw je een schilderij op, en welke beeldelementen als compositie, kleur en contrast spelen daarbij een rol?</p>
