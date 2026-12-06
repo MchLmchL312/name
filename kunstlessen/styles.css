@@ -401,6 +401,17 @@ h3 {
 
 /* Kleine tegels: lesrooster en stand van zaken */
 
+.atelier-rooster {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: inherit;
+}
+
+.atelier-rooster .mini-tile {
+  grid-column: auto;
+}
+
 .mini-tile {
   grid-column: span 3;
   display: flex;
