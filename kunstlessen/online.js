@@ -24,7 +24,7 @@ const ONLINE = {
   cursussen: [
     {
       id: "drie-piramides",
-      naam: "Grip op schilderen",
+      naam: "Online teken & schildercursus",
       pagina: "online-cursus-drie-piramides.html",
     },
   ],
