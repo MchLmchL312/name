@@ -78,10 +78,10 @@ h3 { font-size: 1.45rem; }
 
 .aanbod-intro, .section, .band, .partners { padding-inline: var(--side); }
 .aanbod-intro { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(30px, 5vw, 80px); padding-block: var(--space); }
-.online-intro { padding: clamp(24px, 3vw, 46px); background: var(--tint); align-self: start; border-top: 3px solid var(--accent); }
-.online-intro .eyebrow { color: var(--accent); margin-bottom: .5rem; }
+.online-intro { padding: clamp(24px, 3vw, 46px); background: #faf2ef; align-self: start; border-top: 4px solid var(--accent); }
+.online-intro .cursus-feiten { color: var(--accent-dark); font-weight: 600; }
 .online-intro p + p, .online-intro h2 + p { margin-top: .9rem; }
-.online-intro .tile-cta { margin-top: 1.25rem; }
+.online-intro .button { margin-top: 1.25rem; }
 .rooster h2 { margin-bottom: 1.05rem; }
 .rooster h2 small { display: inline-block; font-size: .95rem; color: var(--muted); font-weight: 400; }
 .atelier-rooster { border-top: 1px solid var(--line); }
