@@ -20,7 +20,7 @@ const ONLINE = {
   volgendeStart: "",
 
   // De cursussen waarvoor je je kunt inschrijven. Een nieuwe cursus: voeg hem hier toe,
-  // maak een eigen cursuspagina en zet een tegel op online-cursussen.html.
+  // maak een eigen cursuspagina en zet een link op index.html.
   cursussen: [
     {
       id: "drie-piramides",

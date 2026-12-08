@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Online schildercursussen van Machiel van Soest: lees hoe het werkt en wat het kost. Zes weken, in een kleine klas van maximaal 8 cursisten.">
+    <meta name="author" content="Machiel van Soest">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://www.machielvansoest.nl/kunstlessen/online-cursussen.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="nl_NL">
+    <meta property="og:site_name" content="Machiel van Soest">
+    <meta property="og:title" content="Online schildercursussen | Machiel van Soest">
+    <meta property="og:description" content="Online schildercursus van zes weken in een kleine klas van maximaal 8 cursisten.">
+    <meta property="og:url" content="https://www.machielvansoest.nl/kunstlessen/online-cursussen.html">
+    <meta property="og:image" content="https://www.machielvansoest.nl/kunstlessen/img/og-online-lessen.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Online schildercursussen | Machiel van Soest</title>
+    <link rel="icon" href="../favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="../favicon_MchL.png?v=3" type="image/png">
+    <link rel="stylesheet" href="styles.css?v=13">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Online schildercursussen van Machiel van Soest",
+        "url": "https://www.machielvansoest.nl/kunstlessen/online-cursussen.html",
+        "inLanguage": "nl",
+        "itemListElement": [
+          {
+            "position": 1,
+            "@type": "ListItem",
+            "item": {
+              "@type": "Course",
+              "name": "Online teken & schildercursus",
+              "description": "Online schildercursus over het hele schilderproces, opgebouwd rond drie piramides: idee, materiaal en schilderen.",
+              "url": "https://www.machielvansoest.nl/kunstlessen/online-cursus-drie-piramides.html",
+              "provider": {
+                "@type": "Person",
+                "name": "Machiel van Soest",
+                "url": "https://www.machielvansoest.nl/"
+              }
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Naar inhoud</a>
+
+    <header class="site-header" aria-label="Hoofdnavigatie">
+      <div class="header-bar">
+        <a class="brand" href="index.html" aria-label="Terug naar Schilderlessen Machiel van Soest">
+          <span>Machiel van Soest</span>
+          <small>Online cursussen</small>
+        </a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu openen">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <nav class="nav-links" id="navLinks" aria-label="Pagina">
+        <a href="index.html">Alle lessen</a>
+        <a href="#werkwijze">Zo werkt het</a>
+        <a href="#prijzen">Prijs</a>
+        <a class="nav-cta" href="#cursussen">Bekijk de cursus</a>
+      </nav>
+    </header>
+
+    <section class="hero-tiles three-up loc-online" id="top" aria-labelledby="hero-title">
+      <div class="hero-main">
+        <p class="eyebrow">Online cursussen</p>
+        <h1 id="hero-title">Online schilderen in een kleine klas</h1>
+        <p class="hero-copy">
+          Volg de lessen thuis of in je eigen atelier, met uitleg, beeldvoorbeelden en een
+          opdracht. Zes weken lang, in een kleine klas van maximaal 8
+          cursisten.
+        </p>
+        <div class="hero-actions" aria-label="Belangrijkste acties">
+          <a class="button primary" href="#cursussen">Bekijk de cursus</a>
+          <a class="button outline-light" href="#prijzen">Wat kost het?</a>
+        </div>
+      </div>
+      <img class="hero-photo focus-top" src="img/vrij-schilderen-2.webp" alt="Docent en cursist bespreken een schilderij op de ezel" fetchpriority="high">
+
+      <h2 class="mini-heading">In het kort</h2>
+      <a class="mini-tile" href="#werkwijze">
+        <span class="mini-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"></rect><path d="M10.5 8.3v4.9l4-2.45z"></path><path d="M8 20.5h8"></path></svg>
+        </span>
+        <span class="mini-info">
+          <strong>Zes weken, vast ritme</strong>
+          <span>Elke week een nieuwe lesvideo</span>
+        </span>
+      </a>
+      <a class="mini-tile" href="#werkwijze">
+        <span class="mini-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+        </span>
+        <span class="mini-info">
+          <strong>Samen bespreken</strong>
+          <span>Drie online besprekingen via Google Meet</span>
+        </span>
+      </a>
+      <a class="mini-tile" href="#prijzen">
+        <span class="mini-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M17.5 7a6.5 6.5 0 1 0 0 10"></path><path d="M4.5 10.5h8.5M4.5 13.5h8.5"></path></svg>
+        </span>
+        <span class="mini-info">
+          <strong>Eén vaste vorm</strong>
+          <span>Alles inbegrepen, voor één prijs</span>
+        </span>
+      </a>
+    </section>
+
+    <main id="main">
+      <section class="section" id="cursussen" aria-labelledby="cursussen-title">
+        <div class="section-heading">
+          <p class="eyebrow">Cursussen</p>
+          <h2 id="cursussen-title">Online cursussen</h2>
+          <p>
+            Elke cursus heeft een eigen pagina met het lesoverzicht. Daar schrijf je je ook in.
+          </p>
+        </div>
+        <div>
+          <article class="tile horizontal loc-online">
+            <div class="tile-media tile-graphic" aria-hidden="true">
+              <svg viewBox="0 0 120 100" width="150" height="125"><path d="M60 8 82 40H38z" opacity=".95"></path><path d="M35 45h50l16 24H19z" opacity=".75"></path><path d="M16 74h88l13 20H3z" opacity=".55"></path></svg>
+              <span class="badge">Open voor inschrijving</span>
+            </div>
+            <div class="tile-body">
+              <p class="when">6 weken · kleine klas</p>
+              <h3>Online teken &amp; schildercursus</h3>
+              <p>
+                Een schilderij ontstaat uit een reeks keuzes. In deze cursus breng ik daar overzicht
+                in met drie piramides: idee, materiaal en schilderen.
+              </p>
+              <p class="fit"><strong>Modules</strong> Introductie · Materialen en ondergronden · Schilderpiramide · Compositie · Toonwaarden</p>
+              <div class="tile-actions">
+                <a class="tile-cta" href="online-cursus-drie-piramides.html">Bekijk en schrijf je in</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="band" id="werkwijze" aria-labelledby="werkwijze-title">
+        <div class="section-heading">
+          <p class="eyebrow">Zo werkt het</p>
+          <h2 id="werkwijze-title">Hoe werkt de online schildercursus?</h2>
+          <p>
+            Zes weken, drie schilderopdrachten en een vast ritme. Je weet steeds wat je wanneer
+            ontvangt, en je hebt de tijd om rustig zelf te schilderen.
+          </p>
+        </div>
+
+        <ul class="rhythm-facts loc-online" aria-label="De cursus in het kort">
+          <li><strong>Elke week</strong> een nieuwe lesvideo</li>
+          <li><strong>Twee weken</strong> per schilderopdracht</li>
+          <li><strong>Per e-mail</strong> alle informatie, links en deadlines</li>
+          <li><strong>Maximaal 8</strong> cursisten per klas</li>
+        </ul>
+
+        <div class="rhythm loc-online">
+          <p class="mini-heading">Het ritme, drie keer in zes weken</p>
+          <ol class="rhythm-flow">
+            <li>Video</li>
+            <li>Schilderen</li>
+            <li class="is-optional">Korte vraag of foto</li>
+            <li>Tweede video</li>
+            <li>Verder schilderen</li>
+            <li>Werk insturen</li>
+            <li class="is-meet">Gezamenlijke bespreking</li>
+          </ol>
+        </div>
+
+        <ol class="cycles loc-online">
+          <li class="cycle">
+            <p class="cycle-title">Opdracht 1 · week 1–2</p>
+            <div class="cycle-grid">
+              <div class="week">
+                <p class="week-nr">Week 1</p>
+                <h4>Video 1 en de eerste opdracht</h4>
+                <p>Je ontvangt de lesvideo en de schilderopdracht per e-mail en gaat aan de slag.</p>
+                <p class="week-mail">Tussendoor vastgelopen? Mail een korte vraag of foto.</p>
+              </div>
+              <div class="week">
+                <p class="week-nr">Week 2</p>
+                <h4>Video 2, verder schilderen</h4>
+                <p>Je werkt verder aan dezelfde opdracht.</p>
+                <p class="week-send">Aan het eind van de week stuur je een foto van je werk in.</p>
+                <p class="week-mail">Tussendoor vastgelopen? Mail een korte vraag of foto.</p>
+              </div>
+              <div class="meet">
+                <p class="week-nr">Eind week 2</p>
+                <h4>Online bespreking</h4>
+                <p>Via Google Meet bekijken en bespreken we het werk van iedereen.</p>
+              </div>
+            </div>
+          </li>
+          <li class="cycle">
+            <p class="cycle-title">Opdracht 2 · week 3–4</p>
+            <div class="cycle-grid">
+              <div class="week">
+                <p class="week-nr">Week 3</p>
+                <h4>Video 3 en een nieuwe opdracht</h4>
+                <p>Een nieuwe schilderopdracht, met twee weken de tijd.</p>
+                <p class="week-mail">Tussendoor vastgelopen? Mail een korte vraag of foto.</p>
+              </div>
+              <div class="week">
+                <p class="week-nr">Week 4</p>
+                <h4>Video 4, verder schilderen</h4>
+                <p>Je rondt de opdracht af.</p>
+                <p class="week-send">Aan het eind van de week stuur je je werk in.</p>
+                <p class="week-mail">Tussendoor vastgelopen? Mail een korte vraag of foto.</p>
+              </div>
+              <div class="meet">
+                <p class="week-nr">Eind week 4</p>
+                <h4>Tweede online bespreking</h4>
+                <p>Weer samen via Google Meet, met aandacht voor ieders werk.</p>
+              </div>
+            </div>
+          </li>
+          <li class="cycle is-final">
+            <p class="cycle-title">Eindopdracht · week 5–6</p>
+            <div class="cycle-grid">
+              <div class="week">
+                <p class="week-nr">Week 5</p>
+                <h4>Video 5 en de eindopdracht</h4>
+                <p>De derde en laatste opdracht van de cursus.</p>
+                <p class="week-mail">Tussendoor vastgelopen? Mail een korte vraag of foto.</p>
+              </div>
+              <div class="week">
+                <p class="week-nr">Week 6</p>
+                <h4>Video 6, verder schilderen</h4>
+                <p>Je werkt je eindwerk uit.</p>
+                <p class="week-send">Aan het eind van de week stuur je je eindwerk in.</p>
+                <p class="week-mail">Tussendoor vastgelopen? Mail een korte vraag of foto.</p>
+              </div>
+              <div class="meet">
+                <p class="week-nr">Eind week 6</p>
+                <h4>Eindbespreking</h4>
+                <p>De afsluitende bespreking via Google Meet, waarin we samen terugkijken.</p>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="feature-grid two-up loc-online">
+          <article class="feature-tile">
+            <p class="label">Tussendoor</p>
+            <h3>Een korte vraag mag altijd</h3>
+            <p>
+              Loop je ergens op vast? Mail een korte vraag of een foto van je werk. Je krijgt een
+              korte, praktische aanwijzing of een aandachtspunt terug. De uitgebreide feedback
+              krijg je tijdens de gezamenlijke bespreking.
+            </p>
+          </article>
+          <article class="feature-tile is-soft">
+            <p class="label">Kleine klas</p>
+            <h3>Maximaal 8 cursisten</h3>
+            <p>
+              De klas is bewust klein. Zo is er tijdens de online besprekingen genoeg tijd en
+              aandacht voor het werk van iedereen, en leer je ook van elkaars werk.
+            </p>
+          </article>
+        </div>
+        <div class="feature-grid loc-online steps-extra">
+          <article class="feature-tile">
+            <span class="mini-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5"></path><path d="M6 10v10h12V10"></path><path d="M10 20v-5h4v5"></path></svg>
+            </span>
+            <p class="label">Eigen moment</p>
+            <h3>Thuis of in je atelier</h3>
+            <p>Bekijk de uitleg wanneer het jou uitkomt en neem de tijd voor maken, twijfelen, opnieuw kijken en bijsturen.</p>
+          </article>
+          <article class="feature-tile">
+            <span class="mini-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-.9.8-1.6 1.7-1.6H17a4 4 0 0 0 4-4C21 6.9 17 3 12 3z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="10" cy="7.5" r="1"></circle><circle cx="14.5" cy="7.5" r="1"></circle></svg>
+            </span>
+            <p class="label">Eigen onderwerp</p>
+            <h3>Vrij werk of een voorstel</h3>
+            <p>Je kiest zelf een onderwerp. Nieuw in het schilderen of vind je dat spannend? Dan werk je met een voorstel.</p>
+          </article>
+          <article class="feature-tile">
+            <span class="mini-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"></rect><path d="M10.5 8.3v4.9l4-2.45z"></path><path d="M8 20.5h8"></path></svg>
+            </span>
+            <p class="label">Probeer eerst</p>
+            <h3>Bekijk een voorbeeldles</h3>
+            <p>
+              Benieuwd hoe een les eruitziet? Bekijk
+              <a href="https://drive.google.com/file/d/18TMNMjhpFv6RtfUMvyoxgjWqVgv1yZPr/view">voorbeeldles 1</a> of
+              <a href="https://drive.google.com/file/d/1N7gdP-vX1LnVidZN0tMLm1gdTsm6vhn0/view">voorbeeldles 2</a>.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="prijzen" aria-labelledby="prijzen-title">
+        <div class="section-heading">
+          <p class="eyebrow">Prijs</p>
+          <h2 id="prijzen-title">Eén vorm, alles inbegrepen</h2>
+          <p>Iedereen volgt de cursus op dezelfde manier: zes weken, samen met een kleine klas.</p>
+        </div>
+        <div class="price-card loc-online">
+          <div class="price-main">
+            <p class="label">Online schildercursus · 6 weken</p>
+            <p class="price-amount" data-prijs>Prijs volgt</p>
+            <p class="price-start">Volgende klas start: <strong data-start>volgt</strong></p>
+            <a class="button primary" href="#cursussen">Bekijk de cursus</a>
+          </div>
+          <ul class="price-includes">
+            <li>Zes lesvideo's, elke week één</li>
+            <li>Drie schilderopdrachten van elk twee weken</li>
+            <li>Tussendoor een korte vraag of foto mailen</li>
+            <li>Drie gezamenlijke online besprekingen via Google Meet</li>
+            <li>Een kleine klas van maximaal 8 cursisten</li>
+            <li>Alle informatie, links en deadlines per e-mail</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="docent" aria-labelledby="docent-title">
+        <div class="about-tiles">
+          <img class="about-photo focus-left" src="img/docent-bespreking.webp" alt="Machiel van Soest bespreekt een schilderij met cursisten in het atelier" loading="lazy">
+          <div class="about-text">
+            <p class="eyebrow">Over de docent</p>
+            <h2 id="docent-title">Machiel van Soest</h2>
+            <p>
+              Machiel van Soest is beeldend kunstenaar en docent. In zijn lessen staat kijken
+              centraal: niet alleen techniek leren, maar ook ontdekken hoe een beeld ontstaat,
+              waar het schuurt en wanneer het eigen wordt.
+            </p>
+            <p>
+              In de online cursussen vertaalt hij die manier van werken naar een vorm die thuis te
+              volgen is: helder genoeg om zelfstandig te starten, persoonlijk genoeg om verder te
+              komen.
+            </p>
+          </div>
+          <ul class="fact-tiles" aria-label="Opleiding en prijzen">
+            <li><small>Opleiding</small>Koninklijke Academie van Beeldende Kunsten, Den Haag</li>
+            <li><small>Opleiding</small>Rijksakademie, Amsterdam</li>
+            <li><small>1995</small>Koninklijke Prijs voor Schilderkunst</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section contact-wrap" aria-labelledby="vragen-title">
+        <div class="contact-tile">
+          <div>
+            <p class="eyebrow">Vragen</p>
+            <h2 id="vragen-title">Heb je nog een vraag?</h2>
+            <p>Mail gerust, dan denk ik met je mee.</p>
+          </div>
+          <div class="contact-actions">
+            <a class="button primary" href="#cursussen">Bekijk de cursus</a>
+            <a class="button secondary" href="mailto:machielvansoest@outlook.com?subject=Vraag%20over%20de%20online%20cursussen">Mail Machiel</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-info">
+        <p>Online cursussen van Machiel van Soest.</p>
+        <p>Vragen? <a href="mailto:machielvansoest@outlook.com">machielvansoest@outlook.com</a></p>
+      </div>
+      <div class="footer-actions">
+        <a class="social-icon" href="https://www.instagram.com/kunstlessen_machiel/" aria-label="Instagram kunstlessen Machiel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+            <circle cx="17.5" cy="6.5" r="1.2"></circle>
+          </svg>
+        </a>
+        <a href="index.html">Alle lessen</a>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script src="online.js?v=6"></script>
+  </body>
+</html>

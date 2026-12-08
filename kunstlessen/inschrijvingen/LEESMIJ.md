@@ -56,7 +56,7 @@ Zolang dit nog niet is ingesteld, komen inschrijvingen via Formspree in je mailb
    (`data-cursus="..."`) een nieuwe, korte naam, bijvoorbeeld `kleur`.
 2. Voeg de cursus toe bij `cursussen` in `online.js`, met dezelfde korte naam als `id`.
    Dan staat hij meteen in het inschrijfformulier.
-3. Zet een tegel voor de cursus op `online-cursussen.html` (kopieer een bestaande tegel).
+3. Zet op `index.html` een link naar de nieuwe cursuspagina.
 
 ## Aanpassen
 
