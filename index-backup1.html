@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <link rel="icon" href="favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="favicon_MchL.png?v=3" type="image/png">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Machiel van Soest | Beeldend kunstenaar en schilderdocent</title>
+    <meta name="description" content="Werk, projecten en schilderen van Machiel van Soest. Bekijk Boards, Vrije Kunst, Pressure Temperature Pain en cursussen schilderen en tekenen in Delft en Den Haag.">
+    <meta name="author" content="Machiel van Soest">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://www.machielvansoest.nl/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="nl_NL">
+    <meta property="og:site_name" content="Machiel van Soest">
+    <meta property="og:title" content="Machiel van Soest | Beeldend kunstenaar en schilderdocent">
+    <meta property="og:description" content="Werk, projecten, Boards, Vrije Kunst, Pressure Temperature Pain en schilderen van Machiel van Soest.">
+    <meta property="og:url" content="https://www.machielvansoest.nl/">
+    <meta property="og:image" content="https://www.machielvansoest.nl/boards/board1.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://www.machielvansoest.nl/#person",
+            "name": "Machiel van Soest",
+            "url": "https://www.machielvansoest.nl/",
+            "jobTitle": ["Beeldend kunstenaar", "Schilderdocent"],
+            "description": "Machiel van Soest is beeldend kunstenaar en docent schilderen en tekenen."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.machielvansoest.nl/#website",
+            "url": "https://www.machielvansoest.nl/",
+            "name": "Machiel van Soest",
+            "inLanguage": "nl",
+            "publisher": {
+              "@id": "https://www.machielvansoest.nl/#person"
+            }
+          }
+        ]
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #251c1a;
+        --muted: #503d4b;
+        --paper: #d2a08c;
+        --surface: rgba(255, 255, 255, 0.72);
+        --line: rgba(23, 23, 23, 0.16);
+        --accent: #b5292f;
+        --accent-dark: #7f1f26;
+        --green: #2f5f4f;
+        --green-dark: #183d32;
+        --blue: #315978;
+        --blue-dark: #1f3f58;
+        --gold: #9f6b1f;
+        --gold-dark: #6e4713;
+        --violet: #6f4d72;
+        --violet-dark: #4c3150;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          linear-gradient(135deg, rgba(181, 41, 47, 0.12), transparent 34%),
+          linear-gradient(315deg, rgba(47, 95, 79, 0.13), transparent 40%),
+          var(--paper);
+      }
+
+      main {
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: clamp(24px, 6vw, 72px);
+      }
+
+      .landing {
+        width: min(100%, 1180px);
+      }
+
+      .intro {
+        width: 100%;
+        max-width: none;
+        margin-bottom: clamp(28px, 5vw, 46px);
+      }
+
+      .name {
+        margin: 0 0 10px;
+        font-size: clamp(2.15rem, 6vw, 4.6rem);
+        line-height: 0.95;
+        font-weight: 760;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+
+      .subtitle {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: clamp(1rem, 2.2vw, 1.28rem);
+        max-width: 48rem;
+      }
+
+      .context {
+        margin: 0;
+        max-width: 58rem;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.65;
+      }
+
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        grid-auto-rows: 1fr;
+      }
+
+      .choice {
+        container-type: inline-size;
+        min-height: 250px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 24px;
+        min-width: 0;
+        overflow: hidden;
+        padding: clamp(22px, 3vw, 28px);
+        color: inherit;
+        text-decoration: none;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 24px 80px rgba(23, 23, 23, 0.08);
+        transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      }
+
+      .choice > span {
+        min-width: 0;
+      }
+
+      .choice.has-image {
+        position: relative;
+        isolation: isolate;
+        color: #fff;
+        background: #292421;
+      }
+
+      .choice-image {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .choice.has-image::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+          180deg,
+          rgba(10, 10, 10, 0.2) 0%,
+          rgba(10, 10, 10, 0.55) 56%,
+          rgba(10, 10, 10, 0.82) 100%
+        );
+      }
+
+      .choice.has-image > span {
+        position: relative;
+        z-index: 2;
+      }
+
+      .choice.courses .choice-image {
+        object-position: center 38%;
+      }
+
+      .choice:hover,
+      .choice:focus-visible {
+        transform: translateY(-3px);
+        border-color: rgba(23, 23, 23, 0.32);
+        box-shadow: 0 30px 90px rgba(23, 23, 23, 0.13);
+        outline: none;
+      }
+
+      .label {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h2 {
+        margin: 0;
+        max-width: 100%;
+        font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+        line-height: 1.05;
+        letter-spacing: 0;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+
+      @supports (font-size: 1cqw) {
+        h2 {
+          font-size: clamp(1.75rem, 12cqw, 2.45rem);
+        }
+      }
+
+      .choice p:not(.label) {
+        margin: 16px 0 0;
+        max-width: 24rem;
+        color: var(--muted);
+        font-size: 1rem;
+      }
+
+      .choice.has-image .label,
+      .choice.has-image p:not(.label) {
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      /* Tegel 'Cursisten login' heeft geen has-image achtergrond en erft
+         daardoor tekstkleur van --ink/--muted. Vastgezet op de oude waarden
+         zodat deze tegel niet meeverandert met het nieuwe landingspagina-palet. */
+      .choice.login {
+        color: #171717;
+      }
+
+      .choice.login .label,
+      .choice.login p:not(.label) {
+        color: #5f605c;
+      }
+
+      .choice.has-image h2 {
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.34);
+      }
+
+      .current {
+        margin-top: clamp(22px, 5vw, 42px);
+        padding: clamp(18px, 3vw, 26px);
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(23, 23, 23, 0.22);
+        border-left: 6px solid var(--accent);
+        border-radius: 8px;
+        box-shadow: 0 18px 60px rgba(23, 23, 23, 0.08);
+        font-size: clamp(1.05rem, 2vw, 1.28rem);
+        line-height: 1.5;
+      }
+
+      .current strong {
+        display: block;
+        margin-bottom: 10px;
+        color: var(--accent-dark);
+        font-size: clamp(1.35rem, 3vw, 2rem);
+        line-height: 1;
+        font-weight: 760;
+      }
+
+      .current ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: clamp(18px, 3vw, 28px);
+        align-items: start;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .current li {
+        display: block;
+        min-width: 0;
+      }
+
+      .current-item {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .current-item p {
+        margin: 0;
+        max-width: 44rem;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.45;
+      }
+
+      .current-image {
+        display: block;
+        width: 100%;
+        min-height: 0;
+        margin-top: 4px;
+      }
+
+      .current-image img {
+        display: block;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .instagram-post {
+        width: 100%;
+        max-width: 540px;
+        margin-top: 4px;
+        overflow: hidden;
+      }
+
+      .instagram-post .instagram-media,
+      .instagram-post iframe {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 540px !important;
+        margin: 0 !important;
+      }
+
+      .current-title,
+      .social-links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 42px;
+        color: var(--ink);
+        font-weight: 700;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 5px;
+      }
+
+      .current-title {
+        align-self: flex-start;
+        font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+        line-height: 1.15;
+      }
+
+      .current .current-image {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .current-title:hover,
+      .current-title:focus-visible,
+      .social-links a:hover,
+      .social-links a:focus-visible {
+        color: var(--ink);
+      }
+
+      .current-group + .current-group {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .current-label {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 760;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .social-links {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+      }
+
+      .social-links ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .social-links a {
+        gap: 8px;
+        min-height: 40px;
+      }
+
+      .social-links svg {
+        width: 21px;
+        height: 21px;
+        flex: 0 0 auto;
+        stroke: currentColor;
+      }
+
+      .arrow {
+        width: 46px;
+        height: 46px;
+        display: inline-grid;
+        place-items: center;
+        align-self: flex-start;
+        color: #fff;
+        background: var(--accent);
+        border-radius: 999px;
+        font-size: 1.6rem;
+        line-height: 1;
+      }
+
+      .choice.courses .arrow {
+        background: var(--green);
+      }
+
+      .choice.ptp .arrow {
+        background: var(--blue);
+      }
+
+      .choice.login .arrow {
+        background: var(--gold);
+      }
+
+      .choice.free-art .arrow {
+        background: var(--violet);
+      }
+
+      .choice.shop .arrow {
+        color: #35283a;
+        background: #d2a08c;
+      }
+
+      .choice.work:hover .arrow,
+      .choice.work:focus-visible .arrow {
+        background: var(--accent-dark);
+      }
+
+      .choice.courses:hover .arrow,
+      .choice.courses:focus-visible .arrow {
+        background: var(--green-dark);
+      }
+
+      .choice.ptp:hover .arrow,
+      .choice.ptp:focus-visible .arrow {
+        background: var(--blue-dark);
+      }
+
+      .choice.login:hover .arrow,
+      .choice.login:focus-visible .arrow {
+        background: var(--gold-dark);
+      }
+
+      .choice.free-art:hover .arrow,
+      .choice.free-art:focus-visible .arrow {
+        background: var(--violet-dark);
+      }
+
+      .choice.shop:hover .arrow,
+      .choice.shop:focus-visible .arrow {
+        background: #c28c77;
+      }
+
+      @media (max-width: 720px) {
+        .choices {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 720px) {
+        main {
+          align-items: start;
+        }
+
+        .name {
+          white-space: normal;
+        }
+
+        .choice {
+          min-height: 210px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        main {
+          padding: 18px 16px 36px;
+        }
+
+        .current {
+          padding: 14px 12px;
+          border-left-width: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="landing" aria-label="Kies een ingang">
+        <div class="intro">
+          <h1 class="name">Machiel van Soest</h1>
+          <p class="subtitle">Beeldend kunstenaar</p>
+          <p class="context">Werk, installaties, beeldend onderzoek en schilderen. Een ingang naar Boards, Vrije Kunst, het project Pressure Temperature Pain en lessen schilderen en tekenen.</p>
+        </div>
+
+        <div class="choices">
+          <a class="choice work has-image" href="boards/">
+            <img class="choice-image" src="PTP/5/image_1.jpg" alt="" aria-hidden="true" decoding="async">
+            <span>
+              <p class="label">Werk</p>
+              <h2>Boards</h2>
+              <p>Bekijk werk, installaties, projecten en visueel onderzoek.</p>
+            </span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+
+          <a class="choice shop has-image" href="sale/" aria-label="Ga naar de gallery">
+            <img class="choice-image" src="sale/winkelwagen.jpg?v=20260829" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <span>
+              <h2>Gallery</h2>
+            </span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+
+          <a class="choice courses has-image" href="kunstlessen/" target="_blank" rel="noopener noreferrer">
+            <img class="choice-image" src="kunstlessen/img/vrij-schilderen-1.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <span>
+              <p class="label">Cursussen</p>
+              <h2>Schilderen</h2>
+              <p>Ga naar de cursuspagina voor kunstlessen, workshops en online aanbod in schilderen en tekenen.</p>
+            </span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+
+          <a class="choice login" href="cursus/">
+            <span>
+              <p class="label">Alleen cursisten</p>
+              <h2>Cursisten login</h2>
+              <p>Open de beveiligde cursusomgeving met het seizoenswachtwoord.</p>
+            </span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+
+        <div class="current" aria-label="Actuele links">
+          <strong>Actueel:</strong>
+          <div class="current-group" id="current-updates">
+            <p class="current-label">Updates</p>
+            <ul>
+              <li class="current-item"><a class="current-title" href="boards/Raam%20Laakkwartier/">Raam Laakkwartier</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="social-links" aria-label="Instagram">
+          <ul>
+            <li>
+              <a href="https://www.instagram.com/machielvansoest/" rel="me">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"></circle>
+                </svg>
+                machielvansoest
+              </a>
+            </li>
+            <li>
+              <a href="https://www.instagram.com/kunstlessen_machiel/">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"></circle>
+                </svg>
+                kunstlessen_machiel
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+    <script>
+      const fallbackUpdates = [
+        {
+          label: 'Updates',
+          title: 'Raam Laakkwartier',
+          href: 'boards/Raam%20Laakkwartier/',
+          text: '',
+          image: '',
+          visible: true,
+          embed: false,
+          order: 1
+        }
+      ];
+
+      function sanitizeText(value) {
+        return typeof value === 'string' ? value : '';
+      }
+
+      function safeHomepageHref(value) {
+        if (typeof value !== 'string') return '';
+        const trimmed = value.trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../') || trimmed.startsWith('#')) return trimmed;
+        try {
+          const url = new URL(trimmed);
+          return ['https:', 'mailto:'].includes(url.protocol) ? trimmed : '';
+        } catch {
+          return trimmed;
+        }
+      }
+
+      function safeImageSrc(value) {
+        if (typeof value !== 'string') return '';
+        const trimmed = value.trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../')) return trimmed;
+        try {
+          const url = new URL(trimmed);
+          return ['https:', 'http:'].includes(url.protocol) ? trimmed : '';
+        } catch {
+          return trimmed;
+        }
+      }
+
+      function instagramPostUrl(value) {
+        if (typeof value !== 'string') return '';
+        try {
+          const url = new URL(value.trim());
+          const host = url.hostname.replace(/^www\./, '');
+          const parts = url.pathname.split('/').filter(Boolean);
+          if (host !== 'instagram.com' || !['p', 'reel', 'tv'].includes(parts[0]) || !parts[1]) return '';
+          return `https://www.instagram.com/${parts[0]}/${parts[1]}/`;
+        } catch {
+          return '';
+        }
+      }
+
+      function loadInstagramEmbedScript() {
+        const existing = document.querySelector('script[src="https://www.instagram.com/embed.js"]');
+        if (existing) {
+          window.instgrm?.Embeds?.process?.();
+          return;
+        }
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.instagram.com/embed.js';
+        document.body.append(script);
+      }
+
+      function renderCurrentItems(items) {
+        const groups = new Map();
+        let hasInstagramEmbed = false;
+        items
+          .filter((item) => item && item.visible !== false && sanitizeText(item.title).trim())
+          .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+          .forEach((item) => {
+            const label = sanitizeText(item.label).trim() || 'Updates';
+            if (!groups.has(label)) groups.set(label, []);
+            groups.get(label).push(item);
+          });
+
+        const current = document.querySelector('.current');
+        if (!current) return;
+        current.querySelectorAll('.current-group').forEach((group) => group.remove());
+        current.hidden = groups.size === 0;
+        if (groups.size === 0) return;
+
+        groups.forEach((groupItems, label) => {
+          const group = document.createElement('div');
+          group.className = 'current-group';
+          const heading = document.createElement('p');
+          heading.className = 'current-label';
+          heading.textContent = label;
+          const list = document.createElement('ul');
+
+          groupItems.forEach((item) => {
+            const entry = document.createElement('li');
+            entry.className = 'current-item';
+            const link = document.createElement('a');
+            link.className = 'current-title';
+            link.href = safeHomepageHref(item.href) || '#';
+            link.textContent = sanitizeText(item.title);
+            entry.append(link);
+            const text = sanitizeText(item.text).trim();
+            if (text) {
+              const paragraph = document.createElement('p');
+              paragraph.textContent = text;
+              entry.append(paragraph);
+            }
+            const image = safeImageSrc(item.image || item.imageUrl);
+            if (image) {
+              const imageLink = document.createElement('a');
+              imageLink.className = 'current-image';
+              imageLink.href = safeHomepageHref(item.href) || image;
+              const imageElement = document.createElement('img');
+              imageElement.src = image;
+              imageElement.alt = sanitizeText(item.title);
+              imageElement.loading = 'lazy';
+              imageLink.append(imageElement);
+              entry.append(imageLink);
+            }
+            const instagramUrl = item.embed === true ? instagramPostUrl(item.href) : '';
+            if (instagramUrl) {
+              const embedWrap = document.createElement('div');
+              embedWrap.className = 'instagram-post';
+              const blockquote = document.createElement('blockquote');
+              blockquote.className = 'instagram-media';
+              blockquote.dataset.instgrmPermalink = instagramUrl;
+              blockquote.dataset.instgrmVersion = '14';
+              const fallback = document.createElement('a');
+              fallback.href = instagramUrl;
+              fallback.textContent = 'Bekijk deze post op Instagram';
+              blockquote.append(fallback);
+              embedWrap.append(blockquote);
+              entry.append(embedWrap);
+              hasInstagramEmbed = true;
+            }
+            list.append(entry);
+          });
+
+          group.append(heading, list);
+          current.append(group);
+        });
+
+        if (hasInstagramEmbed) loadInstagramEmbedScript();
+      }
+
+      fetch('content/actueel.json', { cache: 'no-store' })
+        .then((response) => response.ok ? response.json() : fallbackUpdates)
+        .then((items) => renderCurrentItems(Array.isArray(items) ? items : fallbackUpdates))
+        .catch(() => renderCurrentItems(fallbackUpdates));
+    </script>
+  </body>
+</html>

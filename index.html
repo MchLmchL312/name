@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="nl">
   <head>
+    <script>
+      // Laat dezelfde pagina ook werken vanuit de lokale voorbeeldmap.
+      if (location.pathname.endsWith("/kunstlessen/hoofdpagina/index.html") ||
+          location.pathname.endsWith("/kunstlessen/hoofdpagina/")) {
+        const base = document.createElement("base");
+        base.href = new URL("../../", location.href);
+        document.head.append(base);
+      }
+    </script>
     <link rel="icon" href="favicon.ico?v=3" sizes="any">
     <link rel="icon" href="favicon_MchL.png?v=3" type="image/png">
     <meta charset="utf-8">
@@ -46,21 +55,21 @@
     <style>
       :root {
         color-scheme: light;
-        --ink: #251c1a;
-        --muted: #503d4b;
-        --paper: #d2a08c;
-        --surface: rgba(255, 255, 255, 0.72);
-        --line: rgba(23, 23, 23, 0.16);
-        --accent: #b5292f;
-        --accent-dark: #7f1f26;
-        --green: #2f5f4f;
-        --green-dark: #183d32;
-        --blue: #315978;
-        --blue-dark: #1f3f58;
-        --gold: #9f6b1f;
-        --gold-dark: #6e4713;
-        --violet: #6f4d72;
-        --violet-dark: #4c3150;
+        --ink: #191918;
+        --muted: #585955;
+        --paper: #ffffff;
+        --surface: #f7f6f3;
+        --line: #dfdfda;
+        --accent: #b34835;
+        --accent-dark: #8e3427;
+        --green: var(--accent);
+        --green-dark: var(--accent-dark);
+        --blue: var(--accent);
+        --blue-dark: var(--accent-dark);
+        --gold: var(--accent);
+        --gold-dark: var(--accent-dark);
+        --violet: var(--accent);
+        --violet-dark: var(--accent-dark);
       }
 
       * {
@@ -77,8 +86,8 @@
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         color: var(--ink);
         background:
-          linear-gradient(135deg, rgba(181, 41, 47, 0.12), transparent 34%),
-          linear-gradient(315deg, rgba(47, 95, 79, 0.13), transparent 40%),
+          linear-gradient(135deg, rgba(255, 255, 255, 0), transparent 34%),
+          linear-gradient(315deg, rgba(255, 255, 255, 0), transparent 40%),
           var(--paper);
       }
 
@@ -157,7 +166,7 @@
         position: relative;
         isolation: isolate;
         color: #fff;
-        background: #292421;
+        background: var(--ink);
       }
 
       .choice-image {
@@ -237,16 +246,13 @@
         color: rgba(255, 255, 255, 0.9);
       }
 
-      /* Tegel 'Cursisten login' heeft geen has-image achtergrond en erft
-         daardoor tekstkleur van --ink/--muted. Vastgezet op de oude waarden
-         zodat deze tegel niet meeverandert met het nieuwe landingspagina-palet. */
       .choice.login {
-        color: #171717;
+        color: var(--ink);
       }
 
       .choice.login .label,
       .choice.login p:not(.label) {
-        color: #5f605c;
+        color: var(--muted);
       }
 
       .choice.has-image h2 {
@@ -257,8 +263,8 @@
         margin-top: clamp(22px, 5vw, 42px);
         padding: clamp(18px, 3vw, 26px);
         color: var(--ink);
-        background: rgba(255, 255, 255, 0.5);
-        border: 1px solid rgba(23, 23, 23, 0.22);
+        background: #f7f6f3;
+        border: 1px solid var(--line);
         border-left: 6px solid var(--accent);
         border-radius: 8px;
         box-shadow: 0 18px 60px rgba(23, 23, 23, 0.08);
@@ -362,7 +368,7 @@
       .current-title:focus-visible,
       .social-links a:hover,
       .social-links a:focus-visible {
-        color: var(--ink);
+        color: var(--accent-dark);
       }
 
       .current-group + .current-group {
@@ -437,8 +443,8 @@
       }
 
       .choice.shop .arrow {
-        color: #35283a;
-        background: #d2a08c;
+        color: #fff;
+        background: var(--accent);
       }
 
       .choice.work:hover .arrow,
@@ -468,7 +474,7 @@
 
       .choice.shop:hover .arrow,
       .choice.shop:focus-visible .arrow {
-        background: #c28c77;
+        background: var(--accent-dark);
       }
 
       @media (max-width: 720px) {
