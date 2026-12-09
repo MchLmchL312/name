@@ -124,6 +124,7 @@ details p { margin-top: .6rem; }
 .gallery-label small { display: block; color: var(--muted); }
 .about-tiles { display: grid; grid-template-columns: 1fr 1.25fr; column-gap: clamp(28px, 5vw, 76px); }
 .about-photo { grid-row: span 2; width: 100%; height: 100%; max-height: 560px; object-fit: cover; }
+.about-photo.focus-left { object-position: left center; }
 .fact-tiles { list-style: none; padding: 0; margin: 1.4rem 0 0; font-size: .97rem; }
 .fact-tiles li { display: flex; gap: 1rem; padding: .4rem 0; border-top: 1px solid var(--line); }
 .fact-tiles small { min-width: 5rem; color: var(--muted); }
