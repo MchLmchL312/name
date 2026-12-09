@@ -5,7 +5,7 @@
   --accent: #b34835;
   --accent-dark: #8e3427;
   --line: #dfdfda;
-  --tint: #f7f6f3;
+  --tint: #f7f8fa;
   --width: 1200px;
   --gutter: clamp(20px, 4vw, 72px);
   --side: max(var(--gutter), calc((100% - var(--width)) / 2));
@@ -78,7 +78,7 @@ h3 { font-size: 1.45rem; }
 
 .aanbod-intro, .section, .band, .partners { padding-inline: var(--side); }
 .aanbod-intro { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(30px, 5vw, 80px); padding-block: var(--space); }
-.online-intro { padding: clamp(24px, 3vw, 46px); background: #faf2ef; align-self: start; border-top: 4px solid var(--accent); }
+.online-intro { padding: clamp(24px, 3vw, 46px); background: var(--tint); align-self: start; border-top: 4px solid var(--accent); }
 .online-intro .cursus-feiten { color: var(--accent-dark); font-weight: 600; }
 .online-intro p + p, .online-intro h2 + p { margin-top: .9rem; }
 .online-intro .button { margin-top: 1.25rem; }
@@ -99,7 +99,7 @@ h3 { font-size: 1.45rem; }
 .section-heading .eyebrow, .about-text .eyebrow { margin: 0 0 .45rem; }
 .tile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.2rem clamp(24px, 3.5vw, 52px); }
 .tile, .tile-body { display: flex; flex-direction: column; min-width: 0; }
-.tile { --tile-padding: clamp(16px, 2vw, 24px); background: #f7f8fa; }
+.tile { --tile-padding: clamp(16px, 2vw, 24px); background: var(--tint); }
 .tile .badge { margin-inline: var(--tile-padding); }
 .tile .tile-body { padding: 0 var(--tile-padding) var(--tile-padding); }
 .tile-media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
