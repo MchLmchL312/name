@@ -1,4 +1,5 @@
 window.RAAM_LAAKKWARTIER_PHOTOS = [
+  { src: "./web/IMG_0412.JPG", date: "2026-12-09T10:22:06+01:00", sort: 1796808126000, source: "metadata" },
   { src: "./web/IMG_0406.jpg", date: "2026-12-08T09:21:59+01:00", sort: 1796718119000, source: "metadata" },
   { src: "./web/IMG_0392.jpg", date: "2026-12-06T20:06:15+01:00", sort: 1796583975000, source: "metadata" },
   { src: "./web/IMG_0181.jpg", date: "2026-11-16T16:31:00+01:00", sort: 1794843060000, source: "metadata" },
