@@ -11,6 +11,17 @@
     "order": 1
   },
   {
+    "id": "item-1797316368391",
+    "label": "Updates",
+    "title": "artistintheworld",
+    "href": "",
+    "text": "",
+    "image": "uploads/actueel/artistintheworld-1797316550642-img-0474.jpg",
+    "visible": true,
+    "embed": false,
+    "order": 2
+  },
+  {
     "id": "item-1790929398261",
     "label": "Updates",
     "title": "Raam Laakkwartier Den Haag",
@@ -19,7 +30,7 @@
     "image": "https://www.machielvansoest.nl/boards/Raam%20Laakkwartier/web/IMG_2662.JPG",
     "visible": true,
     "embed": false,
-    "order": 2
+    "order": 3
   },
   {
     "id": "item-1783147706692",
@@ -30,6 +41,6 @@
     "image": "uploads/actueel/nieuwe-update-1783147789791-vrije-kunst-logo.png",
     "visible": true,
     "embed": false,
-    "order": 3
+    "order": 4
   }
 ]
