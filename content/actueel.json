@@ -1,5 +1,16 @@
 [
   {
+    "id": "item-1797314274467",
+    "label": "Updates",
+    "title": "artistintheworld",
+    "href": "",
+    "text": "",
+    "image": "uploads/actueel/artistintheworld-1797314380861-img-2916.jpg",
+    "visible": true,
+    "embed": false,
+    "order": 1
+  },
+  {
     "id": "item-1790929398261",
     "label": "Updates",
     "title": "Nieuwe update",
@@ -8,7 +19,7 @@
     "image": "https://www.machielvansoest.nl/boards/Raam%20Laakkwartier/web/IMG_2662.JPG",
     "visible": true,
     "embed": false,
-    "order": 1
+    "order": 2
   },
   {
     "id": "item-1783147706692",
@@ -17,17 +28,6 @@
     "href": "",
     "text": "Vrije Kunst Logo",
     "image": "uploads/actueel/nieuwe-update-1783147789791-vrije-kunst-logo.png",
-    "visible": true,
-    "embed": false,
-    "order": 2
-  },
-  {
-    "id": "item-1797314274467",
-    "label": "Updates",
-    "title": "artistintheworld",
-    "href": "",
-    "text": "",
-    "image": "uploads/actueel/artistintheworld-1797314380861-img-2916.jpg",
     "visible": true,
     "embed": false,
     "order": 3
