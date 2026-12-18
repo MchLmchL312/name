@@ -3,12 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Een selectie uit het werk van beeldend kunstenaar Machiel van Soest.">
   <title>Selectie — Machiel van Soest</title>
-  <link rel="canonical" href="https://www.machielvansoest.nl/selectie/">
-  <script>location.replace("../selectie/" + location.search + location.hash);</script>
-  <meta http-equiv="refresh" content="0; url=../selectie/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .work-dialog {
+      width: min(1120px, 94vw);
+      background: var(--smoke);
+      color: #f1e5da;
+    }
+    .work-dialog .dialog-close {
+      position: static;
+      display: block;
+      margin: 6px 12px 6px auto;
+      background: none;
+      font-size: 14px;
+    }
+    .work-dialog figure { margin: 0; padding: 0 clamp(18px, 3vw, 32px); }
+    #dialog-image {
+      width: 100%;
+      height: auto;
+      max-height: min(74vh, calc(94vh - 128px), 930px);
+      max-height: min(74svh, calc(94svh - 128px), 930px);
+      object-fit: contain;
+    }
+    .work-dialog figcaption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0 18px;
+      font-size: 14px;
+    }
+    #dialog-email { padding: 6px 0; }
+    #dialog-email:hover { text-decoration: underline; text-underline-offset: 4px; }
+  </style>
 </head>
 <body>
-  <a href="../selectie/">Bekijk de selectie van Machiel van Soest</a>
+  <header class="site-header">
+    <a class="brand" href="https://machielvansoest.nl">Machiel van Soest</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="site-nav" aria-label="Hoofdnavigatie">
+      <a href="#werken">Werken</a>
+    </nav>
+  </header>
+  <main>
+    <section id="werken" class="works-section" aria-labelledby="works-title">
+      <div class="section-heading">
+        <h1 id="works-title">Selectie</h1>
+      </div>
+      <div class="works-grid">
+        <article class="work-card"><button class="work-open" type="button" data-work="01" aria-label="Bekijk werk 01"><span class="work-image"><img src="assets/works/gallery-01.jpg" alt="Abstract figuratief werk in roze, oker en wit" width="1587" height="2056" fetchpriority="high"></span></button></article>
+        <article class="work-card"><button class="work-open" type="button" data-work="02" aria-label="Bekijk werk 02"><span class="work-image"><img src="assets/works/gallery-02.png" alt="Vierkant lichtroze reliëfachtig werk" width="578" height="578" loading="lazy"></span></button></article>
+        <article class="work-card"><button class="work-open" type="button" data-work="03" aria-label="Bekijk werk 03"><span class="work-image"><img src="assets/works/gallery-03.jpg" alt="Donker figuratief werk op een zwarte kruisvorm" width="2025" height="1426" loading="lazy"></span></button></article>
+        <article class="work-card"><button class="work-open" type="button" data-work="04" aria-label="Bekijk werk 04"><span class="work-image"><img src="assets/works/gallery-04.jpg" alt="Donker figuratief werk gemonteerd in een frame van takken" width="1944" height="1979" loading="lazy"></span></button></article>
+        <article class="work-card"><button class="work-open" type="button" data-work="05" aria-label="Bekijk werk 05"><span class="work-image"><img src="assets/works/gallery-05.jpg" alt="Figuratief schilderij in rood, zwart en wit" width="4013" height="2861" loading="lazy"></span></button></article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <span>© <span id="year"></span> Machiel van Soest</span>
+    <div><a href="https://machielvansoest.nl">Website</a><a href="https://www.instagram.com/machielvansoest/" target="_blank" rel="noreferrer">Instagram</a><button type="button" data-open-info>Informatie</button></div>
+  </footer>
+  <dialog id="work-dialog" class="work-dialog" aria-label="Werk bekijken">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Sluiten">Sluiten ×</button>
+    <figure>
+      <img id="dialog-image" alt="">
+      <figcaption>
+        <span id="dialog-id"></span>
+        <a id="dialog-email" lang="en" href="mailto:machielvansoest@outlook.com">Inquiries <span aria-hidden="true">→</span></a>
+      </figcaption>
+    </figure>
+  </dialog>
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title">
+    <button class="dialog-close" type="button" data-close-info aria-label="Sluiten">Sluiten ×</button>
+    <h2 id="info-title">Informatie</h2>
+    <div class="info-list">
+      <details open><summary>Hoe kan ik naar een werk informeren?</summary><p>Open het werk en klik op ‘Inquiries’ om me een e-mail te sturen. Het werknummer staat al in het onderwerp. Ik laat je weten of het werk nog beschikbaar is.</p></details>
+      <details><summary>Hoe wordt de prijs bepaald?</summary><p>Er is geen vaste prijs. Je kunt per e-mail een bod doen. De uiteindelijke prijs spreken we samen af.</p></details>
+      <details><summary>Hoe wordt een werk verzonden?</summary><p>Het werk wordt zorgvuldig verpakt. De verzendwijze en kosten hangen af van de bestemming en worden vooraf afgestemd.</p></details>
+      <details><summary>Kan ik een werk bezichtigen?</summary><p>Neem per e-mail contact op om de mogelijkheden te bespreken.</p></details>
+    </div>
+  </dialog>
+  <script src="script.js"></script>
 </body>
 </html>
