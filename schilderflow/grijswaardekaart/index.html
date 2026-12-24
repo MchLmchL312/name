@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grijswaardekaart</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎚️</text></svg>">
+<style>
+  :root {
+    --bg: #eceef3; --panel: #fff; --sheet: #dfe2e8; --ink: #1d1f24; --ink-soft: #5d6270;
+    --accent: #2f5f8f; --accent-soft: #dfe8f3; --border: #cfd4dd; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px 4px; }
+  header h1 { margin: 0; font-size: 1.5rem; font-weight: 400; }
+  header p { margin: 0; color: var(--ink-soft); font-size: .9rem; }
+  header a { margin-left: auto; color: var(--accent); white-space: nowrap; }
+  main { padding: 10px 24px 30px; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card h2 { margin: 18px 0 8px; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .card h2:first-child { margin-top: 0; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .btn { border: none; border-radius: 999px; padding: 9px 18px; background: linear-gradient(90deg, #3d9be9, #1565c0); color: #fff; font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--border); font-weight: 500; }
+  .seg { display: flex; background: #d7dbe3; border-radius: 12px; padding: 3px; }
+  .seg button { flex: 1; border: none; background: none; border-radius: 9px; padding: 7px 6px; font: inherit; font-size: .86rem; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .vink { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .9rem; }
+  .vink input, .row input { accent-color: var(--accent); }
+  .row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: .84rem; color: var(--ink-soft); }
+  .row input { width: 100%; }
+  .note { font-size: .8rem; color: var(--ink-soft); margin: 6px 0 0; line-height: 1.5; }
+  ol { margin: 0; padding-left: 1.2em; font-size: .88rem; line-height: 1.5; }
+  li + li { margin-top: 4px; }
+  .blad { background: var(--sheet); border-radius: 10px; padding: 14px; display: flex; justify-content: center; }
+  svg { display: block; width: auto; height: calc(100vh - 150px); min-height: 460px; max-width: 100%; background: #fff; box-shadow: 0 1px 8px rgba(0,0,0,.18); }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 10px 14px 24px; }
+    header { padding: 12px 14px 4px; flex-wrap: wrap; }
+    header p { display: none; }
+    svg { height: auto; width: 100%; min-height: 0; }
+  }
+  /* Afdrukken: alleen het blad, op ware grootte */
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    header, .instellingen { display: none; }
+    main, .blad { display: block; padding: 0; margin: 0; background: none; }
+    svg { width: 210mm; height: 296.9mm; min-height: 0; max-width: none; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:1.5rem">🎚️</span>
+  <div>
+    <h1>Grijswaardekaart</h1>
+    <p>Print de kaart, knip een strook uit en houd hem naast je referentie en je doek.</p>
+  </div>
+  <a href="../index-v2.html">← Schilder Flow</a>
+</header>
+
+<main>
+  <section class="card instellingen">
+    <h2>Aantal grijstonen</h2>
+    <div class="seg" id="stappen" role="group" aria-label="Aantal grijstonen">
+      <button data-v="5">5</button><button data-v="7">7</button><button data-v="9">9</button><button data-v="11">11</button>
+    </div>
+    <h2>Formaat</h2>
+    <div class="seg" id="maat" role="group" aria-label="Formaat">
+      <button data-v="groot">Lang (4 per blad)</button><button data-v="klein">Zakformaat (8 per blad)</button>
+    </div>
+    <label class="vink"><input type="checkbox" id="gaten"> Rondje om uit te ponsen in elk vak</label>
+    <h2>Print bijstellen</h2>
+    <div class="row"><span>donkerder</span><input type="range" id="correctie" min="-10" max="10" value="0" aria-label="Middentonen donkerder of lichter printen"><span>lichter</span></div>
+    <p class="note" id="correctie-tekst"></p>
+    <div class="btns">
+      <button class="btn" id="print">🖨 Afdrukken</button>
+      <button class="btn ghost" id="png">⬇ Opslaan als PNG</button>
+    </div>
+    <p class="note">Print op A4, werkelijke grootte (100%), op mat papier: glans maakt vergelijken lastig.</p>
+
+    <h2>Zo gebruik je hem</h2>
+    <ol>
+      <li>Knip een strook uit. Rechts loopt de kleur tot de rand, dus die kant leg je tegen je foto of doek.</li>
+      <li>Knijp je ogen halfdicht en schuif de strook langs een plek in je referentie. Het vak waarvan de rand wegvalt, heeft dezelfde grijswaarde.</li>
+      <li>Zoek dezelfde plek op je doek. Een ander vak? Dan weet je of je lichter of donkerder moet.</li>
+    </ol>
+    <p class="note">De stappen zijn voor het oog even groot (lichtheid L*). Het zijn dezelfde percentages als in de Foto-analyse en de
+      <a href="../toon-temperatuur/index.html" target="_blank" rel="noopener" style="color:var(--accent)">Toonwaarde picker</a>. 100% is het wit van je papier, 0% het zwartste wat je printer kan.</p>
+  </section>
+
+  <section class="blad"><svg id="blad" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" role="img" aria-label="Voorbeeld van het blad"></svg></section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id), blad = $("blad");
+  const st = { stappen: 11, maat: "groot", gaten: false, correctie: 0 };
+
+  // grijs (0-255) met lichtheid L* (0-100), zoals in heel Schilder Flow
+  const grijs = L => {
+    const Y = L > 8 ? Math.pow((L + 16) / 116, 3) : L / 903.3;
+    return Math.round(255 * (Y <= 0.0031308 ? 12.92 * Y : 1.055 * Math.pow(Y, 1 / 2.4) - 0.055));
+  };
+  // Bijstellen verschuift alleen de middentonen: wit blijft papier, zwart blijft de zwartste inkt. Uiterste stand: 50% wordt 40% of 60%.
+  const bijgesteld = L => L + st.correctie * 4 * (L / 100) * (1 - L / 100);
+
+  function teken() {
+    const n = st.stappen, rijen = st.maat === "groot" ? 1 : 2, KOL = 4, RAND = 11, b = 44, tussen = (210 - 2 * RAND - KOL * b) / (KOL - 1);
+    const VOET = 7, hoog = (297 - 2 * RAND - (rijen - 1) * 8) / rijen, vak = (hoog - VOET) / n;
+    let uit = "";
+    for (let r = 0; r < rijen; r++) for (let k = 0; k < KOL; k++) {
+      const x = RAND + k * (b + tussen), y = RAND + r * (hoog + 8);
+      for (let i = 0; i < n; i++) {                 // boven licht, onder donker
+        const L = 100 * (n - 1 - i) / (n - 1), g = grijs(bijgesteld(L)), yy = y + i * vak, inkt = L < 55 ? "#fff" : "#000";
+        // elk vak loopt een haar door onder het volgende, zodat er geen witte naad ontstaat
+        uit += `<rect x="${x}" y="${yy}" width="${b}" height="${vak + (i < n - 1 ? .3 : 0)}" fill="rgb(${g},${g},${g})"/>` +
+          `<text x="${x + 2.5}" y="${yy + vak / 2 + 1.5}" font-size="4.2" fill="${inkt}">${Math.round(L)}<tspan font-size="2.8">%</tspan></text>`;
+        if (st.gaten) uit += `<circle cx="${x + b * .62}" cy="${yy + vak / 2}" r="${Math.min(3, vak * .32)}" fill="#fff" stroke="#888" stroke-width=".2"/>`;
+      }
+      uit += `<text x="${x + 2.5}" y="${y + hoog - 2.2}" font-size="2.6" fill="#444">Schilder Flow · grijswaarde (L*)</text>` +
+        `<rect x="${x}" y="${y}" width="${b}" height="${hoog}" fill="none" stroke="#999" stroke-width=".15"/>`;
+    }
+    blad.innerHTML = `<rect width="210" height="297" fill="#fff"/><g font-family="Roboto, 'Segoe UI', Arial, sans-serif">${uit}</g>`;
+    for (const sleutel of ["stappen", "maat"]) $(sleutel).querySelectorAll("button").forEach(k => k.setAttribute("aria-pressed", String(st[sleutel]) === k.dataset.v));
+    $("correctie-tekst").textContent = st.correctie === 0
+      ? "Klopt je print? Maak bij daglicht een foto van de strook op wit papier en meet vak 50 met de Toonwaarde picker. Meet je minder, schuif dan naar lichter."
+      : `De middentonen worden ${st.correctie > 0 ? "lichter" : "donkerder"} geprint: het vak van 50% als ${Math.round(bijgesteld(50))}%. De getallen op de kaart blijven gelijk.`;
+  }
+
+  for (const sleutel of ["stappen", "maat"]) $(sleutel).addEventListener("click", e => {
+    const k = e.target.closest("button"); if (!k) return;
+    st[sleutel] = sleutel === "stappen" ? +k.dataset.v : k.dataset.v; teken();
+  });
+  $("gaten").addEventListener("change", () => { st.gaten = $("gaten").checked; teken(); });
+  $("correctie").addEventListener("input", () => { st.correctie = +$("correctie").value; teken(); });
+  $("print").addEventListener("click", () => window.print());
+
+  // PNG op 300 dpi (2480 × 3508), bijvoorbeeld voor een printwinkel
+  $("png").addEventListener("click", () => {
+    const kopie = blad.cloneNode(true); kopie.setAttribute("width", 2480); kopie.setAttribute("height", 3508);
+    const beeld = new Image();
+    beeld.onload = () => {
+      const c = document.createElement("canvas"); c.width = 2480; c.height = 3508;
+      c.getContext("2d").drawImage(beeld, 0, 0);
+      c.toBlob(b => {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `grijswaardekaart-${st.stappen}-tonen.png`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }, "image/png");
+    };
+    beeld.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(kopie));
+  });
+
+  teken();
+})();
+</script>
+</body>
+</html>

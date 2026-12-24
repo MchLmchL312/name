@@ -19,7 +19,7 @@
 <body>
 <header><div><h1>📷 Fotografische kleurcorrectie</h1><p>Corrigeer de opname van je schilderij vóór de analyse.</p></div><a href="../index-v2.html">← Schilder Flow</a></header>
 <main>
-<div class="toolbar"><button id="pick-photo" class="primary">Foto laden</button><input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/avif" hidden><button id="pick-project">Bewerking openen</button><input id="project-file" type="file" accept=".json,application/json" hidden><button id="save-file" title="Kies zelf een bestandsnaam en map" disabled>Bewerking opslaan als…</button><button id="save-local" disabled>Bewaar in browser</button><button id="open-local">Heropen browserkopie</button></div>
+<div class="toolbar"><button id="pick-photo" class="primary">Foto laden</button><input data-foto id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/avif" hidden><button id="pick-project">Bewerking openen</button><input id="project-file" type="file" accept=".json,application/json" hidden><button id="save-file" title="Kies zelf een bestandsnaam en map" disabled>Bewerking opslaan als…</button><button id="save-local" disabled>Bewaar in browser</button><button id="open-local">Heropen browserkopie</button></div>
 <p id="status" class="status" role="status" aria-live="polite">Laad een foto. De originele opname blijft bewaard; alle bewerkingen zijn lokaal.</p>
 <div id="progress-row" class="progress-row" hidden><progress id="progress" max="100" value="0" aria-label="Voortgang"></progress><span id="progress-text">0%</span><button id="cancel">Annuleren</button></div>
 <div class="layout">
@@ -39,7 +39,7 @@
 <details class="image-info"><summary>Beeldgegevens en pipet</summary><p id="preview-info" class="hint">Nog geen foto geladen.</p><p id="source-info" class="hint">Nog geen foto geladen.</p><p id="result-info" class="hint">Neutrale instellingen behouden het gedecodeerde bronbeeld.</p><p id="sample-info" class="hint">Het pipet middelt een klein vlak van maximaal 9 × 9 bronpixels.</p></details>
 <p class="note">Dit corrigeert een kleurzweem in de <strong>opname</strong>. De warm/koel-kaart in Foto-analyse onderzoekt de kleuren van het beeld. Een exacte overeenkomst met het echte schilderij vraagt een gecontroleerde opname en kleurreferentie.</p>
 <section class="card actions"><h2>Histogram en grenswaarden</h2><canvas id="histogram" width="768" height="180" aria-label="RGB-histogram van het gecorrigeerde werkbeeld"></canvas><div class="legend"><span>Rood</span><span>Groen</span><span>Blauw</span></div><p id="clipping-info" class="hint">Na het laden zie je hier hoeveel pixels volledig zwart of wit zijn.</p><p class="hint">Het histogram gebruikt het gecorrigeerde werkbeeld. Waarden op de grenzen kunnen bewust gekozen zijn; verdwenen details in de bron worden niet teruggehaald.</p></section>
-<section class="card"><h2>Uitvoer en verder werken</h2><label class="field"><span>Langste zijde afbeelding (pixels)</span><input id="export-px" type="number" min="100" max="16000" step="1" value="3000"></label><p id="output-info" class="hint">Laad eerst een foto.</p><p class="hint">Bij Opslaan als… kies je zelf de naam en map. PNG behoudt transparantie; JPG maakt transparante delen wit. JPG en PNG gebruiken het oorspronkelijke bronbeeld en dezelfde correcties als de voorvertoning. Bewaar een bewerkingsbestand om bron en instellingen later te heropenen. De browserkopie bewaart één werk; een bestand is je draagbare reservekopie.</p><p class="hint">Foto-analyse ontvangt een werkbeeld van maximaal 1600 pixels. Als het daar niet verschijnt, sla de PNG op en laad die in Foto-analyse. Foto's blijven op je eigen apparaat.</p></section>
+<section class="card"><h2>Uitvoer en verder werken</h2><label class="field"><span>Langste zijde afbeelding (pixels)</span><input id="export-px" type="number" min="100" max="16000" step="1" value="3000"></label><p id="output-info" class="hint">Laad eerst een foto.</p><p class="hint">Bij Opslaan als… kies je zelf de naam en map. PNG behoudt transparantie; JPG maakt transparante delen wit. JPG en PNG gebruiken het oorspronkelijke bronbeeld en dezelfde correcties als de voorvertoning. Bewaar een bewerkingsbestand om bron en instellingen later te heropenen. De browserkopie bewaart één werk; een bestand is je draagbare reservekopie.</p><p class="hint">Met ↦ Foto-analyse gaat de gecorrigeerde foto meteen mee. Foto's blijven op je eigen apparaat.</p></section>
 </div>
 </div>
 </main>
@@ -47,6 +47,7 @@
 "use strict";
 // Pure kern: instellingen, fotografische correctie, witbalans en histogram.
 const CONTROL_DEFS=[
+ {key:"wbStrength",label:"Sterkte van het voorstel (%)",min:0,max:100,step:1,value:100,group:"wb"},
  {key:"temperature",label:"Kleurtemperatuur",min:-100,max:100,step:1,value:0,group:"wb"},
  {key:"tint",label:"Tint groen / magenta",min:-100,max:100,step:1,value:0,group:"wb"},
  {key:"exposure",label:"Belichting (EV)",min:-4,max:4,step:.05,value:0,group:"tone"},
@@ -63,6 +64,7 @@ function linearToSrgb(v){return v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055
 const LINEAR_LUT=Float64Array.from({length:256},(_,i)=>srgbToLinear(i/255));
 function validateSettings(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("De correctie-instellingen ontbreken.");
+ raw={wbStrength:100,...raw}; // oudere bestanden kennen de sterkte niet
  const s={};
  for(const d of CONTROL_DEFS){const v=raw[d.key];if(typeof v!=="number"||!Number.isFinite(v)||v<d.min||v>d.max||(["blackPoint","whitePoint"].includes(d.key)&&!Number.isInteger(v)))throw Error(`Controleer ${d.label}: ${d.min} tot ${d.max}.`);s[d.key]=v;}
  if(s.blackPoint>=s.whitePoint)throw Error("Het zwartpunt moet lager zijn dan het witpunt.");
@@ -73,12 +75,14 @@ function validateSettings(raw){
  if(!Number.isInteger(raw.exportPx)||raw.exportPx<100||raw.exportPx>16000)throw Error("Gebruik een langste afbeeldingszijde van 100 tot 16000 pixels.");
  return {...s,wbGains:[...raw.wbGains],wbOrigin:raw.wbOrigin,wbSample:sample,exportPx:raw.exportPx};
 }
+// Bij minder sterkte schuift de correctie recht evenredig terug naar 1; de gemiddelde lichtheid blijft gelijk.
+function activeGains(s){const k=(s.wbStrength??100)/100;return s.wbGains.map(v=>1+(v-1)*k);}
 function isNeutral(s){return s.wbGains.every(v=>v===1)&&CONTROL_DEFS.every(d=>s[d.key]===d.value);}
 function resetCorrection(s,key){const d=CONTROL_DEFS.find(d=>d.key===key);if(!d)throw Error("Onbekende correctie.");return {...s,[key]:d.value};}
 function correctionTables(s){
- const warm=Math.pow(2,s.temperature/200),tint=Math.pow(2,s.tint/300),base=[warm*tint,1/(tint*tint),tint/warm],norm=.2126*base[0]+.7152*base[1]+.0722*base[2],exposure=Math.pow(2,s.exposure),black=s.blackPoint/255,range=(s.whitePoint-s.blackPoint)/255;
+ const warm=Math.pow(2,s.temperature/200),tint=Math.pow(2,s.tint/300),base=[warm*tint,1/(tint*tint),tint/warm],norm=.2126*base[0]+.7152*base[1]+.0722*base[2],exposure=Math.pow(2,s.exposure),black=s.blackPoint/255,range=(s.whitePoint-s.blackPoint)/255,gains=activeGains(s);
  return base.map((v,c)=>Float64Array.from(LINEAR_LUT,linear=>{
-  const encoded=linearToSrgb(linear*s.wbGains[c]*v/norm*exposure),level=clamp((encoded-black)/range),gamma=Math.pow(level,1/s.gamma),value=clamp(gamma+s.brightness/400);
+  const encoded=linearToSrgb(linear*gains[c]*v/norm*exposure),level=clamp((encoded-black)/range),gamma=Math.pow(level,1/s.gamma),value=clamp(gamma+s.brightness/400);
   return srgbToLinear(value);
  }));
 }
@@ -120,7 +124,7 @@ function status(message,error=false){$("status").textContent=message;$("status")
 function buildControls(){for(const d of CONTROL_DEFS){const box=document.createElement("div");box.className="control";box.innerHTML=`<div class="control-head"><label for="${d.key}">${d.label}</label><button data-reset="${d.key}" title="Alleen ${d.label.toLowerCase()} resetten">Reset</button></div><div class="control-inputs"><input id="${d.key}-range" type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.value}" aria-label="${d.label}"><input id="${d.key}" type="number" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.value}"></div>`;$(d.group+"-controls").append(box);}}
 function applyControls(){for(const d of CONTROL_DEFS)$(d.key).value=$(d.key+"-range").value=settings[d.key];$("export-px").value=settings.exportPx;syncWb();}
 function readControls(){const raw={...settings};for(const d of CONTROL_DEFS)raw[d.key]=$(d.key).value.trim()===""?NaN:Number($(d.key).value);raw.exportPx=$("export-px").value.trim()===""?NaN:Number($("export-px").value);return validateSettings(raw);}
-function syncWb(){const method={none:"Geen witbalanscorrectie",sample:"Neutraal bronvlak aangewezen",auto:"Automatisch voorstel toegepast"}[settings.wbOrigin];$("wb-info").textContent=method+" · R/G/B × "+settings.wbGains.map(v=>v.toFixed(3)).join(" / ");const p=settings.wbSample;$("sample-marker").hidden=!p;if(p){$("sample-marker").style.left=p.x*100+"%";$("sample-marker").style.top=p.y*100+"%";if(source)$("sample-info").textContent=`Neutraal vlak bij bronpixel ${Math.min(source.width-1,Math.floor(p.x*source.width))}, ${Math.min(source.height-1,Math.floor(p.y*source.height))}. Temperatuur en tint blijven apart instelbaar.`;}else $("sample-info").textContent="Het pipet middelt een klein vlak van maximaal 9 × 9 bronpixels.";}
+function syncWb(){const method={none:"Geen witbalanscorrectie",sample:"Neutraal bronvlak aangewezen",auto:"Automatisch voorstel toegepast"}[settings.wbOrigin];$("wb-info").textContent=method+" · R/G/B × "+activeGains(settings).map(v=>v.toFixed(3)).join(" / ");$("wbStrength").value=$("wbStrength-range").value=settings.wbStrength;$("wbStrength").closest(".control").hidden=settings.wbOrigin!=="auto";const p=settings.wbSample;$("sample-marker").hidden=!p;if(p){$("sample-marker").style.left=p.x*100+"%";$("sample-marker").style.top=p.y*100+"%";if(source)$("sample-info").textContent=`Neutraal vlak bij bronpixel ${Math.min(source.width-1,Math.floor(p.x*source.width))}, ${Math.min(source.height-1,Math.floor(p.y*source.height))}. Temperatuur en tint blijven apart instelbaar.`;}else $("sample-info").textContent="Het pipet middelt een klein vlak van maximaal 9 × 9 bronpixels.";}
 function setPicking(value){picking=value;$("pick-neutral").classList.toggle("active",value);$("pick-neutral").textContent=value?"Pipet stoppen":"Neutraal vlak aanwijzen";$("original-wrap").classList.toggle("picking",value);}
 function updateButtons(){
  $("export-format").disabled=busy;
@@ -170,10 +174,10 @@ function installSource(prepared,next){invalidate();dirty=false;source=prepared.s
 async function loadPhoto(file){if(!file)return;if(file.size>50000000)throw Error("De foto is groter dan 50 MB. Kies een kleinere kopie.");if(!/^image\/(jpeg|png|webp|bmp|avif)$/.test(file.type))throw Error("Kies een JPEG, PNG, WebP, BMP of AVIF. SVG wordt niet geladen.");status("Foto openen…");const prepared=await prepareSource({id:crypto.randomUUID(),name:file.name,dataUrl:await readData(file)}),s=freshSettings();s.exportPx=Math.min(16000,Math.max(100,prepared.source.width,prepared.source.height));installSource(prepared,s);await renderPreview();status("Foto geladen met neutrale instellingen. Kies een neutraal vlak of pas de correcties handmatig aan.");}
 async function sampleNeutral(x,y){
  if(!source)throw Error("Laad eerst een foto.");const px=clamp(Math.floor(x*source.width),0,source.width-1),py=clamp(Math.floor(y*source.height),0,source.height-1),left=Math.max(0,px-4),top=Math.max(0,py-4),w=Math.min(9,source.width-left),h=Math.min(9,source.height-top),canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");ctx.drawImage(sourceImage,left,top,w,h,0,0,w,h);const average=meanLinear(ctx.getImageData(0,0,w,h).data),gains=neutralGains(average.means);
- settings={...settings,wbGains:gains,wbOrigin:"sample",wbSample:{x:clamp(x),y:clamp(y)}};dirty=true;proposal=null;$("proposal").hidden=true;setPicking(false);syncWb();$("sample-info").textContent=`Neutraal vlak bij bronpixel ${px}, ${py} · ${w} × ${h} pixels. Temperatuur en tint blijven behouden.`;await renderPreview();status("Witbalans op het aangewezen bronvlak toegepast. Beoordeel het resultaat en pas temperatuur of tint zo nodig aan.");
+ settings={...settings,wbStrength:100,wbGains:gains,wbOrigin:"sample",wbSample:{x:clamp(x),y:clamp(y)}};dirty=true;proposal=null;$("proposal").hidden=true;setPicking(false);syncWb();$("sample-info").textContent=`Neutraal vlak bij bronpixel ${px}, ${py} · ${w} × ${h} pixels. Temperatuur en tint blijven behouden.`;await renderPreview();status("Witbalans op het aangewezen bronvlak toegepast. Beoordeel het resultaat en pas temperatuur of tint zo nodig aan.");
 }
-function proposeWhiteBalance(){if(!source)return;const avg=meanLinear(previewBase.data,true);proposal=neutralGains(avg.means);$("proposal-info").textContent=`Voorstel uit ${avg.count} bruikbare werkpixels: R/G/B × ${proposal.map(v=>v.toFixed(3)).join(" / ")}. Dit veronderstelt gemiddeld neutrale kleuren en kan bij een sterk gekleurd schilderij ongeschikt zijn. Pas toe om het te beoordelen.`;$("proposal").hidden=false;status("Automatisch voorstel staat klaar. Je huidige bewerking is nog niet veranderd.");}
-function snapshot(){if(!source||!controlsValid)throw Error("Laad een foto en controleer de instellingen.");return validateProject({schemaVersion:1,toolId:"fotocorrectie",toolVersion:"1.0.0",sourceImageId:source.id,source:{...source},settings:structuredClone(settings),updatedAt:new Date().toISOString()});}
+function proposeWhiteBalance(){if(!source)return;const avg=meanLinear(previewBase.data,true);proposal=neutralGains(avg.means);$("proposal-info").textContent=`Voorstel uit ${avg.count} bruikbare werkpixels: R/G/B × ${proposal.map(v=>v.toFixed(3)).join(" / ")}. Dit veronderstelt gemiddeld neutrale kleuren en kan bij een sterk gekleurd schilderij te ver gaan. Pas toe om het te beoordelen; daarna kun je de sterkte bijstellen.`;$("proposal").hidden=false;status("Automatisch voorstel staat klaar. Je huidige bewerking is nog niet veranderd.");}
+function snapshot(){if(!source||!controlsValid)throw Error("Laad een foto en controleer de instellingen.");return validateProject({schemaVersion:1,toolId:"fotocorrectie",toolVersion:"1.1.0",sourceImageId:source.id,source:{...source},settings:structuredClone(settings),updatedAt:new Date().toISOString()});}
 async function restoreProject(raw){const p=validateProject(raw),prepared=await prepareSource(p.source);installSource(prepared,p.settings);await renderPreview();status("Bewerking heropend met oorspronkelijke bron, witbalans en alle correcties.");}
 function database(){return new Promise((resolve,reject)=>{try{const req=indexedDB.open("schilderflow-fotocorrectie",1);req.onupgradeneeded=()=>req.result.createObjectStore("werk");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(Error("Browseropslag is niet beschikbaar. Gebruik ‘Bewerking opslaan’."));req.onblocked=()=>reject(Error("Browseropslag is geblokkeerd. Sluit andere tabbladen of gebruik ‘Bewerking opslaan’."));}catch(e){reject(Error("Browseropslag is niet beschikbaar. Gebruik ‘Bewerking opslaan’."));}});}
 async function localCopy(write,payload){const db=await database();try{return await new Promise((resolve,reject)=>{let value;const tx=db.transaction("werk",write?"readwrite":"readonly"),store=tx.objectStore("werk"),req=write?store.put(payload,"laatste"):store.get("laatste");req.onsuccess=()=>{value=req.result;};tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>reject(Error("Browseropslag mislukt of vol. Het huidige werk blijft open; gebruik ‘Bewerking opslaan’."));});}finally{db.close();}}
@@ -206,21 +210,19 @@ async function exportImage(format="png",target=null){status(format.toUpperCase()
 async function saveAs(){const target=await chooseSaveTarget($("export-format").value);$("export-format").value=target.format;await exportImage(target.format,target);}
 async function saveProjectAs(){const project=snapshot(),target=await chooseSaveTarget("json"),native=await saveImageBlob(new Blob([JSON.stringify(project)],{type:"application/json"}),target);dirty=false;status(`Bewerking ${native?"opgeslagen in de gekozen map":"als browserdownload aangeboden"}: ${target.name}. Bron en instellingen zijn inbegrepen.`+(native?"":downloadFolderHint()));}
 function downloadFolderHint(){return " Zelf de map kiezen? Zet in Chrome bij Instellingen → Downloads de optie ‘Voorafgaand aan een download vragen waar een bestand moet worden opgeslagen’ aan.";}
-function writeHandoff(data,name){try{localStorage.removeItem("sf-handoff");localStorage.removeItem("sf-handoff-naam");localStorage.setItem("sf-handoff-naam",name);localStorage.setItem("sf-handoff",data);}catch(e){try{localStorage.removeItem("sf-handoff");localStorage.removeItem("sf-handoff-naam");}catch(ignore){}throw Error("Doorgeven is niet beschikbaar of de browseropslag is vol. Sla de PNG op en laad die in Foto-analyse.");}}
-function openAnalysis(){const a=document.createElement("a");a.href="../index-v2.html?handoff=1";a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove();}
-async function sendAnalysis(){status("Foto voorbereiden voor Foto-analyse…");const canvas=await renderOutput(Math.min(1600,settings.exportPx)),data=canvas.toDataURL("image/png");if(data.length>4000000)throw Error("Dit beeld is te groot voor de tijdelijke browseroverdracht. Sla de PNG op en laad die in Foto-analyse.");writeHandoff(data,baseName()+"-fotocorrectie");openAnalysis();status("Foto-analyse geopend met een werkbeeld van maximaal 1600 pixels. Verschijnt de foto daar niet? Sla de PNG op en laad die in Foto-analyse.");}
-function changeControls(){try{settings=readControls();controlsValid=true;updateOutput();schedulePreview();}catch(e){controlsValid=false;invalidate();previewPending=false;status(e.message,true);updateButtons();}}
+async function sendAnalysis(){status("Foto voorbereiden voor Foto-analyse…");const canvas=await renderOutput(Math.min(2400,settings.exportPx));await stuurNaar("../index-v2.html",[new File([await pngBlob(canvas)],baseName()+"-fotocorrectie.png",{type:"image/png"})]);status("Foto-analyse geopend met de gecorrigeerde foto.");}
+function changeControls(){try{settings=readControls();controlsValid=true;updateOutput();syncWb();schedulePreview();}catch(e){controlsValid=false;invalidate();previewPending=false;status(e.message,true);updateButtons();}}
 buildControls();
 for(const d of CONTROL_DEFS){$(d.key+"-range").addEventListener("input",()=>{$(d.key).value=$(d.key+"-range").value;changeControls();});$(d.key).addEventListener("input",()=>{$(d.key+"-range").value=$(d.key).value;changeControls();});}
 $("export-px").addEventListener("input",changeControls);
 document.querySelectorAll("[data-reset]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.reset,d=CONTROL_DEFS.find(d=>d.key===key);$(key).value=$(key+"-range").value=d.value;changeControls();status(d.label+" gereset; de andere correcties blijven behouden.");}));
-$("reset-wb").addEventListener("click",()=>{settings={...settings,wbGains:[1,1,1],wbOrigin:"none",wbSample:null};proposal=null;$("proposal").hidden=true;setPicking(false);syncWb();schedulePreview();status("Witbalans gereset. Temperatuur, tint en andere correcties blijven behouden.");});
+$("reset-wb").addEventListener("click",()=>{settings={...settings,wbStrength:100,wbGains:[1,1,1],wbOrigin:"none",wbSample:null};proposal=null;$("proposal").hidden=true;setPicking(false);syncWb();schedulePreview();status("Witbalans gereset. Temperatuur, tint en andere correcties blijven behouden.");});
 $("reset-all").addEventListener("click",()=>{const px=controlsValid?settings.exportPx:Math.min(16000,Math.max(100,source.width,source.height));settings={...freshSettings(),exportPx:px};controlsValid=true;proposal=null;$("proposal").hidden=true;setPicking(false);applyControls();schedulePreview();status("Alle correcties gereset; foto en uitvoermaat behouden.");});
 $("pick-neutral").addEventListener("click",()=>{setPicking(!picking);status(picking?"Klik op een goed belicht neutraal vlak in het origineel. Esc stopt het pipet.":"Pipet gestopt.");});
 window.addEventListener("keydown",e=>{if(e.key==="Escape"&&picking){setPicking(false);status("Pipet gestopt.");}});
 $("original-canvas").addEventListener("click",e=>{if(!picking||busy)return;const r=e.currentTarget.getBoundingClientRect();run(()=>sampleNeutral(clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)));});
 $("auto-wb").addEventListener("click",()=>run(async()=>proposeWhiteBalance()));
-$("apply-proposal").addEventListener("click",()=>{if(!proposal||busy)return;settings={...settings,wbGains:[...proposal],wbOrigin:"auto",wbSample:null};proposal=null;$("proposal").hidden=true;syncWb();schedulePreview();status("Automatisch voorstel toegepast. Beoordeel het resultaat; handmatig bijstellen of resetten blijft mogelijk.");});
+$("apply-proposal").addEventListener("click",()=>{if(!proposal||busy)return;settings={...settings,wbStrength:100,wbGains:[...proposal],wbOrigin:"auto",wbSample:null};proposal=null;$("proposal").hidden=true;syncWb();schedulePreview();status("Automatisch voorstel toegepast. Wordt de foto te koel of te warm? Zet ‘Sterkte van het voorstel’ lager.");});
 $("discard-proposal").addEventListener("click",()=>{proposal=null;$("proposal").hidden=true;status("Voorstel verworpen. De correcties zijn niet veranderd.");});
 $("pick-photo").addEventListener("click",()=>$("photo-file").click());$("pick-project").addEventListener("click",()=>$("project-file").click());
 $("photo-file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)run(()=>loadPhoto(f));});
@@ -233,6 +235,84 @@ $("compare-layout").addEventListener("click",()=>{const large=$("compare").class
 applyControls();updateButtons();
 // Weggaan of herladen met werk dat nog niet bewaard is: eerst vragen.
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
+// Vanuit Projecten (?verder=1): meteen de browserkopie openen
+if(new URLSearchParams(location.search).has("verder"))$("open-local").click();
+</script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
 </script>
 </body>
 </html>

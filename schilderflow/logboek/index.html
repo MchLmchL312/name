@@ -189,7 +189,6 @@
   .e-head button { border: none; background: none; cursor: pointer; color: var(--ink-soft); font: inherit; font-size: .78rem; padding: 2px 6px; border-radius: 6px; }
   .e-head button:hover { background: var(--sheet); color: var(--ink); }
   .e-text { white-space: pre-wrap; font-size: .92rem; line-height: 1.5; background: #fff; }
-  .e-text[contenteditable=true] { outline: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
   .e-photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .e-photos img { height: 150px; max-width: 100%; border-radius: 8px; cursor: zoom-in; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #eee; }
   .tl-empty { color: var(--ink-soft); font-size: .9rem; padding: 10px 0; }
@@ -261,6 +260,7 @@
   <label class="btn ghost" for="open">Logboek openen</label>
   <input type="file" id="open" accept=".json,application/json" hidden>
   <span class="status" id="status"></span>
+  <a href="../index-v2.html" style="color:var(--accent);white-space:nowrap">← Schilder Flow</a>
 </header>
 
 <div class="main">
@@ -360,7 +360,6 @@
   let current = null;           // id
   let tab = "schrijven";
   let filter = "alle", query = "";
-  let pending = [];             // foto's voor de nieuwe notitie
   let lastDeleted = null;
   let picked = [];              // foto-id's voor vergelijken
 
@@ -496,12 +495,16 @@
     if (!concepten.has(w.id)) concepten.set(w.id, { datum: "", soort: "stadium", stap: "", tekst: "", fotos: [] });
     return concepten.get(w.id);
   }
+  /* Een bestaande notitie aanpassen: je werkt in een kopie, pas "Opslaan" verandert de notitie zelf. */
+  const aanpassen = new Map();                // notitie-id -> { datum, soort, stap, tekst, fotos, begin }
+  const inhoud = c => JSON.stringify([c.datum, c.soort, c.stap, c.tekst, c.fotos.map(f => f.id)]);
   window.addEventListener("beforeunload", e => {
-    if ([...concepten.values()].some(c => c.tekst.trim() || c.fotos.length)) { e.preventDefault(); e.returnValue = ""; }
+    if ([...concepten.values()].some(c => c.tekst.trim() || c.fotos.length) ||
+        [...aanpassen.values()].some(c => inhoud(c) !== c.begin)) { e.preventDefault(); e.returnValue = ""; }
   });
 
   function select(id) {
-    current = id; picked = []; pending = [];
+    current = id; picked = [];
     remember(); renderList(); renderDetail();
   }
 
@@ -929,74 +932,105 @@
   }
 
   /* ---------------- dagboek ---------------- */
-  function renderDiary() {
-    const w = cur(), c = concept(w);
-    pending = c.fotos;
-    const stepOpts = w.plan.stappen.filter(s => s.tekst.trim()).map((s, i) => `<option value="${s.id}">${i + 1}. ${esc(s.tekst)}</option>`).join("");
-    $("pane").innerHTML = `
-      <div class="new-entry" id="ne">
+  /* Eén invulvak voor een nieuwe notitie én om een bestaande aan te passen. `c` is wat er in staat. */
+  function noteForm(w, c, nieuw) {
+    const stepOpts = w.plan.stappen.map((s, i) => s.tekst.trim() ? `<option value="${s.id}">${i + 1}. ${esc(s.tekst)}</option>` : "").join("");
+    const ne = document.createElement("div");
+    ne.className = "new-entry";
+    ne.innerHTML = `
         <div class="ne-row">
-          <input type="date" id="ne-datum" value="${c.datum || today()}">
-          <span class="seg" id="ne-soort">${Object.keys(SOORT).map(k => `<button data-s="${k}" class="${k === c.soort ? "active" : ""}">${SOORT[k][0]}</button>`).join("")}</span>
-          ${stepOpts ? `<select id="ne-stap"><option value="">bij stap… (optioneel)</option>${stepOpts}</select>` : ""}
+          <input type="date" class="ne-datum" aria-label="Datum" value="${c.datum || today()}">
+          <span class="seg">${Object.keys(SOORT).map(k => `<button data-s="${k}" class="${k === c.soort ? "active" : ""}">${SOORT[k][0]}</button>`).join("")}</span>
+          ${stepOpts ? `<select class="ne-stap" aria-label="Bij stap"><option value="">bij stap… (optioneel)</option>${stepOpts}</select>` : ""}
         </div>
-        <textarea id="ne-tekst" placeholder="Wat heb je vandaag gedaan? Welke kleuren, welk medium, wat werkte en wat niet — en wat is de volgende stap?"></textarea>
-        <div class="ne-photos" id="ne-photos"></div>
+        <textarea aria-label="Tekst" placeholder="Wat heb je vandaag gedaan? Welke kleuren, welk medium, wat werkte en wat niet — en wat is de volgende stap?"></textarea>
+        <div class="ne-photos"></div>
         <div class="ne-foot">
-          <label class="btn ghost small" for="ne-file">＋ Foto's</label>
-          <input type="file" id="ne-file" accept="image/*" multiple hidden>
-          <button class="btn small" id="ne-add">Toevoegen aan dagboek</button>
+          <label class="btn ghost small">＋ Foto's<input type="file" accept="image/*" multiple hidden${nieuw ? " data-foto" : ""}></label>
+          ${nieuw ? '<button class="btn small" data-n="klaar">Toevoegen aan dagboek</button>'
+                  : '<button class="btn small" data-n="klaar">Opslaan</button><button class="btn ghost small" data-n="terug">Annuleren</button>'}
           <span class="hint">Foto's kun je ook hierheen slepen of plakken (Ctrl+V).</span>
-        </div>
-      </div>
-      <div class="timeline" id="tl"></div>`;
-    $("ne-tekst").value = c.tekst;
-    if ($("ne-stap")) $("ne-stap").value = c.stap;
-    $("ne").addEventListener("input", () => {
-      c.tekst = $("ne-tekst").value; c.datum = $("ne-datum").value;
-      if ($("ne-stap")) c.stap = $("ne-stap").value;
+        </div>`;
+    const datum = ne.querySelector(".ne-datum"), stap = ne.querySelector(".ne-stap"), tekst = ne.querySelector("textarea"),
+      soort = ne.querySelector(".seg"), kiezen = ne.querySelector("input[type=file]"), fotos = ne.querySelector(".ne-photos");
+    tekst.value = c.tekst;
+    if (stap) stap.value = c.stap;
+    ne.addEventListener("input", () => {
+      c.tekst = tekst.value; c.datum = datum.value;
+      if (stap) c.stap = stap.value;
     });
-    $("ne-soort").addEventListener("click", e => {
+    soort.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       c.soort = b.dataset.s;
-      $("ne-soort").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+      soort.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
     });
-    $("ne-file").addEventListener("change", async e => { await addPending(e.target.files); e.target.value = ""; });
-    const ne = $("ne");
+    const showPhotos = () => { fotos.innerHTML = c.fotos.map((f, i) => `<span class="p" style="background-image:url(${f.t})"><button data-i="${i}" title="Weghalen">×</button></span>`).join(""); };
+    fotos.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; c.fotos.splice(+b.dataset.i, 1); showPhotos(); });
+    // c.fotos hoort bij dit invulvak: ook goed als je intussen een ander werk opent
+    ne.addPhotos = async files => {
+      const imgs = [...files].filter(f => f.type.startsWith("image/"));
+      if (!imgs.length) return;
+      setStatus("Foto's verkleinen…");
+      for (const f of imgs) { const r = await readImage(f); if (r) c.fotos.push(r); }
+      setStatus("");
+      showPhotos();
+    };
+    kiezen.addEventListener("change", async () => { await ne.addPhotos(kiezen.files); kiezen.value = ""; });
     ne.addEventListener("dragover", e => { e.preventDefault(); ne.classList.add("drag-over"); });
     ne.addEventListener("dragleave", () => ne.classList.remove("drag-over"));
-    ne.addEventListener("drop", e => { e.preventDefault(); ne.classList.remove("drag-over"); addPending(e.dataTransfer.files); });
-    $("ne-add").addEventListener("click", () => {
-      const tekst = $("ne-tekst").value.trim();
-      if (!tekst && !pending.length) { $("ne-tekst").focus(); return; }
-      const st = $("ne-stap");
-      w.entries.push({ id: uid(), datum: $("ne-datum").value || today(), soort: c.soort, stapId: st ? st.value : "", tekst, fotos: pending });
-      if (w.status === "idee" && c.soort === "stadium") w.status = "bezig";
-      concepten.delete(w.id); pending = []; touch(w, true);
-      renderDetail();
+    ne.addEventListener("drop", e => { e.preventDefault(); ne.classList.remove("drag-over"); ne.addPhotos(e.dataTransfer.files); });
+    ne.querySelector(".ne-foot").addEventListener("click", e => {
+      const b = e.target.closest("[data-n]"); if (!b) return;
+      if (b.dataset.n === "klaar" && !c.tekst.trim() && !c.fotos.length) { tekst.focus(); return; }
+      (b.dataset.n === "klaar" ? c.klaar : c.terug)();
     });
-    renderPending();
+    showPhotos();
+    return ne;
+  }
+
+  function renderDiary() {
+    const w = cur(), c = concept(w);
+    $("pane").innerHTML = '<div class="timeline" id="tl"></div>';
+    $("pane").prepend(noteForm(w, c, true));
+    c.klaar = () => {
+      w.entries.push({ id: uid(), datum: c.datum || today(), soort: c.soort, stapId: c.stap, tekst: c.tekst.trim(), fotos: c.fotos });
+      if (w.status === "idee" && c.soort === "stadium") w.status = "bezig";
+      concepten.delete(w.id); touch(w, true);
+      renderDetail();
+    };
     renderTimeline();
   }
-  async function addPending(files) {
-    const imgs = [...files].filter(f => f.type.startsWith("image/"));
-    if (!imgs.length) return;
-    setStatus("Foto's verkleinen…");
-    const doel = pending;                     // ook goed als je intussen een ander werk opent
-    for (const f of imgs) { const r = await readImage(f); if (r) doel.push(r); }
-    setStatus("");
-    renderPending();
-  }
-  function renderPending() {
-    const el = $("ne-photos"); if (!el) return;
-    el.innerHTML = pending.map((f, i) => `<span class="p" style="background-image:url(${f.t})"><button data-i="${i}" title="Weghalen">×</button></span>`).join("");
-    el.onclick = e => { const b = e.target.closest("button"); if (!b) return; pending.splice(+b.dataset.i, 1); renderPending(); };
-  }
   document.addEventListener("paste", e => {
-    if (tab !== "dagboek" || !$("ne")) return;
+    // het vak waarin je typt; anders de notitie die je aanpast; anders de nieuwe notitie
+    const vak = e.target.closest(".new-entry") || document.querySelector("#tl .new-entry") || document.querySelector("#pane .new-entry");
     const files = [...(e.clipboardData ? e.clipboardData.files : [])];
-    if (files.length) { e.preventDefault(); addPending(files); }
+    if (vak && files.length) { e.preventDefault(); vak.addPhotos(files); }
   });
+  // Foto losgelaten terwijl het dagboek niet open is: open het, dan komt de foto in het vak voor een nieuwe notitie
+  document.addEventListener("drop", e => {
+    if (e.defaultPrevented || !e.dataTransfer.files.length || document.querySelector("#pane .new-entry")) return;
+    if (!cur()) { e.preventDefault(); toast("Kies of maak eerst een werk.", false); return; }
+    tab = "dagboek"; renderDetail();
+  });
+
+  function editForm(w, e) {
+    const c = aanpassen.get(e.id);
+    const dicht = () => {
+      aanpassen.delete(e.id); renderTimeline(); updateCounts();
+      const en = $("tl").querySelector(`[data-id="${e.id}"]`);
+      if (en) en.scrollIntoView({ block: "nearest" });
+    };
+    c.terug = dicht;
+    c.klaar = () => {
+      if (inhoud(c) !== c.begin) {
+        Object.assign(e, { datum: c.datum || e.datum, soort: c.soort, stapId: c.stap, tekst: c.tekst.trim(), fotos: c.fotos });
+        if (w.omslag && !allPhotos(w).some(p => p.f.id === w.omslag)) w.omslag = null;
+        touch(w, true);
+      }
+      dicht();
+    };
+    return noteForm(w, c, false);
+  }
 
   function renderTimeline() {
     const w = cur(), el = $("tl");
@@ -1006,6 +1040,7 @@
     el.innerHTML = list.map(e => {
       const [lab, col] = SOORT[e.soort] || SOORT.notitie;
       const sn = e.stapId ? stepName(e.stapId) : "";
+      if (aanpassen.has(e.id)) return `<div class="entry" data-id="${e.id}" style="--k:${col}"></div>`;   // het invulvak komt hieronder
       return `<div class="entry" data-id="${e.id}" style="--k:${col}">
         <div class="e-head"><span class="date">${fmtDate(e.datum)}</span><span class="tag">${lab}</span>${sn ? `<span class="tag step-tag">${esc(sn)}</span>` : ""}
           <span class="sp"></span><button data-a="edit">Bewerken</button><button data-a="del">Verwijderen</button></div>
@@ -1013,6 +1048,7 @@
         ${e.fotos.length ? `<div class="e-photos">${e.fotos.map(f => `<img src="${f.t}" data-f="${f.id}" alt="">`).join("")}</div>` : ""}
       </div>`;
     }).join("");
+    list.forEach(e => { if (aanpassen.has(e.id)) el.querySelector(`[data-id="${e.id}"]`).append(editForm(w, e)); });
     el.onclick = ev => {
       const en = ev.target.closest(".entry"); if (!en) return;
       const e = w.entries.find(x => x.id === en.dataset.id);
@@ -1024,22 +1060,11 @@
         w.entries = w.entries.filter(x => x !== e); touch(w, true); renderTimeline(); updateCounts();
         toast("Notitie verwijderd.", true);
       } else {
-        let t = en.querySelector(".e-text");
-        if (!t) { t = document.createElement("div"); t.className = "e-text"; en.querySelector(".e-head").after(t); }
-        if (t.isContentEditable) { t.blur(); return; }
-        t.contentEditable = "true"; t.focus(); b.textContent = "Klaar";
-        const finishEdit = () => {
-          t.contentEditable = "false"; b.textContent = "Bewerken";
-          e.tekst = t.innerText.trim(); touch(w, true);
-          if (!e.tekst && !e.fotos.length) renderTimeline();
-        };
-        t.addEventListener("blur", finishEdit, { once: true });
+        const c = { datum: e.datum, soort: SOORT[e.soort] ? e.soort : "notitie", stap: e.stapId || "", tekst: e.tekst, fotos: e.fotos.slice() };
+        c.begin = inhoud(c);
+        aanpassen.set(e.id, c); renderTimeline();
+        el.querySelector(`[data-id="${e.id}"] textarea`).focus();
       }
-    };
-    // "Klaar" mag de focus niet wegnemen vóór de klik, anders start het bewerken opnieuw
-    el.onmousedown = ev => {
-      const b = ev.target.closest('button[data-a="edit"]');
-      if (b && b.closest(".entry").querySelector(".e-text[contenteditable=true]")) ev.preventDefault();
     };
   }
 
@@ -1102,12 +1127,11 @@
     lb.classList.remove("hidden");
   }
   function closeLb() { lb.classList.add("hidden"); lb.innerHTML = ""; }
-  function handoff(f, w) {
+  async function handoff(f, w) {
     try {
-      localStorage.setItem("sf-handoff", f.src);
-      localStorage.setItem("sf-handoff-naam", (w.titel || "logboek").replace(/[\\/:*?"<>|]/g, "") + ".jpg");
-    } catch (e) { toast("Doorgeven lukte niet (te weinig opslag in de browser).", false); return; }
-    window.open("../index-v2.html?handoff=1", "_blank");
+      const naam = (w.titel || "logboek").replace(/[\\/:*?"<>|]/g, "") + ".jpg";
+      await stuurNaar("../index-v2.html", [new File([await (await fetch(f.src)).blob()], naam, { type: "image/jpeg" })]);
+    } catch (e) { toast(e.message, false); }
   }
   lb.addEventListener("click", ev => {
     const b = ev.target.closest("[data-a]");
@@ -1262,6 +1286,82 @@
     current = works.some(w => w.id === last) ? last : (works.length ? works.slice().sort((a, b) => b.gewijzigd - a.gewijzigd)[0].id : null);
     renderList(); renderDetail();
   })();
+})();
+</script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
 })();
 </script>
 </body>

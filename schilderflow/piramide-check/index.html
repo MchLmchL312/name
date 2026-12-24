@@ -70,7 +70,7 @@
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
   @media print {
     body { background: #fff; }
-    header p, .uploads, .btns, .views, .verdict, .nav, #step-card textarea { display: none !important; }
+    header p, header a, .uploads, .btns, .views, .verdict, .nav, #step-card textarea { display: none !important; }
     main { display: block; padding: 0; }
     .card { border: none; padding: 0; }
     #step-card { display: none; }
@@ -86,6 +86,7 @@
     <h1>Piramide-check</h1>
     <p>Leg je schilderij naast de referentie en loop de schilderspiramide van onder naar boven af.</p>
   </div>
+  <a href="../index-v2.html" style="margin-left:auto;color:var(--accent);white-space:nowrap">← Schilder Flow</a>
 </header>
 
 <main>
@@ -93,7 +94,7 @@
     <h2>Beelden</h2>
     <div class="uploads">
       <label class="up" for="f-ref"><img id="t-ref" alt=""><div><b>Referentie</b><span>foto of voorbeeld</span></div></label>
-      <input type="file" id="f-ref" accept="image/*" hidden>
+      <input data-foto type="file" id="f-ref" accept="image/*" hidden>
       <label class="up" for="f-mine"><img id="t-mine" alt=""><div><b>Mijn schilderij</b><span>foto van je doek, recht van voren</span></div></label>
       <input type="file" id="f-mine" accept="image/*" hidden>
     </div>
@@ -230,7 +231,18 @@
     im.onerror = () => meldFout(FOTO_FOUT);
     im.src = url;
   }
+  /* Slepen, plakken en doorsturen (blok onderaan): de eerste foto is de referentie, de volgende je schilderij.
+     Sleep je hem op een van de twee vakken, dan komt hij daar. Uit een ander gereedschap: de referentie. */
+  let doorgestuurd = new URLSearchParams(location.search).has("handoff");
+  function fotoVak(e) {
+    const op = s => e && e.target.closest && e.target.closest(`[for=f-${s}], #p-${s}`);
+    const vak = op("ref") ? "ref" : op("mine") ? "mine" : img.ref && !doorgestuurd ? "mine" : "ref";
+    ["ref", "mine"].forEach(w => $("f-" + w).toggleAttribute("data-foto", w === vak));
+  }
+  document.addEventListener("drop", fotoVak, true);
+
   function rebuildPair() {
+    fotoVak();
     mineOnRef = (img.ref && img.mine) ? fromCanvas(scaled(img.mine.el, 0, img.ref.W, img.ref.H)) : null;
     bepaalBelichting();
   }
@@ -275,6 +287,7 @@
   }
   ["ref", "mine"].forEach(w => $("f-" + w).addEventListener("change", e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    doorgestuurd = false;
     const fr = new FileReader(); fr.onload = ev => loadInto(w, ev.target.result, bewaarFotos); fr.readAsDataURL(f);
   }));
 
@@ -635,8 +648,91 @@
   });
   $("print").addEventListener("click", () => window.print());
 
+  // Is in Projecten een ander project geopend, dan hoort dit tabblad bij het oude: opnieuw laden.
+  const projectNu = () => { try { return localStorage.getItem("sf-project-wissel"); } catch (e) { return null; } };
+  const projectBegin = projectNu();
+  ["focus", "visibilitychange"].forEach(ev => window.addEventListener(ev, () => {
+    if (!document.hidden && projectNu() !== projectBegin) location.reload();
+  }));
+
   herstel();
   update();
+})();
+</script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
 })();
 </script>
 </body>

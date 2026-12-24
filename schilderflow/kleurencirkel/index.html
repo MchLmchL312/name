@@ -6,19 +6,20 @@
   <meta charset="UTF-8">
 <script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kleurencirkel Pro</title>
+    <title>Kleurencirkel</title>
     <style>
         :root {
-            --bg: #0b0d10;
-            --fg: #e8ecf1;
-            --card: #131820;
-            --border: #263045;
-            --accent: #6aa1ff;
-            --muted: #64748b;
+            /* Huisstijl Schilder Flow: licht, blauw accent */
+            --bg: #eceef3;
+            --fg: #1d1f24;
+            --card: #ffffff;
+            --border: #cfd4dd;
+            --accent: #2f5f8f;
+            --muted: #5d6270;
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-family: Roboto, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
             background: var(--bg);
             color: var(--fg);
             margin: 0;
@@ -29,10 +30,21 @@
             min-height: 100vh;
         }
 
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: 20px;
+        }
+
+        header a { margin-left: auto; color: var(--accent); font-size: .9rem; white-space: nowrap; }
+
         h1 {
-            margin-bottom: 24px;
+            margin: 0;
+            font-size: 1.4rem;
             font-weight: 500;
-            color: var(--muted);
         }
 
         .app-grid {
@@ -59,8 +71,11 @@
             border-radius: 50%;
             background: var(--card);
             /* Placeholder */
-            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
         }
+
+        #wheel [role="radio"] { cursor: pointer; outline: none; }
+        #wheel [role="radio"]:focus-visible ~ .rand { stroke: #3d9be9; stroke-width: 7; }
 
         .segment {
             position: absolute;
@@ -121,8 +136,9 @@
         }
 
         button {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid transparent;
+            background: var(--card);
+            border: 1px solid var(--border);
+            font: inherit;
             color: var(--fg);
             padding: 10px;
             border-radius: 8px;
@@ -132,13 +148,13 @@
         }
 
         button:hover {
-            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent);
         }
 
         button.selected {
-            background: var(--accent);
+            background: linear-gradient(90deg, #3d9be9, #1565c0);
             color: white;
-            border-color: var(--accent);
+            border-color: transparent;
         }
 
         /* Palette Display */
@@ -152,7 +168,8 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            background: rgba(0, 0, 0, 0.2);
+            width: 100%;
+            background: #f4f5f8;
             padding: 8px;
             border-radius: 8px;
             cursor: pointer;
@@ -160,14 +177,32 @@
         }
 
         .palette-item:hover {
-            background: rgba(255, 255, 255, 0.05);
+            background: #dfe8f3;
+        }
+
+        .grijs {
+            margin-left: auto;
+            text-align: center;
+            font-size: .8rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .grijs i {
+            display: block;
+            width: 40px;
+            height: 22px;
+            margin-bottom: 2px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
         }
 
         .swatch {
             width: 40px;
             height: 40px;
             border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            flex: none;
+            border: 1px solid rgba(0, 0, 0, 0.15);
         }
 
         .color-info {
@@ -192,7 +227,7 @@
         .mix-strip div { height: 26px; border-radius: 4px; }
         .mix-strip div.grijst { outline: 2px solid var(--fg); outline-offset: 1px; }
         .mix-verdict { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
-        .mix-swatch { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.15); }
+        .mix-swatch { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(0, 0, 0, 0.15); }
         .mix-note { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 4px 0 0; }
 
         @media (max-width: 800px) {
@@ -210,7 +245,10 @@
 
 <body>
 
-    <h1>Kleurencirkel Pro</h1>
+    <header>
+        <h1>🌈 Kleurencirkel</h1>
+        <a href="../index-v2.html">← Schilder Flow</a>
+    </header>
 
     <div class="app-grid">
         <div class="wheel-area">
@@ -218,7 +256,7 @@
                 <div class="wheel-wrap" id="wheel"></div>
             </div>
             <p style="text-align:center; color: var(--muted); font-size: 0.9rem; margin-top:20px;">
-                Klik op een kleursegment om de basiskleur te wijzigen.
+                Klik op een kleur om die als basis te nemen, of gebruik Tab en de pijltjes.
             </p>
         </div>
 
@@ -237,7 +275,7 @@
 
             <div>
                 <div class="section-title">Actief Palet <span
-                        style="font-size:0.7em; font-weight:normal; opacity:0.7">(Klik om te kopiëren)</span></div>
+                        style="font-size:0.7em; font-weight:normal; opacity:0.7">(Klik om te kopiëren · rechts de grijswaarde)</span></div>
                 <div class="palette-list" id="palette">
                     <!-- filled by js -->
                 </div>
@@ -369,6 +407,8 @@
             svg.style.width = "100%";
             svg.style.height = "100%";
             svg.style.transform = "rotate(-90deg)"; // Start at 12 o'clock
+            svg.setAttribute("role", "radiogroup");
+            svg.setAttribute("aria-label", "Basiskleur");
 
             COLORS.forEach((c, i) => {
                 // Sector path
@@ -393,12 +433,35 @@
                 path.style.cursor = "pointer";
                 path.id = `seg-${i}`;
 
+                path.setAttribute("role", "radio");
+                path.setAttribute("aria-label", `${c.n}, grijswaarde ${grijswaarde(c.h)}%`);
+
                 path.addEventListener('click', () => {
                     state.base = i;
                     update();
                 });
 
                 svg.appendChild(path);
+            });
+
+            // Rand om de basiskleur, boven alle vakken
+            const rand = document.createElementNS(ns, "path");
+            rand.setAttribute("class", "rand");
+            rand.setAttribute("fill", "none");
+            rand.setAttribute("stroke", "#1d1f24");
+            rand.setAttribute("stroke-width", "4");
+            rand.setAttribute("stroke-linejoin", "round");
+            rand.style.pointerEvents = "none";
+            svg.appendChild(rand);
+
+            // Pijltjes: rechts en omlaag met de klok mee, links en omhoog ertegenin
+            svg.addEventListener('keydown', (e) => {
+                const stap = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!stap) return;
+                e.preventDefault();
+                state.base = (state.base + stap + COLORS.length) % COLORS.length;
+                update();
+                document.getElementById(`seg-${state.base}`).focus();
             });
 
             wheel.appendChild(svg);
@@ -428,13 +491,12 @@
                 seg.setAttribute("stroke", ACHTERGROND);
                 seg.setAttribute("stroke-width", "2");
                 seg.style.opacity = "0.3";
+                seg.setAttribute("tabindex", i === b ? "0" : "-1");
+                seg.setAttribute("aria-checked", i === b);
 
                 if (indices.includes(i)) {
                     seg.style.opacity = "1";
-                    if (i === b) {
-                        seg.setAttribute("stroke", "white");
-                        seg.setAttribute("stroke-width", "4");
-                    }
+                    if (i === b) wheel.querySelector('.rand').setAttribute("d", seg.getAttribute("d"));
                 }
             });
 
@@ -445,7 +507,8 @@
                 : indices.map(idx => ({ h: COLORS[idx].h, n: COLORS[idx].n + (idx === b ? ' (Basis)' : '') + (COLORS[idx].p ? ' · bv. ' + COLORS[idx].p : '') }));
             palette.innerHTML = '';
             items.forEach(c => {
-                const item = document.createElement('div');
+                const item = document.createElement('button');
+                const grijs = grijswaarde(c.h);
                 item.className = 'palette-item';
                 item.innerHTML = `
                 <div class="swatch" style="background:${c.h}"></div>
@@ -453,6 +516,7 @@
                     <span class="hex-code">${c.h}</span>
                     <span class="color-name">${c.n}</span>
                 </div>
+                <div class="grijs" title="Grijswaarde (lichtheid L*) van deze kleur"><i style="background:${labNaarHex(grijs, 0, 0)}"></i>${grijs}%</div>
             `;
                 item.addEventListener('click', async () => {
                     const hexEl = item.querySelector('.hex-code');
@@ -540,6 +604,8 @@
             const g = Math.round(Math.min(255, Math.max(0, toS(inv((L + 16) / 116))))).toString(16).padStart(2, '0');
             return ('#' + g + g + g).toUpperCase();
         }
+        /* Grijswaarde = lichtheid L* (0-100), zoals in heel Schilder Flow. */
+        const grijswaarde = hex => Math.round(hexNaarLab(hex)[0]);
         function monochroom(kleur) {
             const [L, a, b] = hexNaarLab(kleur.h);
             const donker = 18, licht = 96;
@@ -555,7 +621,7 @@
         /* Een SVG-attribuut lost var(--bg) niet in elke browser op, dus zoeken
            we de werkelijke waarde één keer op. */
         const ACHTERGROND =
-            getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0d10';
+            getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#ffffff';
 
         /* navigator.clipboard bestaat alleen op https of localhost. Wie dit
            bestand gewoon opende (file://) had een kopieerknop die stil mislukte

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projecten</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗂️</text></svg>">
+<style>
+  :root {
+    --bg: #eceef3; --panel: #fff; --sheet: #e4e7ee; --ink: #1d1f24; --ink-soft: #5d6270;
+    --accent: #2f5f8f; --accent-soft: #dfe8f3; --border: #cfd4dd; --radius: 14px;
+    --goed: #2f7a45; --nieuw: #a4610a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: Roboto, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px 4px; }
+  header h1 { margin: 0; font-size: 1.5rem; font-weight: 400; }
+  header p { margin: 0; color: var(--ink-soft); font-size: .9rem; }
+  header a { margin-left: auto; color: var(--accent); white-space: nowrap; }
+  main { padding: 10px 24px 40px; display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  h2 { margin: 0 0 8px; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 999px; padding: 8px 16px; background: linear-gradient(90deg, #3d9be9, #1565c0); color: #fff; font: inherit; font-weight: 600; font-size: .86rem; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--border); font-weight: 500; }
+  .btn.klein { padding: 4px 11px; font-size: .78rem; }
+  .goed { color: var(--goed); font-size: .88rem; font-weight: 600; white-space: nowrap; }
+  .btn:focus-visible, .proj:focus-visible, label.btn:focus-within { outline: 3px solid #8fb6e0; outline-offset: 2px; }
+  select:focus-visible, textarea:focus-visible, .maat input:focus-visible { outline: 2px solid #8fb6e0; }
+  .kruis { border: none; background: none; color: var(--ink-soft); font: inherit; font-size: 1rem; line-height: 1; padding: 4px 6px; cursor: pointer; border-radius: 8px; }
+  .foto .kruis { font-size: .84rem; white-space: nowrap; }
+  .kruis:hover { background: var(--sheet); color: var(--ink); }
+  .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .note { margin: 0; font-size: .82rem; color: var(--ink-soft); line-height: 1.5; }
+  .beeld { background: #e9ebf0 center / cover no-repeat; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+
+  /* links: de lijst */
+  .kant { display: flex; flex-direction: column; gap: 10px; }
+  .proj { display: flex; gap: 10px; align-items: center; width: 100%; padding: 7px; border-radius: 10px; border: 1px solid transparent; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .proj:hover { background: var(--sheet); }
+  .proj.kies { background: var(--accent-soft); border-color: #b9cde3; }
+  .proj .beeld { width: 52px; height: 52px; }
+  .proj b { display: block; font-size: .9rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .proj small { color: var(--ink-soft); font-size: .74rem; }
+  .proj small.open { color: var(--goed); font-weight: 600; }
+  summary { cursor: pointer; font-size: .84rem; color: var(--ink-soft); }
+  .weg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .84rem; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .weg span { flex: 1 1 100%; overflow-wrap: anywhere; }
+
+  /* rechts: het project */
+  #detail { display: flex; flex-direction: column; gap: 22px; min-height: 320px; }
+  .kop { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .kop .beeld { width: 64px; height: 64px; }
+  .kop .naam { flex: 1 1 240px; min-width: 0; }
+  .kop input { width: 100%; font: inherit; font-size: 1.3rem; border: 1px solid transparent; border-radius: 8px; padding: 3px 7px; margin-left: -8px; background: none; color: inherit; }
+  .kop input:hover, .kop input:focus { border-color: var(--border); outline: none; }
+  .delen { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin-top: 10px; }
+  .deel { display: flex; gap: 11px; border: 1px solid var(--border); border-radius: 11px; padding: 9px; min-width: 0; }
+  .deel.anders { border-color: #dfb36b; background: #fffaf1; }
+  .deel .beeld { width: 72px; height: 72px; }
+  .deel > div:last-child { min-width: 0; flex: 1; }
+  .deel b { font-size: .9rem; }
+  .deel p { margin: 2px 0; font-size: .8rem; color: var(--ink-soft); line-height: 1.4; overflow-wrap: anywhere; }
+  .deel p.stand { color: var(--goed); }
+  .deel.anders p.stand { color: var(--nieuw); font-weight: 600; }
+  .deel a, .werk a { color: var(--accent); font-size: .82rem; }
+  .deelkop { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .helft { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  .fotos { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  .foto { width: 132px; font-size: .76rem; color: var(--ink-soft); }
+  .foto .beeld { width: 132px; height: 104px; background-size: contain; border: 1px solid var(--border); }
+  .foto.ref .beeld { border: 2px solid var(--accent); }
+  .foto div:last-child { display: flex; justify-content: space-between; align-items: center; }
+  .foto span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 2px 0; }
+  .ster[aria-pressed="true"] { color: #b97a08; }
+  .werk { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+  .werk .beeld { width: 48px; height: 48px; }
+  .werk div:nth-child(2) { flex: 1; min-width: 0; font-size: .88rem; overflow-wrap: anywhere; }
+  .werk small { display: block; color: var(--ink-soft); }
+  select, textarea, .maat input { font: inherit; font-size: .88rem; border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; background: #fff; color: inherit; }
+  select { max-width: 100%; }
+  textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.5; margin-top: 10px; }
+  .maat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .88rem; }
+  .maat input { width: 76px; }
+  .leeg { max-width: 620px; margin: 24px auto; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .leeg > b { font-size: 1.1rem; font-weight: 600; }
+  .leeg .delen { width: 100%; text-align: left; }
+
+  dialog { border: none; border-radius: var(--radius); padding: 20px; max-width: 460px; width: calc(100vw - 32px); color: inherit; box-shadow: 0 12px 50px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(20,25,35,.45); }
+  dialog h3 { margin: 0 0 8px; font-size: 1.1rem; font-weight: 600; }
+  dialog p { margin: 0 0 16px; font-size: .92rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+  dialog form { display: flex; flex-direction: column; gap: 8px; }
+  #melding { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; max-width: min(620px, calc(100vw - 28px)); display: flex; gap: 14px; align-items: center; background: #22262f; color: #fff; border-radius: 12px; padding: 11px 16px; font-size: .9rem; line-height: 1.45; box-shadow: 0 6px 26px rgba(0,0,0,.3); }
+  #melding button { border: 1px solid #7f8898; background: none; color: #fff; font: inherit; font-weight: 600; border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+  body.bezig { cursor: progress; }
+  body.bezig main { opacity: .6; pointer-events: none; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 10px 14px 30px; gap: 12px; }
+    header { padding: 12px 14px 4px; flex-wrap: wrap; }
+    header p { order: 3; flex: 1 1 100%; }
+    .delen { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Projecten</h1>
+  <p>Bewaar je referenties, bewerkingen en schilderlogboek samen en werk later verder.</p>
+  <a href="../index-v2.html">← Schilder Flow</a>
+</header>
+<main>
+  <aside class="card kant">
+    <button class="btn" id="nieuw">＋ Nieuw project</button>
+    <label class="btn ghost">Projectbestand openen<input type="file" id="bestand" accept=".json,application/json" hidden></label>
+    <div id="lijst"></div>
+    <details id="weg"><summary></summary><div></div></details>
+  </aside>
+  <section class="card" id="detail"></section>
+</main>
+<input data-foto type="file" id="foto-in" accept="image/*,.json,application/json" multiple hidden>
+<dialog id="vraag"><h3></h3><p></p><form method="dialog"></form></dialog>
+<div id="melding" role="status" hidden><span></span><button></button></div>
+
+<script>
+/* Een project is een momentopname van wat er in de gereedschappen staat, met eigen foto's, doekmaat, notities
+   en een koppeling naar het schilderlogboek. Alles staat in deze browser, IndexedDB "schilderflow-projecten":
+   store "projecten" heeft per project een kaartje (naam, voorbeeldjes), store "inhoud" het zware werk onder
+   "<project>/deel/<gereedschap>" en "<project>/foto/<foto>".
+   De gereedschappen weten niets van projecten: Openen legt het werk terug op de plek waar ze het zelf bewaren. */
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const VERSIE = 1;
+  const BIJWERKEN = {};                        // ouder bestand: BIJWERKEN[1] maakt van versie 1 versie 2, enzovoort
+  const FOTO = /^data:image\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const lees = sleutel => { try { return localStorage.getItem(sleutel); } catch (e) { return null; } };
+  const leg = (sleutel, v) => { if (v == null) localStorage.removeItem(sleutel); else localStorage.setItem(sleutel, v); };
+  const uitJson = tekst => { try { return JSON.parse(tekst); } catch (e) { return null; } };
+  const meer = (n, een, veel) => `${n} ${n === 1 ? een : veel}`;
+
+  /* ---------------- browseropslag ---------------- */
+  // Een database die er nog niet is, krijgt dezelfde store als in het gereedschap zelf; anders loopt dat later vast.
+  async function metDb(naam, stores, soort, doe) {
+    const db = await new Promise((klaar, fout) => {
+      const v = indexedDB.open(naam, 1);
+      v.onupgradeneeded = () => Object.keys(stores).forEach(s => v.result.createObjectStore(s, stores[s]));
+      v.onsuccess = () => klaar(v.result);
+      v.onerror = v.onblocked = () => fout(new Error("Deze browser geeft geen opslagruimte. Projecten bewaren kan hier niet."));
+    });
+    try {
+      return await new Promise((klaar, fout) => {
+        const tx = db.transaction(Object.keys(stores), soort);
+        const vragen = doe(...Object.keys(stores).map(s => tx.objectStore(s)));
+        tx.oncomplete = () => klaar(vragen.map(v => v.result));
+        tx.onerror = tx.onabort = () => fout(tx.error && tx.error.name === "QuotaExceededError"
+          ? new Error("De opslagruimte van de browser is vol. Sla oude projecten op als bestand en wis ze daarna.")
+          : new Error("Bewaren in de browser lukte niet. Er is niets veranderd."));
+      });
+    } finally { db.close(); }
+  }
+  const eigen = (soort, doe) => metDb("schilderflow-projecten", { projecten: { keyPath: "id" }, inhoud: {} }, soort, doe);
+  const van = id => IDBKeyRange.bound(id + "/", id + "/\uffff");
+  async function leesInhoud(id) {              // { "deel/tekenraster": …, "foto/abc": … }
+    const [sleutels, waarden] = await eigen("readonly", (p, i) => [i.getAllKeys(van(id)), i.getAll(van(id))]);
+    return Object.fromEntries(sleutels.map((s, n) => [s.slice(id.length + 1), waarden[n]]));
+  }
+
+  /* ---------------- de gereedschappen ---------------- */
+  // Per gereedschap: lees() geeft het bewaarde werk (of null), leg(werk) zet het terug (null maakt leeg),
+  // geldig(werk) keurt werk uit een bestand, beeld en tekst zijn voor het kaartje hier.
+  const eenStore = (db, store, sleutel, heeft) => ({
+    lees: async () => { const [w] = await metDb(db, { [store]: undefined }, "readonly", s => [s.get(sleutel)]); return w && heeft(w) ? w : null; },
+    leg: w => metDb(db, { [store]: undefined }, "readwrite", s => [w ? s.put(w, sleutel) : s.delete(sleutel)]),
+  });
+  const cm = (b, h) => `${String(b).replace(".", ",")} × ${String(h).replace(".", ",")} cm`;
+  // De gereedschappen met een knop "Bewaar in browser"
+  const metKopie = (id, naam, teken, map, meerTekst) => ({
+    id, naam, teken, adres: `../${map}/index.html?verder=1`,
+    ...eenStore("schilderflow-" + id.replace("fotoherstel-", ""), "werk", "laatste", () => true),
+    geldig: w => w.toolId === id && Number.isInteger(w.schemaVersion),
+    beeld: w => w.source && w.source.dataUrl,
+    tekst: w => [w.source ? w.source.name : "zonder foto", meerTekst && meerTekst(w)].filter(Boolean).join(" · "),
+  });
+  const gekozenFoto = w => w.images.find(f => f.id === w.selectedImageId);
+  const DELEN = [
+    { id: "analyse", naam: "Foto-analyse", teken: "🎨", adres: "../index-v2.html?verder=1",
+      lees: async () => {
+        const [foto] = await metDb("schilderflow-analyse", { werk: undefined }, "readonly", s => [s.get("foto")]);
+        return foto ? { foto, instellingen: uitJson(lees("sf-instellingen")) } : null;
+      },
+      leg: async w => {
+        const klein = w && await verklein(w.foto.src);
+        await metDb("schilderflow-analyse", { werk: undefined }, "readwrite", s => w
+          ? [s.put(w.foto, "foto"), s.put({ naam: w.foto.naam, t: klein.t }, "klein")] : [s.delete("foto"), s.delete("klein")]);
+        if (w && w.instellingen) leg("sf-instellingen", JSON.stringify(w.instellingen));
+      },
+      geldig: w => w.foto && typeof w.foto.naam === "string" && FOTO.test(w.foto.src),
+      beeld: w => w.foto.src, tekst: w => w.foto.naam },
+    { id: "verzamelbord", naam: "Verzamelbord", teken: "📌", adres: "../verzamelbord/index.html",
+      ...eenStore("schilderflow-verzamelbord", "bord", "huidig", w => w.cards && w.cards.length),
+      geldig: w => Array.isArray(w.cards) && w.cards.every(k => k && (k.type === "note" || k.type === "img" && typeof k.src === "string")),
+      beeld: w => { const f = w.cards.filter(k => k.type === "img"); return (f.find(k => k.star) || f[0] || {}).src; },
+      tekst: w => meer(w.cards.length, "kaart", "kaarten") },
+    { ...metKopie("referentiekeuze", "Referentiekeuze", "🖼️", "referentiekeuze"),
+      geldig: w => w.toolId === "referentiekeuze" && Array.isArray(w.images) && Array.isArray(w.comparisons),
+      beeld: w => (gekozenFoto(w) || w.images.find(f => f.favorite && !f.removed) || w.images[0] || {}).dataUrl,
+      tekst: w => meer(w.images.filter(f => !f.removed).length, "foto", "foto's") + ", " + meer(w.comparisons.length, "keuze", "keuzes") +
+        (gekozenFoto(w) ? " · gekozen: " + gekozenFoto(w).name : "") },
+    metKopie("tekenraster", "Tekenraster", "📐", "tekenraster", w => cm(w.settings.widthCm, w.settings.heightCm)),
+    metKopie("perspectiefcorrectie", "Perspectiefcorrectie", "🔲", "perspectiefcorrectie"),
+    metKopie("fotocorrectie", "Fotocorrectie", "📷", "fotocorrectie"),
+    metKopie("fotoherstel", "Fotoherstel", "✨", "fotoherstel"),
+    metKopie("fotoherstel-uitbreiden", "Beeld uitbreiden", "↔️", "fotoherstel/uitbreiden"),
+    { id: "glacis-regio", naam: "Glacis per regio", teken: "🗺️", adres: "../glacis_regio/index.html",
+      lees: async () => {
+        const [foto, werk] = await metDb("schilderflow-glacis-regio", { werk: undefined }, "readonly", s => [s.get("foto"), s.get("laatste")]);
+        return foto && werk && !werk.voorbeeld ? { ...werk, photo: foto } : null;
+      },
+      leg: w => metDb("schilderflow-glacis-regio", { werk: undefined }, "readwrite", s => w
+        ? [s.put(w.photo, "foto"), s.put({ ...w, photo: "" }, "laatste")] : [s.delete("foto"), s.delete("laatste")]),
+      geldig: w => w.app === "glacis-per-regio" && Array.isArray(w.regions) && Array.isArray(w.label) && FOTO.test(w.photo),
+      beeld: w => w.photo, tekst: w => meer(w.regions.length, "regio", "regio's") },
+    { id: "piramide-check", naam: "Piramide-check", teken: "🔍", adres: "../piramide-check/index.html",
+      lees: async () => {
+        const w = { check: uitJson(lees("sf-piramide-check")) || {}, fotos: uitJson(lees("sf-piramide-fotos")) || {} };
+        return w.fotos.mine || w.fotos.ref ? w : null;
+      },
+      leg: async w => { leg("sf-piramide-check", w && JSON.stringify(w.check)); leg("sf-piramide-fotos", w && JSON.stringify(w.fotos)); },
+      geldig: w => w.check && w.fotos && [w.fotos.mine, w.fotos.ref].every(f => f === undefined || FOTO.test(f)),
+      telt: w => ({ v: w.check.verdict, n: w.check.note, f: w.fotos }),
+      beeld: w => w.fotos.mine || w.fotos.ref,
+      tekst: w => [w.fotos.mine && "je schilderij", w.fotos.ref && "de referentie"].filter(Boolean).join(" en ") },
+  ];
+  const deelVan = id => DELEN.find(d => d.id === id);
+
+  // Vingerafdruk van een stuk werk: is er iets veranderd? Van een foto tellen de lengte en veertig plukjes.
+  function vinger(d, werk) {
+    const s = JSON.stringify(d.telt ? d.telt(werk) : werk, (k, v) => {
+      if (["updatedAt", "vuil", "zoom"].includes(k)) return undefined;
+      if (typeof v !== "string" || v.length < 2000) return v;
+      let pluk = v.length + ":";
+      for (let i = 0; i < 40; i++) pluk += v.substr(Math.floor(i * (v.length - 8) / 39), 8);
+      return pluk;
+    });
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    return (a >>> 0).toString(36) + "-" + (b >>> 0).toString(36);
+  }
+  function verklein(src, max = 320) {          // voorbeeldje; mislukt het, dan is de foto kapot
+    return new Promise((klaar, fout) => {
+      const im = new Image();
+      im.onerror = () => fout(new Error("Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG."));
+      im.onload = () => {
+        const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(im, 0, 0, c.width, c.height);
+        try { klaar({ t: c.toDataURL("image/jpeg", .8), w: im.width, h: im.height }); }
+        catch (e) { klaar({ t: "", w: im.width, h: im.height }); }     // foto van internet: geen voorbeeldje
+      };
+      im.src = src;
+    });
+  }
+  const kaartjes = new Map();                  // vingerafdruk -> kaartje, zodat een voorbeeldje maar één keer gemaakt wordt
+  async function kaartje(d, werk) {
+    const v = vinger(d, werk);
+    if (!kaartjes.has(v)) {
+      const src = d.beeld(werk);
+      kaartjes.set(v, { vinger: v, tekst: d.tekst(werk), t: src ? (await verklein(src, 240).catch(() => ({ t: "" }))).t : "" });
+    }
+    return { ...kaartjes.get(v), tijd: Date.parse(werk.updatedAt) || Date.now() };
+  }
+
+  /* ---------------- gegevens ---------------- */
+  let projecten = [], gekozen = null, actief = lees("sf-project-actief");
+  let werk = {};                               // wat er nu in de gereedschappen staat: id -> { inhoud, kaart }
+  let logboek = [];
+  const project = id => projecten.find(p => p.id === id && !p.verwijderd) || null;
+  const nieuwProject = naam => ({ id: uid(), versie: VERSIE, naam, gemaakt: Date.now(), gewijzigd: Date.now(), verwijderd: 0,
+    breedte: "", hoogte: "", notities: "", referentie: null, fotos: [], logboek: [], delen: {} });
+  const maakActief = id => { actief = id; try { leg("sf-project-actief", id); } catch (e) { /* geen opslag */ } };
+  function vrijeNaam(naam) {
+    const bezet = n => projecten.some(p => !p.verwijderd && p.naam === n);
+    if (!bezet(naam)) return naam;
+    let n = 2; while (bezet(`${naam} (${n})`)) n++;
+    return `${naam} (${n})`;
+  }
+  async function leesAlles() {
+    await spoel();
+    const nu = {};
+    for (const d of DELEN) {
+      let inhoud;
+      try { inhoud = await d.lees(); } catch (e) { throw new Error(`Het werk uit ${d.naam} is niet te lezen. Laad deze pagina opnieuw.`); }
+      if (inhoud) nu[d.id] = { inhoud, kaart: await kaartje(d, inhoud) };
+    }
+    werk = nu;
+    [logboek] = await metDb("schilderflow-logboek", { werken: { keyPath: "id" } }, "readonly", s => [s.getAll()]);
+    [projecten] = await eigen("readonly", p => [p.getAll()]);
+    projecten.sort((a, b) => b.gewijzigd - a.gewijzigd);
+    if (!project(actief)) maakActief(null);
+    if (!project(gekozen)) gekozen = actief || (projecten.find(p => !p.verwijderd) || {}).id || null;
+  }
+  // Verschil tussen de gereedschappen en een project; los werk zit in geen enkel project
+  const verschil = p => DELEN.filter(d => werk[d.id] && (p.delen[d.id] || {}).vinger !== werk[d.id].kaart.vinger);
+  const losWerk = () => DELEN.filter(d => werk[d.id] && !projecten.some(p => !p.verwijderd && (p.delen[d.id] || {}).vinger === werk[d.id].kaart.vinger));
+  function opsomming(delen) {                  // bij veel gereedschappen alleen de namen
+    const s = delen.map(d => delen.length > 3 ? d.naam : `${d.naam} (${werk[d.id].kaart.tekst})`);
+    return s.length < 2 ? s[0] : s.slice(0, -1).join(", ") + " en " + s[s.length - 1];
+  }
+
+  const bewaarKaart = p => { p.gewijzigd = Date.now(); return eigen("readwrite", s => [s.put(p)]); };
+  // Naam, maat en notities: tijdens het typen even wachten met bewaren
+  let getypt = null, typKlok = 0;
+  function bewaarStraks(p) { getypt = p; clearTimeout(typKlok); typKlok = setTimeout(() => spoel().catch(e => meld(e.message)), 400); }
+  async function spoel() { clearTimeout(typKlok); const p = getypt; getypt = null; if (p) await bewaarKaart(p); }
+
+  /* ---------------- vragen en melden ---------------- */
+  function vraag(titel, tekst, keuzes) {       // geeft het nummer van de knop; Esc of de laatste knop is -1
+    const d = $("vraag"), form = d.querySelector("form");
+    d.querySelector("h3").textContent = titel;
+    d.querySelector("p").textContent = tekst;
+    form.replaceChildren(...[...keuzes, "Annuleren"].map((k, i) =>
+      maak("button", { className: i ? "btn ghost" : "btn", value: i < keuzes.length ? i : "" }, k)));
+    d.returnValue = "";
+    d.showModal();
+    return new Promise(klaar => { d.onclose = () => klaar(d.returnValue === "" ? -1 : +d.returnValue); });
+  }
+  let meldKlok = 0;
+  function meld(tekst, knop, doe) {
+    const [span, button] = $("melding").children;
+    span.textContent = tekst;
+    button.hidden = !knop; button.textContent = knop || "";
+    button.onclick = () => { $("melding").hidden = true; doe(); };
+    $("melding").hidden = false;
+    clearTimeout(meldKlok);
+    meldKlok = setTimeout(() => { $("melding").hidden = true; }, knop ? 12000 : 7000);
+  }
+  let bezig = false;
+  async function voer(doe) {                   // één ding tegelijk, en elke fout in gewone taal
+    if (bezig) return;
+    bezig = true; document.body.classList.add("bezig");
+    try { await doe(); await leesAlles(); }
+    catch (e) { meld(e.message); try { await leesAlles(); } catch (x) { /* al gemeld */ } }
+    bezig = false; document.body.classList.remove("bezig");
+    toon();
+  }
+
+  /* ---------------- bewaren, openen, beheren ---------------- */
+  async function bewaarWerk(p, delen) {        // de gereedschappen in het project zetten
+    const oud = await leesInhoud(p.id), oudeDelen = { ...p.delen };
+    delen.forEach(d => { p.delen[d.id] = werk[d.id].kaart; });
+    p.gewijzigd = Date.now();
+    await eigen("readwrite", (s, i) => [s.put(p), ...delen.map(d => i.put(werk[d.id].inhoud, `${p.id}/deel/${d.id}`))]);
+    return () => {                             // ongedaan maken
+      p.delen = oudeDelen;
+      return eigen("readwrite", (s, i) => [s.put(p), ...delen.map(d => {
+        const w = oud["deel/" + d.id];
+        return w ? i.put(w, `${p.id}/deel/${d.id}`) : i.delete(`${p.id}/deel/${d.id}`);
+      })]);
+    };
+  }
+  // Voordat de gereedschappen ander werk krijgen: vraag wat er met los werk moet gebeuren. Geeft false bij annuleren.
+  async function losWerkVeilig(voor, doel) {
+    const los = losWerk(), a = project(actief) !== doel && project(actief);
+    if (!los.length) return true;
+    const keuzes = ["Bewaar als nieuw project", "Niet bewaren"];
+    if (a) keuzes.unshift(`Bewaar in “${a.naam}”`);
+    const k = await vraag("Eerst bewaren?", `Dit werk zit nog in geen enkel project: ${opsomming(los)}.\n${voor}`, keuzes);
+    if (k < 0) return false;
+    if (a && k === 0) await bewaarWerk(a, los);
+    else if (keuzes[k] === "Bewaar als nieuw project") {
+      const p = nieuwProject(vrijeNaam("Los werk"));
+      await bewaarWerk(p, DELEN.filter(d => werk[d.id]));
+    }
+    return true;
+  }
+  async function zetInGereedschap(nieuw) {     // nieuw: id -> inhoud; de rest wordt leeggemaakt
+    const oud = werk;
+    try { for (const d of DELEN) if (nieuw[d.id] || oud[d.id]) await d.leg(nieuw[d.id] || null); }
+    catch (e) {                                // halverwege mislukt: alles terug zoals het was
+      for (const d of DELEN) if (nieuw[d.id] || oud[d.id]) try { await d.leg(oud[d.id] ? oud[d.id].inhoud : null); } catch (x) { /* volgende */ }
+      throw new Error("Openen lukte niet; waarschijnlijk is de opslagruimte van de browser vol. Je werk staat er nog zoals het stond.");
+    }
+    // Open tabbladen van gereedschappen die vanzelf bewaren, zien aan dit nummer dat ze opnieuw moeten laden
+    leg("sf-project-wissel", Date.now());
+  }
+  async function openProject(p) {
+    if (!await losWerkVeilig(`Bij het openen van “${p.naam}” wordt het vervangen.`, p)) return;
+    const inhoud = await leesInhoud(p.id);
+    await zetInGereedschap(Object.fromEntries(DELEN.map(d => [d.id, inhoud["deel/" + d.id]])));
+    maakActief(p.id); gekozen = p.id;
+    const w = p.logboek.find(id => logboek.some(x => x.id === id));
+    if (w) leg("sf-logboek-actief", w);
+    meld(Object.keys(p.delen).length ? `“${p.naam}” staat klaar in de gereedschappen. Kies hieronder waar je verdergaat.`
+      : `“${p.naam}” is open. Wat je nu in de gereedschappen maakt, kun je hier bewaren.`);
+  }
+  async function maakProject(neemMee) {
+    const alles = DELEN.filter(d => werk[d.id]), p = nieuwProject(vrijeNaam("Nieuw project"));
+    if (alles.length) {
+      const k = neemMee ? 0 : await vraag("Nieuw project", `In de gereedschappen staat nu: ${opsomming(alles)}.`, ["Neem dit werk mee", "Leeg beginnen"]);
+      if (k < 0) return;
+      if (k === 1) {
+        if (!await losWerkVeilig("Bij een leeg begin wordt het weggehaald uit de gereedschappen.")) return;
+        await zetInGereedschap({});
+        await bewaarKaart(p);
+      } else await bewaarWerk(p, alles);
+    } else await bewaarKaart(p);
+    maakActief(p.id); gekozen = p.id;
+    naamKiezen = true;
+  }
+  async function dupliceer(p) {
+    const inhoud = await leesInhoud(p.id), k = { ...structuredClone(p), id: uid(), naam: vrijeNaam(p.naam), gemaakt: Date.now(), gewijzigd: Date.now() };
+    await eigen("readwrite", (s, i) => [s.put(k), ...Object.keys(inhoud).map(x => i.put(inhoud[x], `${k.id}/${x}`))]);
+    gekozen = k.id;
+    meld(`Kopie gemaakt: “${k.naam}”.`);
+  }
+  async function verwijder(p) {
+    const wasActief = actief === p.id;
+    p.verwijderd = Date.now();
+    await eigen("readwrite", s => [s.put(p)]);
+    if (wasActief) maakActief(null);
+    gekozen = null;
+    meld(`“${p.naam}” staat links bij Verwijderd. Je logboek en de gereedschappen zijn niet veranderd.`, "Ongedaan maken",
+      () => voer(async () => { await zetTerug(p); if (wasActief) maakActief(p.id); }));
+  }
+  async function zetTerug(p) { p.verwijderd = 0; await eigen("readwrite", s => [s.put(p)]); gekozen = p.id; }
+  async function wis(p) {
+    if (await vraag("Voorgoed wissen?", `“${p.naam}” verdwijnt met alle foto's en bewerkingen uit deze browser. Dit kun je niet terugdraaien.`, ["Wis voorgoed"]) !== 0) return;
+    await eigen("readwrite", (s, i) => [s.delete(p.id), i.delete(van(p.id))]);
+    meld(`“${p.naam}” is gewist.`);
+  }
+
+  /* ---------------- projectbestand ---------------- */
+  async function naarBestand(p) {
+    const anders = actief === p.id ? verschil(p) : [];
+    if (anders.length) {
+      const k = await vraag("Eerst bewaren?", `Nog niet in dit project: ${opsomming(anders)}.`, ["Bewaar en maak het bestand", "Maak het bestand zonder"]);
+      if (k < 0) return;
+      if (k === 0) await bewaarWerk(p, anders);
+    }
+    const inhoud = await leesInhoud(p.id), nu = new Date().toISOString();
+    const werken = logboek.filter(w => p.logboek.includes(w.id));
+    const { id, naam, gemaakt, gewijzigd, breedte, hoogte, notities, referentie } = p;
+    const tekst = JSON.stringify({ app: "schilderflow-project", versie: VERSIE, opgeslagen: nu,
+      project: { id, naam, gemaakt, gewijzigd, breedte, hoogte, notities, referentie },
+      fotos: p.fotos.map(f => ({ id: f.id, naam: f.naam, src: inhoud["foto/" + f.id] })),
+      gereedschappen: Object.fromEntries(Object.keys(p.delen).map(d => [d, { tijd: p.delen[d].tijd, inhoud: inhoud["deel/" + d] }])),
+      logboek: { app: "schilderflow-logboek", versie: 1, opgeslagen: nu, werken } });
+    download(new Blob([tekst], { type: "application/json" }), (naam.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").trim().slice(0, 60) || "project") + " - project.json");
+    meld(`Projectbestand gemaakt (${Math.max(1, Math.round(tekst.length / 1e6))} MB). Alles zit erin: foto's, instellingen${werken.length ? " en logboek" : ""}.`);
+  }
+  function download(blob, naam) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = naam;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // Uit een bestand mogen beelden alleen echte beelden zijn. Het logboek zet ook nummers, datums en kleuren zo
+  // in zijn pagina; die moeten er dan ongevaarlijk uitzien.
+  function schoon(v, logboek, veld) {
+    if (typeof v === "string") {
+      if (v.startsWith("data:")) return FOTO.test(v);
+      if (["src", "dataUrl", "photo"].includes(veld)) return /^(https?:\/\/[^\s"'<>\\]+)?$/.test(v);
+      if (!logboek) return true;
+      if (veld === "t") return v === "";
+      if (["id", "omslag", "stapId", "status", "soort", "datum", "gestart"].includes(veld)) return /^[\w-]*$/.test(v);
+      return !["impKleur", "hex"].includes(veld) || /^(#[0-9a-f]{3,8})?$/i.test(v);
+    }
+    if (!v || typeof v !== "object") return true;
+    return Object.keys(v).every(k => schoon(v[k], logboek, Array.isArray(v) ? veld : k));
+  }
+  const NIET_PROJECT = { "schilderflow-logboek": "het Schilderlogboek", "verzamelbord": "het Verzamelbord", "glacis-per-regio": "Glacis per regio" };
+  async function uitBestand(bestand) {
+    const kapot = new Error("Dit projectbestand is beschadigd of niet compleet. Er is niets veranderd aan je projecten.");
+    if (bestand.size > 4e8) throw new Error("Dit bestand is groter dan 400 MB. Dat kan de browser niet openen.");
+    let d = uitJson(await bestand.text());
+    if (!d || typeof d !== "object") throw kapot;
+    if (d.app !== "schilderflow-project") {
+      const waar = NIET_PROJECT[d.app] || (deelVan(d.toolId) || {}).naam;
+      throw new Error(waar ? `Dit bestand hoort bij ${waar}. Open het daar.` : "Dit is geen projectbestand van Schilder Flow.");
+    }
+    if (!Number.isInteger(d.versie) || d.versie < 1) throw kapot;
+    if (d.versie > VERSIE) throw new Error("Dit projectbestand komt uit een nieuwere versie van Schilder Flow. Open het daar.");
+    while (d.versie < VERSIE) d = BIJWERKEN[d.versie](d);
+
+    // Eerst alles nakijken, dan pas iets bewaren
+    const b = d.project, tekstVeld = v => typeof v === "string" ? v : "";
+    const werken = d.logboek && d.logboek.werken || [];
+    if (!b || typeof b.naam !== "string" || !/^[\w-]+$/.test(b.id) || !Array.isArray(d.fotos) || !d.gereedschappen || !Array.isArray(werken)) throw kapot;
+    if (!schoon(d.fotos) || !schoon(d.gereedschappen) || !schoon(werken, true)) throw kapot;
+    if (!werken.every(w => w && w.id && typeof w.titel === "string" && Array.isArray(w.entries) && w.entries.every(e => e && Array.isArray(e.fotos)))) throw kapot;
+    const p = { ...nieuwProject(vrijeNaam(b.naam.slice(0, 200) || "Project")), gemaakt: +b.gemaakt || Date.now(),
+      breedte: tekstVeld(b.breedte), hoogte: tekstVeld(b.hoogte), notities: tekstVeld(b.notities) };
+    if (!projecten.some(x => x.id === b.id)) p.id = b.id;      // hetzelfde project blijft hetzelfde project
+    const inhoud = {}, onbekend = [];
+    for (const f of d.fotos) {
+      if (!f || !/^[\w-]+$/.test(f.id) || !FOTO.test(f.src)) throw kapot;
+      const k = await verklein(f.src).catch(() => { throw kapot; });
+      p.fotos.push({ id: f.id, naam: tekstVeld(f.naam), t: k.t, w: k.w, h: k.h });
+      inhoud["foto/" + f.id] = f.src;
+    }
+    if (p.fotos.some(f => f.id === b.referentie)) p.referentie = b.referentie;
+    for (const id of Object.keys(d.gereedschappen)) {
+      const deel = deelVan(id), w = (d.gereedschappen[id] || {}).inhoud;
+      if (!deel) { onbekend.push(id); continue; }
+      let goed = false;
+      try { goed = !!deel.geldig(w); } catch (e) { goed = false; }
+      if (!goed) throw kapot;
+      if (FOTO.test(deel.beeld(w) || "")) await verklein(deel.beeld(w), 240).catch(() => { throw kapot; });
+      p.delen[id] = { ...await kaartje(deel, w), tijd: +d.gereedschappen[id].tijd || Date.now() };
+      inhoud["deel/" + id] = w;
+    }
+    // Logboek: staat een werk er al en is het anders, dan komt dat uit het bestand ernaast
+    const erbij = [];
+    let ernaast = 0;
+    for (const w of werken) {
+      const hier = logboek.find(x => x.id === w.id);
+      if (hier && JSON.stringify(hier) === JSON.stringify(w)) { p.logboek.push(w.id); continue; }
+      if (hier) { w.id = uid(); w.titel += " (uit projectbestand)"; ernaast++; }
+      erbij.push(w); p.logboek.push(w.id);
+    }
+    await eigen("readwrite", (s, i) => [s.put(p), ...Object.keys(inhoud).map(x => i.put(inhoud[x], `${p.id}/${x}`))]);
+    try { if (erbij.length) await metDb("schilderflow-logboek", { werken: { keyPath: "id" } }, "readwrite", s => erbij.map(w => s.put(w))); }
+    catch (e) { await eigen("readwrite", (s, i) => [s.delete(p.id), i.delete(van(p.id))]); throw e; }
+    gekozen = p.id;
+    meld([`“${p.naam}” is toegevoegd.`,
+      ernaast && "Een logboekwerk stond hier al in een andere versie; de versie uit het bestand staat er nu naast.",
+      onbekend.length && "Overgeslagen, want onbekend: " + onbekend.join(", ") + "."].filter(Boolean).join(" "));
+  }
+
+  /* ---------------- foto's bij het project ---------------- */
+  const alsUrl = f => new Promise((klaar, fout) => { const r = new FileReader(); r.onload = () => klaar(r.result); r.onerror = () => fout(r.error); r.readAsDataURL(f); });
+  async function fotosErbij(bestanden) {
+    if (!project(gekozen)) { await maakProject(); await leesAlles(); }
+    const p = project(gekozen);
+    if (!p) return;
+    for (const b of bestanden) {
+      const src = await alsUrl(b), k = await verklein(src);
+      const f = { id: uid(), naam: b.name, t: k.t, w: k.w, h: k.h };
+      await eigen("readwrite", (s, i) => [i.put(src, `${p.id}/foto/${f.id}`), s.put({ ...p, fotos: [...p.fotos, f], gewijzigd: Date.now() })]);
+      p.fotos.push(f);
+    }
+  }
+  async function fotoWeg(p, f) {
+    const [src] = await eigen("readonly", (s, i) => [i.get(`${p.id}/foto/${f.id}`)]), oud = { fotos: p.fotos, referentie: p.referentie };
+    p.fotos = p.fotos.filter(x => x !== f);
+    if (p.referentie === f.id) p.referentie = null;
+    await eigen("readwrite", (s, i) => [s.put(p), i.delete(`${p.id}/foto/${f.id}`)]);
+    meld("Foto weggehaald.", "Ongedaan maken", () => voer(async () => {
+      Object.assign(p, oud);
+      await eigen("readwrite", (s, i) => [s.put(p), i.put(src, `${p.id}/foto/${f.id}`)]);
+    }));
+  }
+  async function naarAnalyse(p, f) {
+    const [src] = await eigen("readonly", (s, i) => [i.get(`${p.id}/foto/${f.id}`)]);
+    const b = await (await fetch(src)).blob();
+    await stuurNaar("../index-v2.html", [new File([b], f.naam, { type: b.type })]);
+  }
+
+  /* ---------------- tekenen ---------------- */
+  let naamKiezen = false;                      // na "Nieuw project": de naam staat klaar om te overtypen
+  function maak(soort, eigenschappen, ...kinderen) {
+    const el = Object.assign(document.createElement(soort), eigenschappen);
+    el.append(...kinderen.flat().filter(k => k !== null && k !== undefined && k !== false));
+    return el;
+  }
+  const knop = (tekst, doe, klasse = "btn ghost") => maak("button", { className: klasse, onclick: () => voer(doe) }, tekst);
+  const kruis = (titel, doe) => { const k = knop("✕", doe, "kruis"); k.title = titel; k.setAttribute("aria-label", titel); return k; };
+  const beeld = (t, teken) => { const b = maak("span", { className: "beeld" }, t ? "" : teken || ""); if (t) b.style.backgroundImage = `url("${t}")`; return b; };
+  const datum = ts => new Date(ts).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  function omslag(p) {
+    const f = p.fotos.find(x => x.id === p.referentie), d = p.delen;
+    return (f || {}).t || (d.referentiekeuze || {}).t || (d.analyse || {}).t || (p.fotos[0] || {}).t || (Object.values(d).find(x => x.t) || {}).t || "";
+  }
+  function toon() {
+    const vak = document.activeElement, naam = $("detail").contains(vak) && vak.getAttribute("aria-label"), plek = naam && vak.selectionStart;
+    toonLijst(); toonDetail();
+    const nu = naam && !$("detail").contains(document.activeElement) && $("detail").querySelector(`[aria-label="${CSS.escape(naam)}"]`);
+    if (nu) { nu.focus(); if (typeof plek === "number") nu.setSelectionRange(plek, plek); }
+  }
+  function toonLijst() {
+    $("lijst").replaceChildren(...projecten.filter(p => !p.verwijderd).map(p => {
+      const el = maak("button", { className: "proj" + (p.id === gekozen ? " kies" : ""), onclick: () => { gekozen = p.id; toon(); } },
+        beeld(omslag(p), "🗂️"), maak("span", {}, maak("b", {}, p.naam || "Zonder naam"),
+          maak("small", { className: p.id === actief ? "open" : "" }, p.id === actief ? "● nu open" : datum(p.gewijzigd))));
+      if (p.id === gekozen) el.setAttribute("aria-current", "true");
+      return el;
+    }));
+    const weg = projecten.filter(p => p.verwijderd);
+    $("weg").hidden = !weg.length;
+    $("weg").children[0].textContent = `Verwijderd (${weg.length})`;
+    $("weg").children[1].replaceChildren(...weg.map(p => maak("div", { className: "weg" }, maak("span", {}, p.naam || "Zonder naam"),
+      knop("Terugzetten", () => zetTerug(p), "btn ghost klein"), knop("Voorgoed wissen", () => wis(p), "btn ghost klein"))));
+  }
+  // Eén gereedschap: het bewaarde kaartje, met erbij of het gereedschap zelf intussen verder is
+  function deelKaart(d, p) {
+    const open = !p || p.id === actief, hier = p && p.delen[d.id], daar = open && werk[d.id], k = hier || daar.kaart;
+    const anders = p && daar && (!hier || hier.vinger !== daar.kaart.vinger);
+    return maak("div", { className: "deel" + (anders ? " anders" : "") }, beeld((anders ? daar.kaart : k).t, d.teken), maak("div", {},
+      maak("div", { className: "deelkop" }, maak("b", {}, d.naam), hier && kruis(`${d.naam} uit dit project halen`, () => deelWeg(p, d))),
+      maak("p", {}, (anders ? daar.kaart : k).tekst),
+      p && maak("p", { className: "stand" }, !anders ? "✓ " + datum(hier.tijd) : hier ? `Gewijzigd; bewaard is ${hier.tekst}, ${datum(hier.tijd)}` : "Nog niet bewaard in dit project"),
+      open && daar && maak("a", { href: d.adres, target: "_blank", rel: "noopener" }, "Verder werken ↗")));
+  }
+  async function deelWeg(p, d) {
+    const inhoud = await leesInhoud(p.id), kaart = p.delen[d.id];
+    delete p.delen[d.id];
+    await eigen("readwrite", (s, i) => [s.put(p), i.delete(`${p.id}/deel/${d.id}`)]);
+    meld(`${d.naam} is uit het project gehaald.`, "Ongedaan maken", () => voer(async () => {
+      p.delen[d.id] = kaart;
+      await eigen("readwrite", (s, i) => [s.put(p), i.put(inhoud["deel/" + d.id], `${p.id}/deel/${d.id}`)]);
+    }));
+  }
+  const UITLEG = "In Referentiekeuze, Tekenraster en de foto-gereedschappen klik je eerst op ‘Bewaar in browser’. De andere gereedschappen bewaren vanzelf.";
+  function toonDetail() {
+    const p = project(gekozen), el = $("detail");
+    if (!p) {
+      const delen = DELEN.filter(d => werk[d.id]);
+      el.replaceChildren(maak("div", { className: "leeg" }, maak("b", {}, delen.length ? "Dit staat nu in je gereedschappen" : "Nog geen projecten"),
+        delen.length ? maak("div", { className: "delen" }, delen.map(d => deelKaart(d, null))) : null,
+        maak("p", { className: "note" }, delen.length ? "Maak er een project van, dan kun je er later mee verder en intussen aan iets anders beginnen."
+          : "Een project houdt bij elkaar wat je in de gereedschappen maakt: je foto's, uitsnedes, rasters en correcties, met je logboek erbij. " + UITLEG),
+        delen.length ? knop("Maak er een project van", () => maakProject(true), "btn") : null));
+      return;
+    }
+    const open = p.id === actief, anders = open ? verschil(p) : [];
+    const naam = maak("input", { value: p.naam, maxLength: 200, oninput: () => { p.naam = naam.value; bewaarStraks(p); toonLijst(); } });
+    naam.setAttribute("aria-label", "Naam van het project");
+    const delen = DELEN.filter(d => p.delen[d.id] || open && werk[d.id]);
+    el.replaceChildren(
+      maak("div", { className: "kop" }, beeld(omslag(p), "🗂️"),
+        maak("div", { className: "naam" }, naam, maak("p", { className: "note" }, `Gemaakt ${datum(p.gemaakt)} · gewijzigd ${datum(p.gewijzigd)}`)),
+        maak("div", { className: "rij" },
+          !open ? knop("Open dit project", () => openProject(p), "btn")
+            : anders.length ? knop(`Bewaar nu (${anders.length})`, async () => {
+              const terug = await bewaarWerk(p, anders);
+              meld("Bewaard: " + anders.map(d => d.naam).join(", ") + ".", "Ongedaan maken", () => voer(terug));
+            }, "btn") : maak("span", { className: "goed" }, "✓ Alles is bewaard"),
+          knop("Opslaan als bestand", () => naarBestand(p)), knop("Dupliceren", () => dupliceer(p)), knop("Verwijderen", () => verwijder(p)))),
+      maak("div", {}, maak("h2", {}, "Werk uit de gereedschappen"),
+        delen.length ? maak("div", { className: "delen" }, delen.map(d => deelKaart(d, p))) : null,
+        maak("p", { className: "note", style: "margin-top:10px" }, UITLEG),
+        anders.some(d => p.delen[d.id]) ? maak("div", { className: "rij", style: "margin-top:10px" }, knop("Terug naar wat bewaard is", () => openProject(p), "btn ghost klein")) : null),
+      maak("div", { className: "helft" }, fotoBlok(p), maak("div", {}, logboekBlok(p), doekBlok(p))));
+    if (naamKiezen) { naamKiezen = false; naam.focus(); naam.select(); }
+  }
+  function fotoBlok(p) {
+    return maak("div", {}, maak("h2", {}, "Foto's"),
+      maak("p", { className: "note" }, "Sleep of plak hier foto's bij dit project. De ster is je gekozen referentie."),
+      maak("div", { className: "fotos" }, p.fotos.map(f => {
+        const ref = p.referentie === f.id;
+        const ster = knop(ref ? "★" : "☆", () => { p.referentie = ref ? null : f.id; return bewaarKaart(p); }, "kruis ster");
+        ster.title = "Gekozen referentie"; ster.setAttribute("aria-label", "Gekozen referentie: " + f.naam); ster.setAttribute("aria-pressed", ref);
+        return maak("div", { className: "foto" + (ref ? " ref" : "") }, beeld(f.t), maak("span", { title: f.naam }, f.naam),
+          maak("div", {}, ster, knop("↦ analyse", () => naarAnalyse(p, f), "kruis"), kruis(`${f.naam} weghalen`, () => fotoWeg(p, f))));
+      })),
+      maak("button", { className: "btn ghost klein", onclick: () => $("foto-in").click() }, "＋ Foto's kiezen"));
+  }
+  function logboekBlok(p) {
+    const vrij = logboek.filter(w => !p.logboek.includes(w.id));
+    const kies = maak("select", { onchange: () => voer(() => { p.logboek.push(kies.value); return bewaarKaart(p); }) },
+      maak("option", { value: "" }, "Werk uit je logboek koppelen…"), vrij.map(w => maak("option", { value: w.id }, w.titel || "Zonder titel")));
+    kies.setAttribute("aria-label", "Werk uit je logboek koppelen");
+    return maak("div", {}, maak("h2", {}, "Schilderlogboek"),
+      p.logboek.map(id => {
+        const w = logboek.find(x => x.id === id), los = kruis("Loskoppelen van dit project", () => { p.logboek = p.logboek.filter(x => x !== id); return bewaarKaart(p); });
+        if (!w) return maak("div", { className: "werk" }, beeld("", "📓"), maak("div", {}, "Dit werk staat niet meer in het logboek."), los);
+        const fotos = (w.entries || []).flatMap(e => e.fotos || []);
+        const naarLogboek = maak("a", { href: "../logboek/index.html", target: "_blank", rel: "noopener",
+          onclick: () => { try { leg("sf-logboek-actief", id); } catch (e) { /* geen opslag */ } } }, "Openen ↗");
+        return maak("div", { className: "werk" }, beeld((fotos.find(f => f.id === w.omslag) || fotos[fotos.length - 1] || {}).t, "📓"),
+          maak("div", {}, w.titel || "Zonder titel", maak("small", {}, meer((w.entries || []).length, "notitie", "notities"))), naarLogboek, los);
+      }),
+      maak("div", { className: "rij", style: "margin-top:6px" }, vrij.length ? kies : null, knop("＋ Nieuw werk in het logboek", async () => {
+        const w = { id: uid(), titel: p.naam, status: "idee", gestart: new Date().toLocaleDateString("sv-SE"), gewijzigd: Date.now(), omslag: null,
+          plan: { breedte: p.breedte, hoogte: p.hoogte }, entries: [] };
+        await metDb("schilderflow-logboek", { werken: { keyPath: "id" } }, "readwrite", s => [s.put(w)]);
+        p.logboek.push(w.id);
+        await bewaarKaart(p);
+        meld(`“${w.titel}” staat nu in je Schilderlogboek.`);
+      }, "btn ghost klein")));
+  }
+  function doekBlok(p) {
+    const vak = (veld, naam) => {
+      const i = maak("input", { value: p[veld], inputMode: "decimal", maxLength: 8, oninput: () => { p[veld] = i.value; bewaarStraks(p); } });
+      i.setAttribute("aria-label", naam + " van het doek in cm");
+      return i;
+    };
+    // Voorstel uit het Tekenraster of het logboek, als dat een andere maat heeft
+    const raster = p.id === actief && werk.tekenraster ? werk.tekenraster.inhoud.settings : null;
+    const plan = (logboek.find(w => p.logboek.includes(w.id) && w.plan && w.plan.breedte && w.plan.hoogte) || {}).plan;
+    const voorstel = [["Tekenraster", raster && raster.widthCm, raster && raster.heightCm], ["logboek", plan && plan.breedte, plan && plan.hoogte]]
+      .filter(([, b, h]) => b && h && (String(b).replace(".", ",") !== p.breedte.replace(".", ",") || String(h).replace(".", ",") !== p.hoogte.replace(".", ",")));
+    return maak("div", { style: "margin-top:22px" }, maak("h2", {}, "Doek en notities"),
+      maak("div", { className: "maat" }, "Doek", vak("breedte", "Breedte"), "×", vak("hoogte", "Hoogte"), "cm",
+        voorstel.map(([waar, b, h]) => knop(`${cm(b, h)} uit ${waar}`, () => { p.breedte = String(b).replace(".", ","); p.hoogte = String(h).replace(".", ","); return bewaarKaart(p); }, "btn ghost klein"))),
+      (() => { const t = maak("textarea", { value: p.notities, placeholder: "Notities bij dit project", oninput: () => { p.notities = t.value; bewaarStraks(p); } });
+        t.setAttribute("aria-label", "Notities bij dit project"); return t; })());
+  }
+
+  /* ---------------- knoppen en start ---------------- */
+  $("nieuw").addEventListener("click", () => voer(() => maakProject()));
+  $("bestand").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) voer(() => uitBestand(f)); });
+  $("foto-in").addEventListener("change", async e => {
+    const alle = [...e.target.files], json = alle.find(f => /\.json$/i.test(f.name));
+    e.target.value = "";
+    await start;                               // een doorgestuurde foto kan al komen voordat de projecten gelezen zijn
+    if (json) voer(() => uitBestand(json)); else if (alle.length) voer(() => fotosErbij(alle));
+  });
+  // Terug van een gereedschap: kijken wat daar intussen bewaard is
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden) { spoel().catch(() => { /* bij terugkomst nog eens */ }); return; }
+    if (bezig) return;
+    bezig = true;
+    try { await leesAlles(); toon(); } catch (e) { meld(e.message); }
+    bezig = false;
+  });
+  const start = leesAlles().then(toon, e => { $("detail").replaceChildren(maak("div", { className: "leeg" }, maak("p", {}, e.message))); });
+})();
+</script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
+</body>
+</html>

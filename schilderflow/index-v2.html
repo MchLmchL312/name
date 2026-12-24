@@ -31,13 +31,17 @@
           <span class="upload-icon">🖼</span>
           <span class="upload-text">Kies een foto</span>
         </label>
-        <input type="file" id="photo-input" accept="image/*" hidden>
+        <input data-foto type="file" id="photo-input" accept="image/*" hidden>
         <p class="upload-lead">Vereenvoudig je referentiefoto tot heldere vormen, waarden en kleuren.</p>
-        <p class="privacy-note">Of sleep een foto hierheen · Je foto blijft op je eigen apparaat.</p>
+        <p class="privacy-note">Of sleep een foto hierheen, of plak hem met Ctrl+V · Je foto blijft op je eigen apparaat.</p>
+        <div id="verder" class="verder hidden">
+          <button id="verder-open"><img alt=""><span>Verder met <b></b></span></button>
+          <button id="verder-wis" title="Deze foto uit de browser wissen" aria-label="Deze foto uit de browser wissen">✕</button>
+        </div>
       </div>
 
       <!-- De hele flow alvast als tegels, zodat je vooraf ziet wat er komt.
-           Stap 1-9 worden in script-v2.js gekopieerd uit de Theorie-tegels. -->
+           Stap 1-10 worden in script-v2.js gekopieerd uit de Theorie-tegels. -->
       <div class="flow-overview">
         <h2 class="tools-group">De flow</h2>
         <p class="flow-lead">Met je foto loop je deze stappen langs in de zijbalk. Hier zie je ze alvast aan een voorbeeld; klik op een stap voor de uitleg.</p>
@@ -104,6 +108,11 @@
           <img class="tile-thumb" src="theorie/focus.jpg" alt="">
           <span class="tile-label">Focus</span>
           <span class="tile-desc">Eén punt scherp: waar landt het oog?</span>
+        </button>
+        <button class="th-btn" data-th="accent">
+          <img class="tile-thumb" src="theorie/accent.jpg" alt="">
+          <span class="tile-label">Accenten</span>
+          <span class="tile-desc">Waar de scherpste en sterkste contrasten liggen.</span>
         </button>
       </nav>
       <div class="stage">
@@ -207,8 +216,8 @@
               <li><strong>4 · Kleur en verfbehandeling</strong> — <em>Origineel (kleur)</em> voor het
                 palet, <em>Temperatuur</em> voor de warm-koelverdeling en <em>Verzadiging</em> voor fel tegenover
                 gedempt.</li>
-              <li><strong>5 · Effecten en details</strong> — die laag zit niet in de app. Accenten,
-                impasto en textuur ontstaan aan het penseel, niet in een analyse.</li>
+              <li><strong>5 · Effecten en details</strong> — <em>Accenten</em>: waar liggen de scherpste en
+                sterkste contrasten? Impasto en textuur zelf ontstaan pas aan het penseel.</li>
             </ul>
             <p>
               Daarmee wordt de piramide ook bruikbaar als <strong>diagnose</strong>. Werkt een schilderij
@@ -296,6 +305,13 @@
         </div>
         <div class="sheet"><p class="th-lead">Eén punt scherp: waar landt het oog?</p><div class="th-info" data-from="focus"></div></div>
       </section>
+      <section class="th-panel" id="th-accent">
+        <div class="viewer">
+          <div class="th-fig"><img src="theorie/origineel.jpg" alt="Voorbeeldfoto"><span class="orig-badge">Origineel</span></div>
+          <div class="th-fig"><img src="theorie/accent.jpg" alt="Accenten"></div>
+        </div>
+        <div class="sheet"><p class="th-lead">Waar de scherpste en sterkste contrasten liggen.</p><div class="th-info" data-from="accent"></div></div>
+      </section>
       </div>
     </section>
 
@@ -303,7 +319,7 @@
       <p class="tools-lead">Losse hulpmiddelen naast de foto-analyse. Elk gereedschap opent in een nieuw browsertabblad.</p>
       <h2 class="tools-group">Idee</h2>
       <div class="tool-tiles">
-        <a class="tool-tile" href="verzamelbord/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="verzamelbord/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-theorie" aria-hidden="true">📌</span>
           <span class="tool-tile-body">
             <span class="tool-name">Verzamelbord</span>
@@ -311,7 +327,7 @@
             <span class="tile-tag foto">Eigen beelden</span>
           </span>
         </a>
-        <a class="tool-tile" href="referentiekeuze/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="referentiekeuze/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-theorie" aria-hidden="true">🖼️</span>
           <span class="tool-tile-body">
             <span class="tool-name">Referentiefoto’s rangschikken</span>
@@ -319,7 +335,7 @@
             <span class="tile-tag foto">Eigen foto</span>
           </span>
         </a>
-        <a class="tool-tile" id="collage-tile" href="collage-maker/collage-embleem.html" target="_blank" rel="noopener">
+        <a class="tool-tile" id="collage-tile" data-stuur href="collage-maker/collage-embleem.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-theorie" aria-hidden="true">🧩</span>
           <span class="tool-tile-body">
             <span class="tool-name">Collage &amp; Embleem</span>
@@ -330,23 +346,23 @@
       </div>
       <h2 class="tools-group">Formaat</h2>
       <div class="tool-tiles">
-        <a class="tool-tile" href="uitsnede-maker/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="uitsnede-maker/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">✂️</span>
           <span class="tool-tile-body">
             <span class="tool-name">Uitsnede maker</span>
-            <span class="tool-desc">Snijd je foto bij op de verhouding van je doek of papier (30 × 40, 40 × 50, A4 …) en stuur de uitsnede door naar de foto-analyse.</span>
+            <span class="tool-desc">Zet je foto recht, snijd hem bij op de verhouding van je doek of papier (30 × 40, 40 × 50, A4 …) en stuur de uitsnede door naar de foto-analyse.</span>
             <span class="tile-tag foto">Eigen foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="tekenraster/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="tekenraster/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">📐</span>
           <span class="tool-tile-body">
             <span class="tool-name">Tekenraster</span>
-            <span class="tool-desc">Zet een raster over je referentie en druk het af op het formaat van je doek of papier.</span>
+            <span class="tool-desc">Zet een raster over je referentie en druk het af op het formaat van je doek of papier, verdeeld over A4- of A3-vellen.</span>
             <span class="tile-tag foto">Eigen foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="perspectiefcorrectie/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="perspectiefcorrectie/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">🔲</span>
           <span class="tool-tile-body">
             <span class="tool-name">Perspectiefcorrectie</span>
@@ -357,7 +373,7 @@
       </div>
       <h2 class="tools-group">Foto voorbereiden</h2>
       <div class="tool-tiles">
-        <a class="tool-tile" href="fotocorrectie/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="fotocorrectie/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">📷</span>
           <span class="tool-tile-body">
             <span class="tool-name">Fotografische kleurcorrectie</span>
@@ -365,7 +381,7 @@
             <span class="tile-tag foto">Eigen foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="fotoherstel/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="fotoherstel/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">✨</span>
           <span class="tool-tile-body">
             <span class="tool-name">Fotoherstel</span>
@@ -373,7 +389,7 @@
             <span class="tile-tag foto">Eigen foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="Claire_Obscure_App/clair_obscura_studio.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="Claire_Obscure_App/clair_obscura_studio.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">🕯️</span>
           <span class="tool-tile-body">
             <span class="tool-name">Clair-Obscura</span>
@@ -392,6 +408,14 @@
       </div>
       <h2 class="tools-group">Techniek en materiaal</h2>
       <div class="tool-tiles">
+        <a class="tool-tile" href="projecten/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-formaat" aria-hidden="true">🗂️</span>
+          <span class="tool-tile-body">
+            <span class="tool-name">Projecten</span>
+            <span class="tool-desc">Bewaar je referenties, bewerkingen en schilderlogboek samen en werk later verder.</span>
+            <span class="tile-tag">Met of zonder foto</span>
+          </span>
+        </a>
         <a class="tool-tile" href="logboek/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-formaat" aria-hidden="true">📓</span>
           <span class="tool-tile-body">
@@ -411,7 +435,7 @@
       </div>
       <h2 class="tools-group">Vorm</h2>
       <div class="tool-tiles">
-        <a class="tool-tile" href="licht-midden-schaduwvormen/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="licht-midden-schaduwvormen/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-vorm" aria-hidden="true">🌓</span>
           <span class="tool-tile-body">
             <span class="tool-name">Licht- en schaduwvormen</span>
@@ -422,7 +446,7 @@
       </div>
       <h2 class="tools-group">Toon en temperatuur</h2>
       <div class="tool-tiles">
-        <a class="tool-tile" href="toonversimpeler/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="toonversimpeler/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-toon" aria-hidden="true">👁️</span>
           <span class="tool-tile-body">
             <span class="tool-name">Toonvereenvoudiger</span>
@@ -430,20 +454,20 @@
             <span class="tile-tag foto">Eigen foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="toon-temperatuur/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="toon-temperatuur/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-toon" aria-hidden="true">🌡️</span>
           <span class="tool-tile-body">
             <span class="tool-name">Toonwaarde picker</span>
-            <span class="tool-desc">Wijs een punt aan en lees de toonwaarde of de warm/koud-verhouding af.</span>
-            <span class="tile-tag foto">Eigen foto</span>
+            <span class="tool-desc">Wijs een plek aan en lees de grijswaarde of de warm/koud-verhouding af, in een foto of live met de camera.</span>
+            <span class="tile-tag foto">Eigen foto of camera</span>
           </span>
         </a>
-        <a class="tool-tile" href="grijswaarde-meter/index.html" target="_blank" rel="noopener">
-          <span class="tool-tile-icon tt-toon" aria-hidden="true">📷</span>
+        <a class="tool-tile" href="grijswaardekaart/index.html" target="_blank" rel="noopener">
+          <span class="tool-tile-icon tt-toon" aria-hidden="true">🎚️</span>
           <span class="tool-tile-body">
-            <span class="tool-name">Grijswaarde-meter</span>
-            <span class="tool-desc">Meet de grijswaarde in het midden van een foto, of live door de camera te richten.</span>
-            <span class="tile-tag foto">Eigen foto of camera</span>
+            <span class="tool-name">Grijswaardekaart</span>
+            <span class="tool-desc">Print een strook met 5 tot 11 grijstonen en houd hem naast je referentie en je doek.</span>
+            <span class="tile-tag">Geen foto nodig</span>
           </span>
         </a>
       </div>
@@ -453,7 +477,7 @@
           <span class="tool-tile-icon tt-kleur" aria-hidden="true">🌈</span>
           <span class="tool-tile-body">
             <span class="tool-name">Kleurencirkel</span>
-            <span class="tool-desc">Kies een basiskleur en zie de harmonieschema's op een 12-delige cirkel.</span>
+            <span class="tool-desc">Kies een basiskleur en zie de harmonieschema's op een 12-delige cirkel, met de grijswaarde van elke kleur.</span>
             <span class="tile-tag">Geen foto nodig</span>
           </span>
         </a>
@@ -461,7 +485,7 @@
           <span class="tool-tile-icon tt-kleur" aria-hidden="true">🧪</span>
           <span class="tool-tile-body">
             <span class="tool-name">Kleurenmenger</span>
-            <span class="tool-desc">Meng twee kleuren zoals verf mengt (geel + blauw = groen), en zie de grijswaarde.</span>
+            <span class="tool-desc">Meng twee kleuren zoals verf mengt (geel + blauw = groen), met wit of een derde kleur erbij, en zie de grijswaarde.</span>
             <span class="tile-tag">Geen foto nodig</span>
           </span>
         </a>
@@ -473,7 +497,7 @@
             <span class="tile-tag">Geen foto nodig</span>
           </span>
         </a>
-        <a class="tool-tile" href="gamut-masker/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="gamut-masker/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-kleur" aria-hidden="true">🔺</span>
           <span class="tool-tile-body">
             <span class="tool-name">Gamut-masker</span>
@@ -481,7 +505,7 @@
             <span class="tile-tag">Met of zonder foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="glacis/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="glacis/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-kleur" aria-hidden="true">🫙</span>
           <span class="tool-tile-body">
             <span class="tool-name">Glacis over grisaille</span>
@@ -489,7 +513,7 @@
             <span class="tile-tag">Met of zonder foto</span>
           </span>
         </a>
-        <a class="tool-tile" href="glacis_regio/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="glacis_regio/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-kleur" aria-hidden="true">🗺️</span>
           <span class="tool-tile-body">
             <span class="tool-name">Glacis per regio</span>
@@ -500,7 +524,7 @@
       </div>
       <h2 class="tools-group">Nakijken</h2>
       <div class="tool-tiles">
-        <a class="tool-tile" href="piramide-check/index.html" target="_blank" rel="noopener">
+        <a class="tool-tile" data-stuur href="piramide-check/index.html" target="_blank" rel="noopener">
           <span class="tool-tile-icon tt-theorie" aria-hidden="true">🔍</span>
           <span class="tool-tile-body">
             <span class="tool-name">Piramide-check</span>
@@ -523,7 +547,7 @@
       <details class="tools-refs" id="tools-refs">
         <summary>🔗 Referenties: vergelijkbare apps</summary>
         <div class="tools-refs-body">
-          <p class="tools-refs-lead">Andere apps en hulpmiddelen die lijken op het gereedschap hierboven, in dezelfde groepen, en onderaan wat Schilder Flow nog niet heeft. Links openen in een nieuw tabblad. Bijgewerkt 15-11-2026.</p>
+          <p class="tools-refs-lead">Andere apps en hulpmiddelen die lijken op het gereedschap hierboven, in dezelfde groepen, en onderaan wat Schilder Flow nog niet heeft. Links openen in een nieuw tabblad. Bijgewerkt 24-12-2026.</p>
           <h3>Alles-in-één-apps met veel overlap</h3>
           <ul>
             <li><a href="https://github.com/eugene-khyst/artistassistapp" target="_blank" rel="noopener">ArtistAssistApp</a> (open source, web-app/PWA): kleur zoeken en mengen met eigen verfmerken, mengkaarten, auto-palet, outlines, raster, toonwaarden, vereenvoudigen, beperkt palet, stijloverdracht, witbalans/kleur, perspectiefcorrectie met automatische hoekdetectie, achtergrond verwijderen, uitbreiden, opschalen, inkleuren, rangschikken door paarsgewijs vergelijken.</li>
@@ -558,6 +582,7 @@
           </ul>
           <h3>Techniek en materiaal</h3>
           <ul>
+            <li><strong>🗂️ Projecten</strong> — <a href="https://apps.apple.com/app/id6757408609" target="_blank" rel="noopener">PalettePro</a> (iOS, olieverf: bewaarde studies in één verzameling, later opnieuw te openen en aan te passen), <a href="https://apps.apple.com/gb/app/brushrage/id1575265274" target="_blank" rel="noopener">Brushrage</a> (iOS, voor miniaturen: per project de gebruikte verf, tijd en foto's).</li>
             <li><strong>📓 Schilderlogboek</strong> — <a href="https://github.com/Alexevh/atelier-journal" target="_blank" rel="noopener">Atelier</a> (GitHub, PWA: per olieverfwerk foto's, materialen en beslissingen; ook certificaat van echtheid en QR-code), <a href="https://github.com/Taron2013/EaseLogs-Community" target="_blank" rel="noopener">EaseLogs-Community</a> (documentatie en inventaris van werk), <a href="https://github.com/kimberly-bird/art-archive" target="_blank" rel="noopener">art-archive</a>, <a href="https://github.com/JackWiler485/paint-log" target="_blank" rel="noopener">paint-log</a> (miniaturen), <a href="https://apps.apple.com/be/app/brushlog/id6763442950" target="_blank" rel="noopener">BrushLog</a>, <a href="https://apps.apple.com/cn/app/id6758288034" target="_blank" rel="noopener">SketchForge Log</a>, <a href="https://apps.apple.com/us/app/maker-journal/id6479205653?l=ko" target="_blank" rel="noopener">MakerLog: Craft Diary</a> (iOS), <a href="https://www.producthunt.com/products/art-supply-tracker" target="_blank" rel="noopener">art supply tracker</a>. Een opbouwplan voor olieverf (imprimatura, vet over mager, vernis) heeft geen van alle; Atelier komt het dichtst bij.</li>
             <li><strong>🪜 Opbouw</strong> — <a href="https://apps.apple.com/us/app/paint-codex/id6752630177" target="_blank" rel="noopener">Paint Codex</a> (iOS, miniaturen: elke fase met kleuren en voortgangsfoto, fasen zelf te benoemen en te ordenen), <a href="https://apps.apple.com/be/app/paintledger/id6762442016" target="_blank" rel="noopener">Paintledger</a> (iPhone, miniaturen: per stadium verf, foto en notities), <a href="https://apps.apple.com/us/app/-/id1669170536" target="_blank" rel="noopener">Craft Creations</a> (iOS: stappen van begin tot eind met foto's, alleen op het toestel), <a href="https://www.smithsonianmag.com/science-nature/want-to-see-how-an-artist-creates-a-painting-theres-an-app-for-that-48681199/" target="_blank" rel="noopener">Repentir</a> (onderzoeksapp van Newcastle en Northumbria University: richt je telefoon op Nathan Walsh' olieverfschilderij <em>Transamerica</em> en spoel de lagen terug via zo'n 90 dagfoto's uit zijn atelier). Zie ook de apps bij het Schilderlogboek. De meeste komen uit de miniaturenhobby.</li>
           </ul>
@@ -568,8 +593,8 @@
           <h3>Toon en temperatuur</h3>
           <ul>
             <li><strong>👁️ Toonvereenvoudiger ("Squinting Tool")</strong> — <strong>ArtistAssistApp Simplify + Tonal values</strong>, <a href="https://github.com/maxnorero/squint" target="_blank" rel="noopener">Squint</a> (GitHub), squint-modus in <a href="https://github.com/mahirpc/ArtistHelper" target="_blank" rel="noopener">ArtRef Studio</a> (vervagen) en <a href="https://github.com/yotamlevit/Image2Pencil" target="_blank" rel="noopener">Image2Pencil</a> (2–6 platte tonen, OpenCV.js in de browser), <a href="https://github.com/Heisaa/abstract" target="_blank" rel="noopener">Painting Reference</a>, <a href="https://apps.apple.com/au/app/value-study/id1546616127" target="_blank" rel="noopener">Value Study</a>, <a href="https://apps.apple.com/app/id6759689446" target="_blank" rel="noopener">Value Study Assistant</a> (iOS), Paintsight, Color Study; de Chrome-extensies <a href="https://chromewebstore.google.com/detail/lkejkjechfgcjbklappljamhkdfinnkb" target="_blank" rel="noopener">Squint Test</a> en <a href="https://www.chromeboard.com/extension/blurry-eye-test-panidpjdcjkdhjamnogampinhbkjdkpo" target="_blank" rel="noopener">Blurry Eye Test</a> doen hetzelfde voor webpagina's.</li>
-            <li><strong>🌡️ Toonwaarde picker</strong> — <strong>ArtistAssistApp</strong> (kleurpipet + toonwaarden), <a href="https://github.com/rasii/comp-art" target="_blank" rel="noopener">Comp-Art</a> (Munsell-uitlezing), <a href="https://apps.apple.com/us/app/id1531149807" target="_blank" rel="noopener">Painter Values Check</a> (iOS), Artist Tools (Value Scale Analyzer); warm/koel: <a href="https://github.com/Higeneko9/ColorTemperature" target="_blank" rel="noopener">ColorTemperature</a> (Photoshop-plug-in die een warmere en koelere variant van een kleur toont), als overzicht Color Study, Paintsight en Painter's Reference Lab.</li>
-            <li><strong>📷 Grijswaarde-meter</strong> — <a href="https://apps.apple.com/app/id1567093159" target="_blank" rel="noopener">ValuePal</a>, <a href="https://apps.apple.com/sa/app/id6749919621" target="_blank" rel="noopener">ValueScale</a> (iOS); GitHub: <a href="https://github.com/loorisvalf/light-meter" target="_blank" rel="noopener">light-meter</a> (RGB en luminantie), <a href="https://github.com/akmy2k/cine-scout-meter" target="_blank" rel="noopener">cine-scout-meter</a> (camerazoeker met kleurbalans en lichtverhoudingen), <a href="https://github.com/radiantlab/LumiLab" target="_blank" rel="noopener">LumiLab</a> (HDR-luminantie, onderzoek, in de browser); als karton/plastic: de <a href="https://www.virtualartacademy.com/?p=3920" target="_blank" rel="noopener">Value Finder van Virtual Art Academy</a> en de <a href="https://www.wetcanvas.com/forums/topic/value-viewer-from-plein-air-magazine" target="_blank" rel="noopener">Value Viewer van Plein Air Magazine</a>.</li>
+            <li><strong>🌡️ Toonwaarde picker</strong> — <strong>ArtistAssistApp</strong> (kleurpipet + toonwaarden), <a href="https://github.com/rasii/comp-art" target="_blank" rel="noopener">Comp-Art</a> (Munsell-uitlezing), <a href="https://apps.apple.com/us/app/id1531149807" target="_blank" rel="noopener">Painter Values Check</a> (iOS), Artist Tools (Value Scale Analyzer); warm/koel: <a href="https://github.com/Higeneko9/ColorTemperature" target="_blank" rel="noopener">ColorTemperature</a> (Photoshop-plug-in die een warmere en koelere variant van een kleur toont), als overzicht Color Study, Paintsight en Painter's Reference Lab; met camera: <a href="https://apps.apple.com/app/id1567093159" target="_blank" rel="noopener">ValuePal</a>, <a href="https://apps.apple.com/sa/app/id6749919621" target="_blank" rel="noopener">ValueScale</a> (iOS); GitHub: <a href="https://github.com/loorisvalf/light-meter" target="_blank" rel="noopener">light-meter</a> (RGB en luminantie), <a href="https://github.com/akmy2k/cine-scout-meter" target="_blank" rel="noopener">cine-scout-meter</a> (camerazoeker met kleurbalans en lichtverhoudingen), <a href="https://github.com/radiantlab/LumiLab" target="_blank" rel="noopener">LumiLab</a> (HDR-luminantie, onderzoek, in de browser).</li>
+            <li><strong>🎚️ Grijswaardekaart</strong> — van karton of plastic te koop: de <a href="https://www.virtualartacademy.com/?p=3920" target="_blank" rel="noopener">Value Finder van Virtual Art Academy</a> en de <a href="https://www.wetcanvas.com/forums/topic/value-viewer-from-plein-air-magazine" target="_blank" rel="noopener">Value Viewer van Plein Air Magazine</a>.</li>
           </ul>
           <h3>Kleur</h3>
           <ul>
@@ -606,7 +631,7 @@
             <li><strong>Schildervolgorde uit een foto (welke vlakken eerst)</strong> — <a href="https://github.com/PauloEnglerOrg/shape-study" target="_blank" rel="noopener">Shape Study</a>.</li>
             <li><strong>Meet- en richthulpen: passer, schietlood, hoekmeter</strong> — <a href="https://github.com/mahirpc/ArtistHelper" target="_blank" rel="noopener">ArtRef Studio</a>, <a href="https://github.com/rikiyanai/drawloom" target="_blank" rel="noopener">Drawloom</a>, <a href="https://github.com/maartenvanels/Measure-It" target="_blank" rel="noopener">Measure-It</a>, <a href="https://github.com/TomaszDzieduszynski/perspective-measure" target="_blank" rel="noopener">perspective-measure</a>.</li>
             <li><strong>Perspectiefraster tekenen (verdwijnpunten)</strong> — <a href="https://github.com/El-Ahmed/Perspective-Generator" target="_blank" rel="noopener">Perspective-Generator</a>.</li>
-            <li><strong>Compositiehulplijnen (derden, gulden snede, spiraal, diagonalen)</strong> — <a href="https://github.com/salimadour31-boop/composition-atelier" target="_blank" rel="noopener">composition-atelier</a> (browser, MIT), <a href="https://github.com/xremix/Rule-of-Thirds-Golden-Ratio-online-Overlay" target="_blank" rel="noopener">Rule-of-Thirds-Golden-Ratio-online-Overlay</a>, <a href="https://github.com/ngocquy020196/composition-grid" target="_blank" rel="noopener">Composition-Grid</a> (browserextensie), <a href="https://github.com/Grum999/CompositionHelper" target="_blank" rel="noopener">CompositionHelper</a> (Krita), Painter's Reference Lab (uitsnedes vergelijken).</li>
+            <li><strong>Gulden spiraal als compositiehulplijn (derden, gulden snede en diagonalen zitten in de Uitsnede maker)</strong> — <a href="https://github.com/salimadour31-boop/composition-atelier" target="_blank" rel="noopener">composition-atelier</a> (browser, MIT), <a href="https://github.com/xremix/Rule-of-Thirds-Golden-Ratio-online-Overlay" target="_blank" rel="noopener">Rule-of-Thirds-Golden-Ratio-online-Overlay</a>, <a href="https://github.com/ngocquy020196/composition-grid" target="_blank" rel="noopener">Composition-Grid</a> (browserextensie), <a href="https://github.com/Grum999/CompositionHelper" target="_blank" rel="noopener">CompositionHelper</a> (Krita), Painter's Reference Lab (uitsnedes vergelijken).</li>
             <li><strong>Overtrekken: lichtbak, projector, AR (meer onder Webcam-overlay)</strong> — <a href="https://github.com/azoyan/tracing-box/" target="_blank" rel="noopener">tracing-box</a> (scherm als lichtbak), <a href="https://github.com/saptarshidas578/ar_drawing_app" target="_blank" rel="noopener">TraceAR</a> (telefoon als camera lucida), <a href="https://github.com/rajprajapati2001/AR-Trace-n-Draw" target="_blank" rel="noopener">AR-Trace-n-Draw</a>, <a href="https://github.com/yemelinart/ProjectorTrace" target="_blank" rel="noopener">ProjectorTrace</a> (projector via Android TV), <a href="https://github.com/raliev/artprojector" target="_blank" rel="noopener">artprojector</a>, ArtistAssistApp outlines.</li>
             <li><strong>3D-hoofd en licht als studiemodel</strong> — <a href="https://github.com/EmanueleFittipaldi/Testa-Asaro" target="_blank" rel="noopener">Testa Asaro</a> (Asaro-vlakkenhoofd belichten en naast een referentiefoto leggen, browser), <a href="https://github.com/Plonq/draw-tools" target="_blank" rel="noopener">draw-tools</a> (Loomis-hoofd, vlakkenhoofd, schedel), <a href="https://github.com/xiataptara/faceref-webgl" target="_blank" rel="noopener">faceref-webgl</a>, <a href="https://github.com/enjmiah/head-visualizer" target="_blank" rel="noopener">head-visualizer</a> (portretbelichtingen), <a href="https://github.com/SickleFire/PaintersBook" target="_blank" rel="noopener">PaintersBook</a> (3D-figuren met instelbaar licht).</li>
             <li><strong>Portretoefening met gezichtsherkenning (Loomis, ooglijn, notan, schedel)</strong> — <a href="https://github.com/rikiyanai/drawloom" target="_blank" rel="noopener">Drawloom</a>.</li>
@@ -733,6 +758,9 @@
         </button>
         <button class="tab-btn" data-tab="focus" data-title="Focus">
           <canvas class="tile-thumb" data-thumb="focus"></canvas><span class="tile-label">Focus</span>
+        </button>
+        <button class="tab-btn" data-tab="accent" data-title="Effecten en details">
+          <canvas class="tile-thumb" data-thumb="accent"></canvas><span class="tile-label">Accenten</span>
         </button>
       </nav>
 
@@ -1170,7 +1198,7 @@
               <button class="seg-btn active" data-val="sketch">Schets</button>
               <button class="seg-btn" data-val="contour">Contouren</button>
             </div>
-            <p class="method-note" id="drawing-style-note">Zachte potloodlijnen met tonale arcering, zoals een schets in grafiet.</p>
+            <p class="method-note" id="drawing-style-note">Zachte potloodlijnen, zoals een schets in grafiet.</p>
           </div>
           <div class="ctrl">
             <label for="drawing-line">Lijn <span class="ctrl-val" id="drawing-line-val">50</span></label>
@@ -1205,7 +1233,7 @@
             </p>
             <h4>Zo gebruik je dit onderdeel</h4>
             <p>
-              <em>Schets</em> geeft een zachte potloodweergave met toon, <em>Contouren</em> alleen de harde
+              <em>Schets</em> geeft een zachte potloodweergave, <em>Contouren</em> alleen de harde
               randen. Gebruik het om de compositie over te zetten op je doek: welke lijnen dragen het beeld,
               en welke zijn bijzaak?
             </p>
@@ -1446,6 +1474,67 @@
         </div>
       </section>
 
+      <!-- ============ EFFECTEN EN DETAILS (ACCENTEN) ============ -->
+      <section class="tab-panel" id="panel-accent">
+        <div class="viewer">
+          <div class="canvas-wrap">
+            <canvas id="accent-canvas"></canvas>
+            <button class="compare-btn" data-canvas="accent-canvas" title="Houd vast om het origineel te zien">🖼</button>
+          </div>
+        </div>
+        <div class="sheet">
+        <div id="accent-list" class="accent-list"></div>
+        <p class="hint">Alleen de scherpste en sterkste overgangen houden hun kleur. De nummers wijzen de sterkste plekken aan, met de lichtheid L* van het donkerste en het lichtste deel.</p>
+        <div class="controls">
+          <div class="ctrl">
+            <label for="accent-area">Oppervlak <span class="ctrl-val" id="accent-area-val">8</span></label>
+            <input type="range" id="accent-area" min="2" max="30" value="8">
+            <p class="range-note">Hoeveel procent van het beeld als accent telt.</p>
+          </div>
+          <div class="ctrl">
+            <label for="accent-count">Aantal plekken <span class="ctrl-val" id="accent-count-val">3</span></label>
+            <input type="range" id="accent-count" min="1" max="7" value="3">
+          </div>
+          <div class="ctrl">
+            <label>Weergave</label>
+            <button class="toggle-btn active" id="accent-nums">Nummers tonen</button>
+          </div>
+        </div>
+          <button class="download-btn" data-canvas="accent-canvas" data-name="accenten">⬇ Exporteren</button>
+
+          <div class="info-block">
+            <h3>Effecten en details: waar leg je de accenten?</h3>
+            <p>
+              De bovenste laag van de schilderspiramide komt als laatste: een hooglicht, een scherpe rand, een
+              toets dikke verf. Een accent werkt alleen als er weinig van zijn. Deze kaart laat zien waar ze in
+              je foto liggen.
+            </p>
+            <h4>Wat de kaart laat zien</h4>
+            <p>
+              De app zoekt overgangen die scherp zijn én een groot verschil hebben in lichtheid en kleur. Waar
+              die bij elkaar liggen, blijft de foto in kleur staan; de rest wordt grijs. Onder het beeld zie je
+              per plek welk donker en welk licht daar botsen (L* 0 is zwart, 100 is wit).
+            </p>
+            <h4>Uit de praktijk</h4>
+            <p>
+              <strong>Samuel van Hoogstraten</strong>, leerling van Rembrandt, schreef dat <em>kenlijkheid</em>,
+              zichtbare ruwe verf, de dingen dichtbij doet lijken en dat gladheid ze doet wijken. Smeer wat naar
+              voren komt dus "rul en wakker" aan, en wat wegwijkt gladder (<em>Inleyding tot de hooge schoole der
+              schilderkonst</em>, 1678, p. 307). In 2022 volgden onderzoekers van de TU Delft de blik van 21 mensen
+              voor <em>De Nachtwacht</em>: die ging vooral naar de gezichten van de twee hoofdfiguren en naar het
+              lichte meisje (De Winter, Dodou en Tabone, <em>Perception</em>).
+            </p>
+            <h4>Zo gebruik je dit onderdeel</h4>
+            <p>
+              Leg de kaart naast <strong>Focus</strong>: liggen de nummers op de plek waar je de kijker wilt
+              hebben? Ligt er een in een hoek of langs de rand, maak dat contrast dan in je schilderij zachter.
+              Bewaar je dikste verf en je scherpste rand voor één of twee plekken. De kaart ziet alleen
+              contrast, geen betekenis: een gezicht trekt de blik ook zonder harde rand.
+            </p>
+          </div>
+        </div>
+      </section>
+
       </div><!-- /stage -->
 
       <!-- Onderbalk: acties voor het actieve onderdeel, zoals in Color Study -->
@@ -1458,12 +1547,20 @@
           <button class="bar-btn" id="info-btn" title="Achtergrond en uitleg tonen">
             <span class="bar-icon">ⓘ</span><span>Info</span>
           </button>
-          <button class="bar-btn" id="export-btn" title="Deze weergave als PNG opslaan">
+          <button class="bar-btn" id="send-btn" title="Deze foto openen in een ander gereedschap" aria-haspopup="true" aria-expanded="false" aria-controls="send-menu">
+            <span class="bar-icon">↦</span><span>Stuur naar…</span>
+          </button>
+          <button class="bar-btn" id="export-btn" title="Deze weergave als PNG opslaan, op de maat van je foto (langste zijde hooguit 2000 pixels)">
             <span class="bar-icon">⇪</span><span>Exporteren</span>
           </button>
           <button class="bar-btn" id="export-all-btn" title="Alle stappen met hun huidige instellingen als afbeeldingen in één nieuwe map opslaan">
             <span class="bar-icon">▦</span><span>Alle stappen</span>
           </button>
+        </div>
+        <!-- Gevuld door script-v2.js uit de tegels met data-stuur op het tabblad Gereedschap -->
+        <div class="send-menu hidden" id="send-menu" role="group" aria-label="Foto openen in">
+          <p class="send-lead">Open deze foto in…</p>
+          <div class="send-list" id="send-list"></div>
         </div>
       </footer>
     </section>
@@ -1473,5 +1570,81 @@
 
   <p id="melding" class="melding hidden" role="alert"></p>
   <script src="script-v2.js"></script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
 </body>
 </html>

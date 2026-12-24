@@ -9,18 +9,18 @@
 <style>
 :root{--bg:#eceef3;--panel:#fff;--ink:#1d1f24;--muted:#5d6270;--line:#cfd4dd;--blue:#2f5f8f;--soft:#dfe8f3}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Roboto,"Segoe UI",sans-serif}button,input,select{font:inherit}button,.file-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#f4f5f8;padding:8px 12px;color:var(--ink);cursor:pointer;text-decoration:none}button:hover,.file-button:hover{border-color:var(--blue);background:var(--soft)}button:disabled{opacity:.45;cursor:default}.primary{background:linear-gradient(90deg,#3d9be9,#1565c0);color:white;border-color:transparent}.primary:hover{background:#1565c0}a{color:var(--blue)}input:not([type=checkbox]):not([type=range]):not([type=file]),select{width:100%;min-height:38px;border:1px solid var(--line);border-radius:7px;background:white;padding:5px 8px;color:var(--ink)}input[type=range]{width:100%;accent-color:var(--blue)}input[type=color]{padding:2px!important}input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #5a9ed2;outline-offset:2px}input[type=file]{max-width:100%}[hidden]{display:none!important}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 24px;background:white;border-bottom:1px solid var(--line)}h1{font-size:23px;margin:0;font-weight:600}header p{margin:2px 0 0;color:var(--muted)}main{max-width:1520px;margin:20px auto;padding:0 20px 36px}.toolbar,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{margin-bottom:14px}.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.card h2{font-size:17px;margin:0 0 12px}.card h3{font-size:15px;margin:14px 0 8px}label.field{display:block;margin:10px 0}.field>span{display:block;margin-bottom:4px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;align-items:center;gap:8px;margin:10px 0}.hint{color:var(--muted);font-size:13px;margin:8px 0}.note{border-left:3px solid #88acd0;background:#f0f5fb;padding:10px 12px;border-radius:4px}.preview-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.preview-head p{margin:0;color:var(--muted)}.stage{background:#dfe2e8;border-radius:10px;padding:18px;min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-top:12px}#preview{display:block;width:100%;max-height:70vh;filter:drop-shadow(0 2px 5px #0002)}#original{max-width:100%;max-height:45vh;display:block;margin:8px auto;object-fit:contain}.status{padding:10px 14px;border-radius:9px;background:var(--soft);color:#244e78;margin:0 0 14px;overflow-wrap:anywhere}.status.error{background:#fff1e9;color:#8e3516}#source-info{overflow-wrap:anywhere}details summary{cursor:pointer;color:var(--blue)}.print-toolbar{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0}.sheets{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.sheet{position:relative;width:210mm;height:297mm;flex:none;background:white;color:black;box-shadow:0 3px 14px #0002;overflow:hidden;font:10px/1.3 Arial,sans-serif}.sheet-head{position:absolute;left:10mm;top:7mm;right:10mm;font-size:11px}.sheet-art{position:absolute;left:10mm;top:20mm;width:190mm;height:257mm;overflow:hidden;border:.15mm solid #777}.sheet-art>svg{display:block;width:190mm;height:257mm}.sheet-foot{position:absolute;left:10mm;top:280mm;right:10mm;font-size:9px}.ruler{position:absolute;left:10mm;top:288mm;width:50mm;height:3mm;border:solid black;border-width:0 .2mm .2mm;text-align:center;font-size:8px}.map{display:grid;gap:3px;width:min(420px,100%);margin:12px 0}.map span{padding:6px;background:white;border:1px solid var(--line);text-align:center;font-size:12px}.print-scroll{overflow:auto;max-width:100%;padding:4px 4px 20px}.trim{position:absolute;border-color:#555;border-style:dashed;pointer-events:none}.trim-left{left:5mm;top:0;height:257mm;border-width:0 0 0 .2mm}.trim-top{top:5mm;left:0;width:190mm;border-width:.2mm 0 0}#print-section{margin-top:22px}output{font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 24px;background:white;border-bottom:1px solid var(--line)}h1{font-size:23px;margin:0;font-weight:600}header p{margin:2px 0 0;color:var(--muted)}main{max-width:1520px;margin:20px auto;padding:0 20px 36px}.toolbar,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{margin-bottom:14px}.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.card h2{font-size:17px;margin:0 0 12px}.card h3{font-size:15px;margin:14px 0 8px}label.field{display:block;margin:10px 0}.field>span{display:block;margin-bottom:4px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;align-items:center;gap:8px;margin:10px 0}.hint{color:var(--muted);font-size:13px;margin:8px 0}.note{border-left:3px solid #88acd0;background:#f0f5fb;padding:10px 12px;border-radius:4px}.preview-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.preview-head p{margin:0;color:var(--muted)}.stage{background:#dfe2e8;border-radius:10px;padding:18px;min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-top:12px}#preview{display:block;width:100%;max-height:70vh;filter:drop-shadow(0 2px 5px #0002)}#original{max-width:100%;max-height:45vh;display:block;margin:8px auto;object-fit:contain}.status{padding:10px 14px;border-radius:9px;background:var(--soft);color:#244e78;margin:0 0 14px;overflow-wrap:anywhere}.status.error{background:#fff1e9;color:#8e3516}#source-info{overflow-wrap:anywhere}details summary{cursor:pointer;color:var(--blue)}.print-toolbar{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0}.sheets{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.sheets{--sw:210mm;--sh:297mm}.sheet{position:relative;width:var(--sw);height:var(--sh);flex:none;background:white;color:black;box-shadow:0 3px 14px #0002;overflow:hidden;font:10px/1.3 Arial,sans-serif}.sheet-head{position:absolute;left:10mm;top:7mm;right:10mm;font-size:11px}.sheet-art{position:absolute;left:10mm;top:20mm;width:calc(var(--sw) - 20mm);height:calc(var(--sh) - 40mm);overflow:hidden;border:.15mm solid #777}.sheet-art>svg{display:block;width:calc(var(--sw) - 20mm);height:calc(var(--sh) - 40mm)}.sheet-foot{position:absolute;left:10mm;top:calc(var(--sh) - 17mm);right:10mm;font-size:9px}.ruler{position:absolute;left:10mm;top:calc(var(--sh) - 9mm);width:50mm;height:3mm;border:solid black;border-width:0 .2mm .2mm;text-align:center;font-size:8px}.map{display:grid;gap:3px;width:min(420px,100%);margin:12px 0}.map span{padding:6px;background:white;border:1px solid var(--line);text-align:center;font-size:12px}.print-scroll{overflow:auto;max-width:100%;padding:4px 4px 20px}.trim{position:absolute;border-color:#555;border-style:dashed;pointer-events:none}.trim-left{left:5mm;top:0;height:100%;border-width:0 0 0 .2mm}.trim-top{top:5mm;left:0;width:100%;border-width:.2mm 0 0}#print-section{margin-top:22px}output{font-variant-numeric:tabular-nums}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}.settings>.card{margin:0}header{padding:14px 16px}main{padding:0 12px 24px}.stage{padding:8px;min-height:200px}.sheets{flex-wrap:nowrap}}
-@page{size:A4 portrait;margin:0}
 @media print{html,body{margin:0!important;padding:0!important;background:white!important}header,#editor,.print-toolbar,.no-print{display:none!important}main,#print-section,.print-scroll,.sheets{display:block!important;margin:0!important;padding:0!important;max-width:none!important;overflow:visible!important}.sheet{box-shadow:none;margin:0;break-after:page;page-break-after:always;break-inside:avoid}.sheet:last-child{break-after:auto;page-break-after:auto}#print-section[hidden]{display:none!important}}
 </style>
+<style id="page-size">@page{size:A4 portrait;margin:0}</style>
 </head>
 <body>
 <header><div><h1>📐 Tekenraster</h1><p>Van je referentiefoto naar doek of papier.</p></div><a href="../index-v2.html">← Schilder Flow</a></header>
 <main>
 <div id="editor">
 <div class="toolbar">
-  <button id="pick-photo" class="primary">Foto laden</button><input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" hidden>
+  <button id="pick-photo" class="primary">Foto laden</button><input data-foto id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" hidden>
   <button id="pick-project">Rasterbestand openen</button><input id="project-file" type="file" accept=".json,application/json" hidden>
   <button id="save-file">Rasterbestand opslaan</button>
   <button id="save-local">Bewaar in browser</button><button id="open-local">Heropen browserkopie</button>
@@ -29,11 +29,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 <div class="layout">
 <aside class="settings" aria-label="Rasterinstellingen">
 <section class="card"><h2>1 · Doek of papier</h2>
-  <label class="field"><span>Formaat (breedte × hoogte)</span><select id="format"><option value="30,40">30 × 40 cm</option><option value="40,50">40 × 50 cm</option><option value="50,60">50 × 60 cm</option><option value="40,60">40 × 60 cm · 2:3</option><option value="30,30">30 × 30 cm · vierkant</option><option value="40,30">40 × 30 cm · 4:3</option><option value="21,29.7">A4 · 21 × 29,7 cm</option><option value="29.7,42">A3 · 29,7 × 42 cm</option><option value="custom">Eigen maten</option></select></label>
+  <label class="field"><span>Formaat (breedte × hoogte)</span><select id="format"><option value="24,34">24 × 34 cm</option><option value="30,40">30 × 40 cm</option><option value="40,50">40 × 50 cm</option><option value="50,60">50 × 60 cm</option><option value="40,60">40 × 60 cm · 2:3</option><option value="30,30">30 × 30 cm · vierkant</option><option value="40,30">40 × 30 cm · 4:3</option><option value="21,29.7">A4 · 21 × 29,7 cm</option><option value="29.7,42">A3 · 29,7 × 42 cm</option><option value="custom">Eigen maten</option></select></label>
   <div class="pair"><label class="field"><span>Breedte (cm)</span><input id="widthCm" type="number" min="1" max="300" step="0.1" value="30"></label><label class="field"><span>Hoogte (cm)</span><input id="heightCm" type="number" min="1" max="300" step="0.1" value="40"></label></div>
   <button id="swap">↔ Staand / liggend</button>
-  <label class="field"><span>Foto passend maken</span><select id="fit"><option value="">Kies eerst hoe de foto past…</option><option value="crop">Bijsnijden tot het doelformaat</option><option value="contain">Hele foto met ruimte rondom</option></select></label>
-  <p class="hint">De foto wordt altijd in verhouding geschaald. Heb je al een uitsnede? Laad de PNG uit de <a href="../uitsnede-maker/index.html" target="_blank" rel="noopener">Uitsnede maker</a> en kies ruimte rondom.</p>
+  <label class="field"><span>Foto passend maken</span><select id="fit"><option value="crop">Bijsnijden tot het doelformaat</option><option value="contain">Hele foto met ruimte rondom</option></select></label>
+  <p class="hint">De foto wordt altijd in verhouding geschaald. Heb je al een uitsnede uit de <a href="../uitsnede-maker/index.html" target="_blank" rel="noopener">Uitsnede maker</a>? Kies dan hier hetzelfde formaat, dan valt er niets weg.</p>
   <div id="placement" hidden><label class="field"><span>Horizontale plaatsing <output id="posX-value"></output></span><input id="posX" type="range" min="0" max="100" step="1" value="50"></label><label class="field"><span>Verticale plaatsing <output id="posY-value"></output></span><input id="posY" type="range" min="0" max="100" step="1" value="50"></label></div>
   <label class="field"><span>Ruimte en transparante delen</span><select id="background"><option value="white">Wit</option><option value="transparent">Transparant (PNG)</option></select></label>
 </section>
@@ -51,7 +51,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 </aside>
 <div>
 <section class="card"><div class="preview-head"><h2>Je raster</h2><p id="dimensions"></p></div>
-  <p id="fit-note" class="note" hidden>Kies links bij ‘Foto passend maken’ voor bijsnijden of ruimte rondom om de foto te tonen.</p>
   <div class="stage"><svg id="preview" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Voorvertoning van het tekenraster"></svg></div>
   <p id="grid-info" class="hint"></p><p id="source-info" class="hint">Nog geen foto geladen.</p>
   <details id="original-details" hidden><summary>Originele foto bekijken</summary><img id="original" alt="Originele referentiefoto, zonder bewerkingen"></details>
@@ -60,29 +59,32 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 <section class="card"><h2>3 · Exporteren en afdrukken</h2>
   <div class="pair"><label class="field"><span>Langste zijde PNG (pixels)</span><input id="exportPx" type="number" min="100" max="16000" step="1" value="3000"></label><div><p id="export-info" class="hint"></p><button id="export-png" class="primary">PNG met raster opslaan</button></div></div>
   <p class="hint">De bronresolutie blijft bewaard. PNG gebruikt de gekozen pixelmaat; de afdruk gebruikt de centimeters hierboven. Maximaal 40 miljoen pixels per PNG.</p>
+  <label class="field"><span>Papier <output id="paper-info"></output></span><select id="paper"><option value="A4">A4</option><option value="A3">A3, als je printer dat aankan</option></select></label>
   <div class="row"><button id="print-photo">Afdrukvoorbeeld foto + raster</button><button id="print-blank">Afdrukvoorbeeld leeg raster</button></div>
-  <p class="hint">Exacte doelmaat, verdeeld over A4 met 5 mm overlap en montagehulp. Ook een klein raster krijgt een A4-vel. Raster aan/uit geldt ook voor de afdruk.</p>
+  <p class="hint">Exacte doelmaat, verdeeld over losse vellen met 5 mm overlap en montagehulp. Raster aan/uit geldt ook voor de afdruk.</p>
   <p class="hint">Bewaar als rasterbestand om later verder te gaan: de originele foto en alle instellingen gaan mee. De browserkopie is één handmatig bewaard werk; een bestand is je draagbare reservekopie.</p>
 </section>
 </div>
 </div>
 </div>
 <section id="print-section" hidden aria-label="Afdrukvoorvertoning">
-  <div class="print-toolbar"><h2>Afdruk op exacte doelmaat</h2><p id="print-info"></p><p><strong>A4 staand · schaal 100% · marges Geen · kop- en voetteksten uit.</strong> Zet ‘Aanpassen aan pagina’ uit. Controleer na afdrukken de meetlijn van 50 mm.</p><p>Leg de vellen op volgorde, van links naar rechts en dan van boven naar beneden. Snijd op vervolgvellen links/boven langs de stippellijn (5 mm dubbel beeld). Sluit aan op de vorige beeldrand en plak de naad aan de achterzijde. De velcoördinaten verwijzen naar hetzelfde doelformaat.</p><div class="row"><button id="print-now" class="primary">Afdrukken / PDF</button><button id="close-print">Terug naar bewerken</button></div><div id="page-map" class="map"></div></div>
+  <div class="print-toolbar"><h2>Afdruk op exacte doelmaat</h2><p id="print-info"></p><p><strong><span id="print-paper">A4 staand</span> · schaal 100% · marges Geen · kop- en voetteksten uit.</strong> Zet ‘Aanpassen aan pagina’ uit. Controleer na afdrukken de meetlijn van 50 mm.</p><p>Leg de vellen op volgorde, van links naar rechts en dan van boven naar beneden. Snijd op vervolgvellen links/boven langs de stippellijn (5 mm dubbel beeld). Sluit aan op de vorige beeldrand en plak de naad aan de achterzijde. De velcoördinaten verwijzen naar hetzelfde doelformaat.</p><div class="row"><button id="print-now" class="primary">Afdrukken / PDF</button><button id="close-print">Terug naar bewerken</button></div><div id="page-map" class="map"></div></div>
   <div class="print-scroll"><div id="sheets" class="sheets"></div></div>
 </section>
 </main>
 <script>
 "use strict";
 // Pure berekeningen en bestandsvalidatie, ook gebruikt door de gerichte tests.
-const DEFAULTS = Object.freeze({widthCm:30,heightCm:40,fit:"",posX:50,posY:50,background:"white",gridMode:"square",cellCm:5,cols:3,rows:3,gridVisible:true,diagonals:false,labels:false,color:"#163b60",lineMm:0.3,opacity:75,exportPx:3000});
+const DEFAULTS = Object.freeze({widthCm:30,heightCm:40,fit:"crop",posX:50,posY:50,background:"white",gridMode:"square",cellCm:5,cols:3,rows:3,gridVisible:true,diagonals:false,labels:false,color:"#163b60",lineMm:0.3,opacity:75,exportPx:3000,paper:"A4"});
 const NUMBER_RULES = {widthCm:[1,300],heightCm:[1,300],posX:[0,100],posY:[0,100],cellCm:[0.5,100],cols:[1,100,true],rows:[1,100,true],lineMm:[0.1,2],opacity:[5,100],exportPx:[100,16000,true]};
-const CHOICES = {fit:["","crop","contain"],background:["white","transparent"],gridMode:["square","count"]};
+const CHOICES = {fit:["","crop","contain"],background:["white","transparent"],gridMode:["square","count"],paper:["A4","A3"]};
+// Vellen in mm. A3 mag ook liggend: dat scheelt bij de meeste doeken de helft van het plakwerk.
+const SHEETS = {A4:[[210,297]],A3:[[297,420],[420,297]]};
 function validateSettings(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("De rasterinstellingen ontbreken.");
   const s = {};
   for (const key of Object.keys(DEFAULTS)) {
-    const v = raw[key];
+    const v = key === "paper" && raw[key] === undefined ? "A4" : raw[key]; // oudere bestanden kennen alleen A4
     if (NUMBER_RULES[key]) {
       const [min,max,integer] = NUMBER_RULES[key];
       if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max || (integer && !Number.isInteger(v))) throw Error("Controleer de waarde bij ‘" + ({widthCm:"Breedte",heightCm:"Hoogte",cellCm:"Vakmaat",cols:"Kolommen",rows:"Rijen",lineMm:"Lijndikte",exportPx:"Langste zijde PNG"}[key] || key) + "’ (" + min + "–" + max + ").");
@@ -117,8 +119,13 @@ function outputSize(s) {
 }
 function pageLayout(s) {
   const width=s.widthCm*10,height=s.heightCm*10;
-  const cols=Math.max(1,Math.ceil((width-5)/185)),rows=Math.max(1,Math.ceil((height-5)/252));
-  return {cols,rows,pages:Array.from({length:cols*rows},(_,i)=>({number:i+1,col:i%cols,row:Math.floor(i/cols),x:(i%cols)*185,y:Math.floor(i/cols)*252,width:190,height:257}))};
+  // Het beeldvak laat links en rechts 10 mm vrij, boven en onder 20 mm voor tekst en meetlijn.
+  const l=SHEETS[s.paper].map(([w,h])=>({sheetWidth:w,sheetHeight:h,artWidth:w-20,artHeight:h-40,cols:Math.max(1,Math.ceil((width-5)/(w-25))),rows:Math.max(1,Math.ceil((height-5)/(h-45)))})).reduce((a,b)=>b.cols*b.rows<a.cols*a.rows?b:a);
+  return {...l,name:s.paper+(l.sheetWidth>l.sheetHeight?" liggend":" staand"),pages:Array.from({length:l.cols*l.rows},(_,i)=>({number:i+1,col:i%l.cols,row:Math.floor(i/l.cols),x:(i%l.cols)*(l.artWidth-5),y:Math.floor(i/l.cols)*(l.artHeight-5),width:l.artWidth,height:l.artHeight}))};
+}
+// Het doek ligt of staat zoals de foto, zodat bijsnijden zo weinig mogelijk wegneemt.
+function turnToImage(s,image) {
+  return (s.widthCm-s.heightCm)*(image.width-image.height)<0 ? {...s,widthCm:s.heightCm,heightCm:s.widthCm} : s;
 }
 function validateProject(p) {
   if (!p || p.schemaVersion !== 1 || p.toolId !== "tekenraster") throw Error("Dit is geen ondersteund Tekenraster-bestand (versie 1).");
@@ -168,7 +175,7 @@ function controlsToSettings(){const raw={};for(const k of Object.keys(DEFAULTS))
 function applyControls(){for(const k of Object.keys(DEFAULTS)){const el=$(k);if(typeof DEFAULTS[k]==="boolean")el.checked=settings[k];else el.value=settings[k];}updateFormat();}
 function updateFormat(){const match=[...$("format").options].find(o=>o.value===settings.widthCm+","+settings.heightCm);$("format").value=match?match.value:"custom";}
 function updateButtons(){
-  const ready=valid&&!busy&&(!source||!!settings.fit);
+  const ready=valid&&!busy;
   for(const id of ["save-file","save-local","export-png","print-blank"])$(id).disabled=!ready;
   $("print-photo").disabled=!ready||!source;$("clear-photo").disabled=!source||busy;
   $("open-local").disabled=busy;$("reset").disabled=busy;$("pick-photo").disabled=busy;$("pick-project").disabled=busy;
@@ -178,7 +185,7 @@ function render(){
   invalidatePrint();dirty=!!source;
   try{settings=controlsToSettings();valid=true;}catch(e){valid=false;status(e.message,true);updateButtons();return;}
   $("square-fields").hidden=settings.gridMode!=="square";$("count-fields").hidden=settings.gridMode!=="count";
-  $("placement").hidden=!source||!settings.fit;$("fit-note").hidden=!source||!!settings.fit;
+  $("placement").hidden=!source;
   $("posX-value").value=settings.posX+"%";$("posY-value").value=settings.posY+"%";$("opacity-value").value=settings.opacity+"%";
   $("preview").setAttribute("viewBox",`0 0 ${settings.widthCm*10} ${settings.heightCm*10}`);
   $("preview").innerHTML=artwork(settings,previewSource);
@@ -187,6 +194,7 @@ function render(){
   $("grid-info").textContent=settings.gridMode==="square"?`${nx} kolommen × ${ny} rijen · vakmaat ${settings.cellCm} × ${settings.cellCm} cm; eventuele randvakken zijn kleiner.`:`${nx} kolommen × ${ny} rijen · vak ${+(settings.widthCm/nx).toFixed(3)} × ${+(settings.heightCm/ny).toFixed(3)} cm.`;
   const o=outputSize(settings);$("export-info").textContent=`PNG: ${o.width} × ${o.height} pixels`;
   if(o.width*o.height>40000000){$("export-info").textContent+=" · te groot: kies een kleinere pixelmaat.";}
+  const l=pageLayout(settings);$("paper-info").textContent=`· ${l.pages.length} ${l.pages.length===1?"vel":"vellen"} ${l.name}`;
   $("source-info").textContent=source?`${source.name} · bron ${source.width} × ${source.height} pixels · origineel ingebed bij opslaan.`:"Nog geen foto geladen. Het lege raster is wel afdrukbaar.";
   $("original-details").hidden=!source;if(previewSource)$("original").src=previewSource.dataUrl;else $("original").removeAttribute("src");
   updateFormat();updateButtons();
@@ -211,15 +219,15 @@ async function loadPhoto(file){
   status("Foto openen…");
   const ready=await prepareSource({id:crypto.randomUUID(),name:file.name,dataUrl:await readData(file)});
   source=ready.source;previewSource=ready.preview;
-  settings={...settings,fit:"",posX:50,posY:50,exportPx:Math.min(16000,Math.max(100,source.width,source.height))};
-  applyControls();render();dirty=false;status("Foto geladen. Kies bij ‘Foto passend maken’ eerst bijsnijden of ruimte rondom. GIF gebruikt het eerste gedecodeerde beeld.");
+  settings=turnToImage({...settings,posX:50,posY:50,exportPx:Math.min(16000,Math.max(100,source.width,source.height))},source);
+  applyControls();render();dirty=false;status(`Foto geladen op ${String(settings.widthCm).replace(".",",")} × ${String(settings.heightCm).replace(".",",")} cm. Kies links een ander formaat, of de hele foto met ruimte rondom.${file.type==="image/gif"?" Van een GIF zie je het eerste beeld.":""}`);
 }
-function snapshot(){if(!valid || (source&&!settings.fit))throw Error("Controleer eerst de instellingen en kies hoe de foto past.");return {schemaVersion:1,toolId:"tekenraster",toolVersion:"1.0.0",sourceImageId:source?source.id:null,source:source?{...source}:null,settings:{...settings},updatedAt:new Date().toISOString()};}
+function snapshot(){if(!valid)throw Error("Controleer eerst de instellingen.");return {schemaVersion:1,toolId:"tekenraster",toolVersion:"1.1.0",sourceImageId:source?source.id:null,source:source?{...source}:null,settings:{...settings},updatedAt:new Date().toISOString()};}
 async function restoreProject(raw){
   const p=validateProject(raw);let ready=null;
   if(p.source)ready=await prepareSource(p.source);
   // Pas na volledige validatie vervangen: een kapot bestand laat het huidige werk intact.
-  settings=p.settings;source=ready?ready.source:null;previewSource=ready?ready.preview:null;
+  settings={...p.settings,fit:p.settings.fit||DEFAULTS.fit};source=ready?ready.source:null;previewSource=ready?ready.preview:null;
   applyControls();render();dirty=false;status("Raster heropend, inclusief bronbeeld en instellingen.");
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
@@ -240,27 +248,29 @@ async function localCopy(write,payload){
   try{return await new Promise((resolve,reject)=>{let value;const tx=db.transaction("werk",write?"readwrite":"readonly"),store=tx.objectStore("werk");const req=write?store.put(payload,"laatste"):store.get("laatste");req.onsuccess=()=>{value=req.result;};tx.oncomplete=()=>resolve(value);tx.onerror=tx.onabort=()=>reject(Error("Browseropslag mislukt of vol. Je huidige werk blijft open; gebruik ‘Rasterbestand opslaan’."));});}finally{db.close();}
 }
 async function buildPrint(blank){
-  const layout=pageLayout(settings);if(layout.pages.length>100)throw Error(`Dit formaat vraagt ${layout.pages.length} A4-vellen. Kies een kleiner formaat (maximaal 100 vellen).`);
+  const layout=pageLayout(settings);if(layout.pages.length>100)throw Error(`Dit formaat vraagt ${layout.pages.length} vellen ${settings.paper}. Kies een kleiner formaat (maximaal 100 vellen).`);
   status("Afdrukvoorvertoning voorbereiden…");
-  // Eén gedeelde blob-URL voorkomt dat het bronbeeld voor elk A4-vel opnieuw in de DOM staat.
+  // Eén gedeelde blob-URL voorkomt dat het bronbeeld voor elk vel opnieuw in de DOM staat.
   let url=null;
   if(source&&!blank){const blob=await (await fetch(source.dataUrl)).blob();url=URL.createObjectURL(blob);}
   const printSource=url?{...source,dataUrl:url}:null;
   const art=artwork(settings,printSource,blank),fragment=document.createDocumentFragment();
   for(const page of layout.pages){
     const sheet=document.createElement("article");sheet.className="sheet";
-    sheet.innerHTML=`<div class="sheet-head">Schilder Flow · Tekenraster · ${blank?"leeg raster":"foto + raster"} · ${settings.widthCm} × ${settings.heightCm} cm<br><strong>Vel ${page.number}/${layout.pages.length} · rij ${page.row+1}, kolom ${page.col+1} · 100%</strong></div><div class="sheet-art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${page.x} ${page.y} 190 257">${art}</svg>${page.col?'<span class="trim trim-left"></span>':""}${page.row?'<span class="trim trim-top"></span>':""}</div><div class="sheet-foot">Beeldstart op doek: x ${page.x} mm, y ${page.y} mm · 5 mm overlap<br>A4 · 100% · marges Geen · kop- en voetteksten uit · meetlijn hieronder = 50 mm</div><div class="ruler">50 mm</div>`;
+    sheet.innerHTML=`<div class="sheet-head">Schilder Flow · Tekenraster · ${blank?"leeg raster":"foto + raster"} · ${settings.widthCm} × ${settings.heightCm} cm<br><strong>Vel ${page.number}/${layout.pages.length} · rij ${page.row+1}, kolom ${page.col+1} · 100%</strong></div><div class="sheet-art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${page.x} ${page.y} ${page.width} ${page.height}">${art}</svg>${page.col?'<span class="trim trim-left"></span>':""}${page.row?'<span class="trim trim-top"></span>':""}</div><div class="sheet-foot">Beeldstart op doek: x ${page.x} mm, y ${page.y} mm · 5 mm overlap<br>${layout.name} · 100% · marges Geen · kop- en voetteksten uit · meetlijn hieronder = 50 mm</div><div class="ruler">50 mm</div>`;
     fragment.append(sheet);
   }
   if(printImageUrl)URL.revokeObjectURL(printImageUrl);printImageUrl=url;
+  $("sheets").style.cssText=`--sw:${layout.sheetWidth}mm;--sh:${layout.sheetHeight}mm`;$("print-paper").textContent=layout.name;
+  $("page-size").textContent=`@page{size:${settings.paper} ${layout.sheetWidth>layout.sheetHeight?"landscape":"portrait"};margin:0}`;
   $("sheets").replaceChildren(fragment);
-  $("print-info").textContent=`${settings.widthCm} × ${settings.heightCm} cm · ${layout.cols} kolommen × ${layout.rows} rijen · ${layout.pages.length} A4-vellen. Het beeldvak per vel is 190 × 257 mm.`;
+  $("print-info").textContent=`${settings.widthCm} × ${settings.heightCm} cm · ${layout.cols} kolommen × ${layout.rows} rijen · ${layout.pages.length} ${layout.pages.length===1?"vel":"vellen"} ${settings.paper}. Het beeldvak per vel is ${layout.artWidth} × ${layout.artHeight} mm.`;
   $("page-map").style.gridTemplateColumns=`repeat(${layout.cols},1fr)`;
   $("page-map").innerHTML=layout.pages.map(p=>`<span>Vel ${p.number}<br>R${p.row+1} · K${p.col+1}</span>`).join("");
   $("print-section").hidden=false;printReady=true;$("print-section").scrollIntoView({behavior:"smooth"});status("Afdrukvoorbeeld klaar. Controleer schaal 100% en de meetlijn van 50 mm.");
 }
 let printImageUrl=null;
-for(const k of Object.keys(DEFAULTS))$(k).addEventListener("input",()=>{render();if(valid)status(source&&!settings.fit?"Kies hoe de foto op het doelformaat past.":"Raster bijgewerkt. Bewaar je werk als bestand of browserkopie.");});
+for(const k of Object.keys(DEFAULTS))$(k).addEventListener("input",()=>{render();if(valid)status("Raster bijgewerkt. Bewaar je werk als bestand of browserkopie.");});
 $("format").addEventListener("change",()=>{if($("format").value!=="custom"){const [w,h]=$("format").value.split(",");$("widthCm").value=w;$("heightCm").value=h;render();}});
 $("swap").addEventListener("click",()=>{const w=$("widthCm").value;$("widthCm").value=$("heightCm").value;$("heightCm").value=w;render();});
 document.querySelectorAll("[data-count]").forEach(b=>b.addEventListener("click",()=>{$("gridMode").value="count";$("cols").value=$("rows").value=b.dataset.count;render();}));
@@ -272,7 +282,7 @@ $("save-file").addEventListener("click",()=>run(async()=>{download(new Blob([JSO
 $("save-local").addEventListener("click",()=>run(async()=>{await localCopy(true,snapshot());dirty=false;status("Browserkopie bewaard. Gebruik ook een rasterbestand als reservekopie.");}));
 $("open-local").addEventListener("click",()=>run(async()=>{const p=await localCopy(false);if(!p)throw Error("Nog geen browserkopie. Open een rasterbestand of bewaar eerst je raster.");await restoreProject(p);}));
 $("export-png").addEventListener("click",()=>run(exportPng));
-$("reset").addEventListener("click",()=>{settings={...DEFAULTS,exportPx:source?Math.min(16000,Math.max(100,source.width,source.height)):DEFAULTS.exportPx};applyControls();render();dirty=false;status("Instellingen hersteld. De bronfoto is behouden; kies opnieuw hoe de foto past.");});
+$("reset").addEventListener("click",()=>{settings=source?turnToImage({...DEFAULTS,exportPx:Math.min(16000,Math.max(100,source.width,source.height))},source):{...DEFAULTS};applyControls();render();dirty=false;status("Instellingen hersteld. De bronfoto is behouden.");});
 $("clear-photo").addEventListener("click",()=>{source=previewSource=null;render();status("Foto uit dit raster verwijderd. Opgeslagen bestanden en browserkopie blijven beschikbaar.");});
 $("print-photo").addEventListener("click",()=>run(()=>buildPrint(false)));
 $("print-blank").addEventListener("click",()=>run(()=>buildPrint(true)));
@@ -283,6 +293,84 @@ window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.return
 // Ctrl+P krijgt ook eerst een geldig, exact bemeten raster.
 window.addEventListener("beforeprint",()=>{if(!printReady){$("sheets").replaceChildren();status("Gebruik eerst een knop ‘Afdrukvoorbeeld’ en daarna ‘Afdrukken / PDF’.",true);}});
 applyControls();render();
+// Vanuit Projecten (?verder=1): meteen de browserkopie openen
+if(new URLSearchParams(location.search).has("verder"))$("open-local").click();
+</script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
 </script>
 </body>
 </html>

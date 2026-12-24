@@ -7,6 +7,7 @@
   "use strict";
 
   const MAX_DIM = 640; // werkresolutie
+  const EXPORT_DIM = 2000; // langste zijde van een geëxporteerd beeld (nooit groter dan de foto zelf)
 
   /* ---------------------- DOM ---------------------- */
   const photoInput = document.getElementById("photo-input");
@@ -22,8 +23,11 @@
 
   let srcData = null;      // Uint8ClampedArray van de originele (geschaalde) foto
   let W = 0, H = 0;
-  const smoothCache = {};  // "none"|"subtle"|"strong" -> Uint8ClampedArray
-  const labCache = {};     // "none"|"subtle"|"strong" -> {L,a,b} Float32Arrays
+  let S = 1;               // maat ten opzichte van de werkresolutie; alleen tijdens het exporteren groter dan 1
+  let groot = null;        // tijdens het exporteren: hier zet paint() het resultaat in plaats van op het scherm
+  let bronBeeld = null;    // de geladen foto op volle grootte (voor het exporteren)
+  let smoothCache = {};    // "none"|"subtle"|"strong" -> Uint8ClampedArray
+  let labCache = {};       // "none"|"subtle"|"strong" -> {L,a,b} Float32Arrays
   const rendered = {};     // tool -> laatst getekende ImageData (voor vergelijk/export)
   const paintedFor = {};   // tool -> srcData waarvoor het laatst getekend is (Alle stappen)
   let sourceFile = null;   // het geladen bestand zelf (gaat als 00-bron mee in Alle stappen)
@@ -168,7 +172,8 @@
   function getSource(level) {
     if (!srcData) return null;
     if (smoothCache[level]) return smoothCache[level];
-    const r = smoothRadius(level);
+    // groot exporteren: net zo weinig detail als op het scherm, alleen met scherpere randen
+    const r = Math.max(smoothRadius(level), groot ? Math.round((S - 1) / 2) : 0);
     let out = r <= 0 ? srcData : boxBlur(srcData, W, H, r);
     if (r > 0) out = boxBlur(out, W, H, Math.max(1, Math.round(r / 2))); // 2e pass ≈ gaussiaans
     smoothCache[level] = out;
@@ -294,6 +299,49 @@
   }
   const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
 
+  /* De laatste foto blijft in deze browser staan (IndexedDB "schilderflow-analyse"), zodat je verder kunt
+     waar je was. Projecten (projecten/) bewaart hem vandaaruit samen met je instellingen. */
+  const verderVak = document.getElementById("verder");
+  let hersteld = null;                        // het bestand dat uit de opslag komt, hoeft er niet weer in
+  function metBewaard(soort, doe) {
+    return new Promise((klaar, fout) => {
+      const open = indexedDB.open("schilderflow-analyse", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("werk");
+      open.onerror = () => fout(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          const tx = db.transaction("werk", soort), vraag = doe(tx.objectStore("werk"));
+          tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+          tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+        } catch (e) { db.close(); fout(e); }
+      };
+    });
+  }
+  function bewaarFoto(naam, src) {
+    saveSettings();
+    metBewaard("readwrite", werk => { werk.put({ naam, src }, "foto"); return werk.put({ naam, t: thumb.src }, "klein"); })
+      .then(toonVerder).catch(() => { /* geen opslag */ });
+  }
+  function toonVerder() {
+    return metBewaard("readonly", werk => werk.get("klein")).then(k => {
+      verderVak.classList.toggle("hidden", !k);
+      if (!k) return;
+      verderVak.querySelector("img").src = k.t;
+      verderVak.querySelector("b").textContent = k.naam;
+    }).catch(() => { /* geen opslag */ });
+  }
+  function verderMetFoto() {
+    return metBewaard("readonly", werk => werk.get("foto")).then(f => {
+      if (f) { hersteld = alsBestand(f.src, f.naam); handleFile(hersteld); }
+    }).catch(() => { /* geen opslag */ });
+  }
+  function alsBestand(src, naam) {            // data-URL -> bestand
+    const [kop, b64] = src.split(","), bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], naam, { type: kop.slice(5).split(";")[0] || "image/jpeg" });
+  }
+
   function handleFile(file) {
     if (!file) return;
     photoInput.value = "";                    // zo kun je hetzelfde bestand opnieuw kiezen
@@ -315,8 +363,9 @@
         srcData = sourceCtx.getImageData(0, 0, W, H).data;
         sourceFile = file;
 
-        Object.keys(smoothCache).forEach(k => delete smoothCache[k]);
-        Object.keys(labCache).forEach(k => delete labCache[k]);
+        bronBeeld = img;
+        smoothCache = {};
+        labCache = {};
         valueState.dirty = true;
         selectedLevels.clear();
         satSelected.clear();
@@ -331,6 +380,7 @@
         drawOriginals();
         renderActiveTab();
         renderAllThumbs();
+        if (file !== hersteld) bewaarFoto(file.name, e.target.result);
       };
       img.src = e.target.result;
     };
@@ -488,6 +538,7 @@
     saturation: document.getElementById("panel-saturation"),
     edges: document.getElementById("panel-edges"),
     focus: document.getElementById("panel-focus"),
+    accent: document.getElementById("panel-accent"),
   };
   const renderers = {
     kleur: renderKleur,
@@ -499,7 +550,9 @@
     saturation: renderSaturation,
     edges: renderEdges,
     focus: renderFocus,
+    accent: renderAccent,
   };
+  const STEPS = ["kleur", "drawing", "notan", "value", "temperature", "saturation", "shape", "edges", "focus", "accent"];
   let activeTab = "kleur";
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -555,8 +608,7 @@
   /* Voorbeeldtegels in de zijbalk: na het laden eenmalig elk onderdeel
      doorrekenen (na elkaar, zodat het actieve beeld eerst verschijnt). */
   function renderAllThumbs() {
-    const queue = ["kleur", "drawing", "notan", "value", "temperature", "saturation", "shape", "edges", "focus"]
-      .filter(t => t !== activeTab);
+    const queue = STEPS.filter(t => t !== activeTab);
     const next = () => {
       const t = queue.shift();
       if (!t || !srcData) return;
@@ -601,6 +653,7 @@
   /* ---------------------- Gedeeld: tekenen & vergelijken ---------------------- */
 
   function paint(canvasId, imageData, tool) {
+    if (groot) { groot[tool] = imageData; return; }
     const cv = document.getElementById(canvasId);
     cv.width = W; cv.height = H;
     cv.getContext("2d").putImageData(imageData, 0, 0);
@@ -637,32 +690,39 @@
   });
   const debouncedKleur = debounce(() => { if (activeTab === "kleur") renderKleur(); }, 130);
 
-  function renderKleur() {
-    // links: de originele foto zelf, in kleur
-    paint("kleur-canvas", new ImageData(new Uint8ClampedArray(srcData), W, H), "kleur");
+  // Groeperen gebeurt in CIE Lab: kleuren die voor het oog op elkaar lijken komen bij elkaar.
+  let kleurGroepen = [];                    // [{ lab, rgb }], van veel naar weinig
 
-    const k = +kleurCount.value;
-    const palette = kMeansRGB(sampleRGB(srcData, 1600), k).sort((a, b) => b.count - a.count);
+  function renderKleur() {
+    const data = getSource("none");
+    if (!groot) {
+      // links: de originele foto zelf, in kleur
+      paint("kleur-canvas", new ImageData(new Uint8ClampedArray(srcData), W, H), "kleur");
+      const monsters = sampleRGB(srcData, 1600).map(c => rgbToLab(c[0], c[1], c[2]));
+      kleurGroepen = kMeansRGB(monsters, +kleurCount.value).sort((a, b) => b.count - a.count)
+        .map(c => ({ lab: [c.r, c.g, c.b], rgb: labToRgb(c.r, c.g, c.b) }));
+    }
 
     // rechts: de foto opgebouwd uit alleen de gekozen kleuren
-    const pal = palette.map(c => [c.r, c.g, c.b]);
     const out = new ImageData(W, H);
     const dst = out.data;
     for (let i = 0; i < dst.length; i += 4) {
-      const px = [srcData[i], srcData[i + 1], srcData[i + 2]];
+      const px = rgbToLab(data[i], data[i + 1], data[i + 2]);
       let best = 0, bestD = Infinity;
-      for (let c = 0; c < pal.length; c++) {
-        const d = dist2(px, pal[c]);
+      for (let c = 0; c < kleurGroepen.length; c++) {
+        const d = dist2(px, kleurGroepen[c].lab);
         if (d < bestD) { bestD = d; best = c; }
       }
-      dst[i] = pal[best][0]; dst[i + 1] = pal[best][1]; dst[i + 2] = pal[best][2];
+      const rgb = kleurGroepen[best].rgb;
+      dst[i] = rgb[0]; dst[i + 1] = rgb[1]; dst[i + 2] = rgb[2];
       dst[i + 3] = 255;
     }
     paint("kleur-result-canvas", out, "kleur-result");
+    if (groot) return;
 
     kleurPalette.innerHTML = "";
-    palette.forEach(c => {
-      const hex = rgbToHex(c.r, c.g, c.b);
+    kleurGroepen.forEach(({ rgb }) => {
+      const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
       const card = document.createElement("div");
       card.className = "swatch-card";
       card.innerHTML = `<div class="swatch-color" style="background:${hex}"></div>
@@ -680,7 +740,7 @@
   const valueShowHue = document.getElementById("value-showhue");
   const valueSwatches = document.getElementById("value-swatches");
 
-  const valueState = { dirty: true, levelIdx: null, centroids: [], data: null, ab: null, abSrc: null };
+  const valueState = { dirty: true, levelIdx: null, centroids: [], lut: null, data: null, ab: null, abSrc: null };
   const selectedLevels = new Set();
 
   // Methode: "smart" zoekt de natuurlijke groepen in deze foto, "equal" verdeelt
@@ -728,7 +788,7 @@
   function renderValue() {
     if (valueState.dirty) computeValue();
     paintValue();
-    buildValueSwatches();
+    if (!groot) buildValueSwatches();
   }
 
   // Slim groeperen zoekt natuurlijke waardegrenzen; gelijke stappen verdeelt 0-255 gelijk.
@@ -742,9 +802,11 @@
       hist[l]++;
     }
     const k = +valueLevels.value;
-    const lut = new Uint8Array(256);   // opzoektabel luminantie -> waardeniveau
+    let lut = new Uint8Array(256);     // opzoektabel luminantie -> waardeniveau
     let centroids;
-    if (valueMethod === "equal") {
+    if (groot) {
+      ({ lut, centroids } = valueState);                 // dezelfde niveaus als op het scherm
+    } else if (valueMethod === "equal") {
       // niveaus 0 .. 255 in gelijke stappen; grens i ligt op floor(255 * (i + 1) / k)
       centroids = Array.from({ length: k }, (_, i) => Math.floor((i * 255) / (k - 1)));
       for (let v = 0; v < 256; v++) {
@@ -768,6 +830,7 @@
 
     valueState.levelIdx = levelIdx;
     valueState.centroids = centroids;
+    valueState.lut = lut;
     valueState.data = data;
     valueState.dirty = false;
   }
@@ -915,7 +978,7 @@
   const satSwatches = document.getElementById("sat-swatches");
   const satStat = document.getElementById("sat-stat");
   const satModeSeg = document.getElementById("sat-mode");
-  const satCache = {};                     // verzacht-niveau -> { src, C, L, cmax }
+  let satCache = {};                       // verzacht-niveau -> { src, C, L, cmax }
   const satSelected = new Set();
   let satMode = "steps";
 
@@ -976,6 +1039,7 @@
         if (hasSel && !satSelected.has(k)) { r = r * 0.18 + 232 * 0.82; g = g * 0.18 + 230 * 0.82; b = b * 0.18 + 227 * 0.82; }
         d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
       }
+      if (groot) { paint("saturation-canvas", out, "saturation"); return; }
       const names = N === 2 ? ["neutraal", "kleurig"] : N === 3 ? ["neutraal", "gedempt", "fel"]
         : Array.from({ length: N }, (_, k) => k === 0 ? "neutraal" : k === N - 1 ? "fel" : "");
       satSwatches.innerHTML = "";
@@ -1005,7 +1069,7 @@
         }
         d[i + 3] = 255;
       }
-      satStat.textContent = `${Math.round(above / n * 100)}% van het beeld is feller dan de drempel.`;
+      if (!groot) satStat.textContent = `${Math.round(above / n * 100)}% van het beeld is feller dan de drempel.`;
     }
     paint("saturation-canvas", out, "saturation");
   }
@@ -1041,6 +1105,7 @@
   const debouncedShape = debounce(() => { if (activeTab === "shape") renderShape(); }, 160);
 
   function renderShape() {
+    if (groot) { paint("shape-canvas", vergrootVlakken(rendered.shape), "shape"); return; }
     const details = +shapeDetails.value;
     if (shapeMethod === "graph") {
       shapeBusy.classList.remove("hidden");
@@ -1052,6 +1117,44 @@
       return;
     }
     paint("shape-canvas", shapeMethod === "cluster" ? shapeCluster(details) : shapePosterize(details), "shape");
+  }
+
+  /* Groot exporteren: dezelfde vlakken als op het scherm, met gladde randen. Elke pixel
+     krijgt de kleur die rond die plek het zwaarst telt (gewicht volgens een klokvorm). */
+  function vergrootVlakken(klein) {
+    const w = klein.width, h = klein.height, bron = new Uint32Array(klein.data.buffer);
+    const uit = new ImageData(W, H), doel = new Uint32Array(uit.data.buffer);
+    const vlak = new Uint8Array(w * h);                 // 1 = rondom dezelfde kleur, dan valt er niets te kiezen
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+      const p = y * w + x, k = bron[p];
+      let gelijk = 1;
+      for (let dy = -2; dy <= 2 && gelijk; dy++) for (let dx = -2; dx <= 2; dx++) {
+        if (bron[p + dy * w + dx] !== k) { gelijk = 0; break; }
+      }
+      vlak[p] = gelijk;
+    }
+    const kleur = new Uint32Array(25), som = new Float64Array(25);
+    for (let y = 0; y < H; y++) {
+      const fy = (y + 0.5) * h / H - 0.5, y0 = clamp(Math.round(fy), 0, h - 1);
+      for (let x = 0; x < W; x++) {
+        const fx = (x + 0.5) * w / W - 0.5, x0 = clamp(Math.round(fx), 0, w - 1), p0 = y0 * w + x0;
+        if (vlak[p0]) { doel[y * W + x] = bron[p0]; continue; }
+        let aantal = 0;
+        for (let sy = Math.max(0, y0 - 2); sy <= Math.min(h - 1, y0 + 2); sy++) {
+          for (let sx = Math.max(0, x0 - 2); sx <= Math.min(w - 1, x0 + 2); sx++) {
+            const k = bron[sy * w + sx], g = Math.exp(-((sx - fx) ** 2 + (sy - fy) ** 2) / 1.8);
+            let j = 0;
+            while (j < aantal && kleur[j] !== k) j++;
+            if (j === aantal) { kleur[aantal] = k; som[aantal++] = 0; }
+            som[j] += g;
+          }
+        }
+        let best = 0;
+        for (let j = 1; j < aantal; j++) if (som[j] > som[best]) best = j;
+        doel[y * W + x] = kleur[best];
+      }
+    }
+    return uit;
   }
 
   /* Clusteren, zoals "Simplify" in Color Study: geen losse pixels maar grote,
@@ -1357,7 +1460,7 @@
   let drawingStyle = "sketch";
 
   const STYLE_NOTES = {
-    sketch: "Zachte potloodlijnen met tonale arcering, zoals een schets in grafiet.",
+    sketch: "Zachte potloodlijnen, zoals een schets in grafiet.",
     contour: "Harde inktlijnen langs de randen: alleen de omtrek en de grote scheidingen.",
   };
 
@@ -1391,15 +1494,15 @@
     paint("drawing-canvas", out, "drawing");
   }
 
-  /* Schets: klassieke potlood-look via "color dodge" van het vervaagde negatief. */
+  /* Schets: klassieke potlood-look ("color dodge"): elke pixel gedeeld door zijn omgeving.
+     In donkere partijen zijn die twee getallen klein en werd elk korreltje een vlek. Daarom
+     eerst licht gladstrijken, en RUST bij beide optellen: dat dempt de korrel in het donker
+     en verandert bijna niets aan de lijnen in het licht. */
+  const RUST = 30;
   function drawSketch() {
     const n = W * H;
-    const g = greyBuffer(srcData);
-    const inv = new Float32Array(n);
-    for (let p = 0; p < n; p++) inv[p] = 255 - g[p];
-
-    const r = Math.max(2, Math.round(Math.max(W, H) / 90));
-    const bl = boxBlur1(inv, W, H, r);
+    const g = boxBlur1(greyBuffer(getSource("none")), W, H, Math.max(1, Math.round(S / 2)));
+    const bl = boxBlur1(g, W, H, Math.max(2, Math.round(Math.max(W, H) / 90)));
 
     // Een gammacurve pakt de bijna-witte waarden veel beter dan lineair
     // verdonkeren: zo blijven zachte potloodlijnen zichtbaar.
@@ -1409,7 +1512,7 @@
     const out = new ImageData(W, H);
     const dst = out.data;
     for (let p = 0, i = 0; p < n; p++, i += 4) {
-      let v = (g[p] * 255) / (255 - bl[p] + 1);             // color dodge
+      let v = (255 * (g[p] + RUST)) / (bl[p] + RUST);       // color dodge
       v = clamp(v, 0, 255);
       v = 255 * Math.pow(v / 255, gamma);
       v = clamp(v, 0, 255);
@@ -1423,7 +1526,8 @@
   /* Contouren: Sobel-randen, drempel via "Streek", dikte/zwarting via "Lijn". */
   function drawContour() {
     const n = W * H;
-    const g = boxBlur1(greyBuffer(srcData), W, H, 1);       // lichte ruisonderdrukking
+    const rg = Math.max(1, Math.round(S)), maat = (2 * rg + 1) / 3;   // maat: de helling per pixel wordt op groot formaat kleiner
+    const g = boxBlur1(greyBuffer(srcData), W, H, rg);      // lichte ruisonderdrukking
 
     const mag = new Float32Array(n);
     for (let y = 1; y < H - 1; y++) {
@@ -1434,7 +1538,7 @@
         const bl2 = g[p + W - 1], bb = g[p + W], br = g[p + W + 1];
         const gx = (tr + 2 * rr + br) - (tl + 2 * l + bl2);
         const gy = (bl2 + 2 * bb + br) - (tl + 2 * t + tr);
-        mag[p] = Math.sqrt(gx * gx + gy * gy);
+        mag[p] = Math.sqrt(gx * gx + gy * gy) * maat;
       }
     }
 
@@ -1445,7 +1549,7 @@
 
     // "Lijn" bepaalt hoe dik en hoe zwart de streek wordt
     const lineAmt = +drawingLine.value / 100;
-    const thick = Math.round(lineAmt * 2.4);
+    const thick = Math.round(lineAmt * 2.4 * S);
     const dilated = thick > 0 ? dilate(mask, W, H, thick) : mask;
     const inkValue = Math.round(255 * (1 - (0.45 + lineAmt * 0.55)));
 
@@ -1535,7 +1639,7 @@
   const edgeSens = document.getElementById("edges-sens");
   const edgeBias = document.getElementById("edges-bias");
   const edgeShow = { hard: true, soft: true, lost: true };
-  const edgeCache = { src: null };
+  let edgeCache = { src: null };
 
   [edgeSens, edgeBias].forEach(inp => inp.addEventListener("input", () => {
     document.getElementById(inp.id + "-val").textContent = inp.value;
@@ -1581,7 +1685,7 @@
   // Zwaar rekenwerk één keer per foto; de schuifjes delen daarna alleen opnieuw in.
   function edgeFields() {
     if (edgeCache.src === srcData) return edgeCache;
-    const n = W * H, r1 = 1, r2 = Math.max(3, Math.round(Math.max(W, H) / 100));
+    const n = W * H, r1 = Math.max(1, Math.round(S)), r2 = Math.max(3, Math.round(Math.max(W, H) / 100));
     const g = greyBuffer(srcData);
     const kf = (2 * r1 + 1) / 8, kc = (2 * r2 + 1) / 8;   // gradiënt -> geschatte stap in lichtheid
     const Df = sobelMag(boxBlur1(g, W, H, r1), W, H);
@@ -1595,7 +1699,7 @@
       A[p] = lab[1]; B[p] = lab[2];
     }
     // kleur op een iets grovere schaal, zodat kleurruis niet als rand telt
-    const ra = 2, ka = (2 * ra + 1) / 8;
+    const ra = Math.round(2 * S), ka = (2 * ra + 1) / 8;
     const Ma = sobelMag(boxBlur1(A, W, H, ra), W, H), Mb = sobelMag(boxBlur1(B, W, H, ra), W, H);
     const Dm = sobelMag(boxBlur1(g, W, H, ra), W, H);      // lichtheid op dezelfde schaal
     const Dab = new Float32Array(n), DLa = new Float32Array(n);
@@ -1744,21 +1848,174 @@
     paint("focus-canvas", out, "focus");
   }
 
+  /* ====================== 10. EFFECTEN EN DETAILS ====================== */
+  /* De bovenste laag van de schilderspiramide: waar liggen de accenten? Per pixel telt het
+     kleurverschil met de buren (lichtheid en kleur samen, CIE Lab) mee, voor zover die rand
+     scherp is en ook op de grove schaal bestaat (anders is het korrel of craquelé). Over de
+     buurt uitgesmeerd geeft dat een kaart; de hoogste toppen krijgen een nummer. */
+
+  const accentArea = document.getElementById("accent-area");
+  const accentCount = document.getElementById("accent-count");
+  const accentNums = document.getElementById("accent-nums");
+  const accentList = document.getElementById("accent-list");
+  let accentPunten = [];                    // de genummerde plekken, als deel (0-1) van breedte en hoogte
+
+  [accentArea, accentCount].forEach(inp => inp.addEventListener("input", () => {
+    document.getElementById(inp.id + "-val").textContent = inp.value;
+    debouncedAccent();
+  }));
+  accentNums.addEventListener("click", () => { accentNums.classList.toggle("active"); renderAccent(); });
+  const debouncedAccent = debounce(() => { if (activeTab === "accent") renderAccent(); }, 60);
+
+  function accentKaart() {
+    const { Df, Dc, DfMax, Dab, lo } = edgeFields();
+    const n = W * H, A = new Float32Array(n);
+    for (let p = 0; p < n; p++) {
+      const scherp = Dc[p] > 0.5 ? clamp((Math.min(1, DfMax[p] / Dc[p]) - lo) / (1 - lo), 0, 1) : 0;
+      const L = Df[p] / 2.55;
+      A[p] = scherp * Math.sqrt(L * L + Dab[p] * Dab[p]) * clamp(Dc[p] / 24 - 0.4, 0, 1);
+    }
+    const r = Math.max(2, Math.round(Math.max(W, H) * 0.018));
+    return boxBlur1(boxBlur1(A, W, H, r), W, H, r);
+  }
+
+  // De N hoogste toppen van de kaart, op ruime afstand van elkaar
+  function accentToppen(kaart, aantal) {
+    const uit = [], af = Math.max(W, H) * 0.14, hoogste = kaart.reduce((m, v) => (v > m ? v : m), 0);
+    while (uit.length < aantal) {
+      let bv = hoogste * 0.12, bx = -1, by = -1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const v = kaart[y * W + x];
+        if (v > bv && uit.every(q => (q.x * W - x) ** 2 + (q.y * H - y) ** 2 > af * af)) { bv = v; bx = x; by = y; }
+      }
+      if (bx < 0) break;
+      uit.push({ x: (bx + 0.5) / W, y: (by + 0.5) / H });
+    }
+    return uit;
+  }
+
+  // Het donkerste en het lichtste deel (elk 15%) rond een plek: die twee botsen daar
+  function accentKleuren(punt) {
+    const rad = Math.max(W, H) * 0.05, cx = punt.x * W, cy = punt.y * H, px = [];
+    for (let y = Math.max(0, Math.floor(cy - rad)); y < Math.min(H, cy + rad); y++) {
+      for (let x = Math.max(0, Math.floor(cx - rad)); x < Math.min(W, cx + rad); x++) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 > rad * rad) continue;
+        const i = (y * W + x) * 4;
+        px.push(rgbToLab(srcData[i], srcData[i + 1], srcData[i + 2]));
+      }
+    }
+    px.sort((a, b) => a[0] - b[0]);
+    const deel = Math.max(1, Math.round(px.length * 0.15));
+    const gem = lijst => lijst.reduce((s, c) => [s[0] + c[0] / lijst.length, s[1] + c[1] / lijst.length, s[2] + c[2] / lijst.length], [0, 0, 0]);
+    return [gem(px.slice(0, deel)), gem(px.slice(-deel))];
+  }
+
+  function renderAccent() {
+    const kaart = accentKaart(), n = W * H, g = edgeCache.g;
+    const grens = Math.max(1e-6, Float32Array.from(kaart).sort()[Math.floor(n * (1 - accentArea.value / 100))]);
+    if (!groot) accentPunten = accentToppen(kaart, +accentCount.value);
+
+    // binnen de accenten de foto zelf, daarbuiten vervaagd grijs
+    const out = new ImageData(W, H), d = out.data;
+    for (let p = 0, i = 0; p < n; p++, i += 4) {
+      const m = clamp((kaart[p] / grens - 0.9) / 0.2, 0, 1), v = 255 - (255 - g[p]) * 0.3;
+      for (let c = 0; c < 3; c++) d[i + c] = v + (srcData[i + c] - v) * m;
+      d[i + 3] = 255;
+    }
+
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    ctx.putImageData(out, 0, 0);
+    if (accentNums.classList.contains("active")) {
+      const eenheid = Math.max(W, H) / 640, rad = 32 * eenheid, bol = 13 * eenheid;
+      ctx.font = `700 ${16 * eenheid}px Roboto, "Segoe UI", sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      accentPunten.forEach((q, k) => {
+        const x = q.x * W, y = q.y * H;
+        for (const [kleur, dikte] of [["#fff", 5], ["#2f5f8f", 2.5]]) {
+          ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = kleur; ctx.lineWidth = dikte * eenheid; ctx.stroke();
+        }
+        const bx = clamp(x - rad * 0.75, bol, W - bol), by = clamp(y - rad * 0.75, bol, H - bol);
+        ctx.beginPath(); ctx.arc(bx, by, bol, 0, Math.PI * 2);
+        ctx.fillStyle = "#2f5f8f"; ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * eenheid; ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.fillText(k + 1, bx, by + eenheid);
+      });
+    }
+    paint("accent-canvas", ctx.getImageData(0, 0, W, H), "accent");
+    if (groot) return;
+
+    accentList.innerHTML = accentPunten.length ? "" : '<p class="hint">In deze foto zijn geen duidelijke accenten gevonden.</p>';
+    accentPunten.forEach((q, k) => {
+      const [donker, licht] = accentKleuren(q);
+      const el = document.createElement("div"), vlak = c => rgbToHex(...labToRgb(c[0], c[1], c[2]));
+      el.className = "accent-punt";
+      el.innerHTML = `<div class="accent-paar"><span style="background:${vlak(donker)}"></span><span style="background:${vlak(licht)}"></span></div>` +
+        `<span class="vs-num"><strong>${k + 1}</strong> · L* ${Math.round(donker[0])} tegen ${Math.round(licht[0])}</span>`;
+      accentList.appendChild(el);
+    });
+  }
+
+  /* ====================== Groot exporteren ====================== */
+  /* Op het scherm rekent de app op 640 px. Voor een bestand volgt dezelfde stap nog een keer, met
+     dezelfde instellingen en kleurgroepen, op de maat van de foto zelf (langste zijde hooguit
+     EXPORT_DIM). De foto en de tussenresultaten worden zolang omgewisseld; het scherm blijft gelijk. */
+  const paintKey = t => (t === "kleur" ? "kleur-result" : t);
+
+  function exportMaat() {
+    const s = Math.min(1, EXPORT_DIM / Math.max(bronBeeld.width, bronBeeld.height));
+    return [Math.max(1, Math.round(bronBeeld.width * s)), Math.max(1, Math.round(bronBeeld.height * s))];
+  }
+
+  // werk: leeg object dat de grote foto en haar tussenresultaten onthoudt tussen meerdere stappen
+  function renderGroot(tool, werk = {}) {
+    const [w, h] = exportMaat();
+    if (w <= W && h <= H) return rendered[paintKey(tool)];
+    if (!werk.srcData) {
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bronBeeld, 0, 0, w, h);
+      Object.assign(werk, { srcData: ctx.getImageData(0, 0, w, h).data, smoothCache: {}, labCache: {}, satCache: {}, edgeCache: { src: null } });
+    }
+    const scherm = { W, H, srcData, smoothCache, labCache, satCache, edgeCache, waarden: { ...valueState }, focus: { ...focusState } };
+    try {
+      ({ srcData, smoothCache, labCache, satCache, edgeCache } = werk);
+      W = w; H = h; S = Math.max(w, h) / MAX_DIM;
+      groot = {};
+      renderers[tool]();
+      return groot[paintKey(tool)];
+    } finally {
+      groot = null; S = 1;
+      ({ W, H, srcData, smoothCache, labCache, satCache, edgeCache } = scherm);
+      Object.assign(valueState, scherm.waarden);
+      Object.assign(focusState, scherm.focus);
+    }
+  }
+
   /* ====================== Exporteren ====================== */
 
   document.querySelectorAll(".download-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const cv = document.getElementById(btn.dataset.canvas);
-      cv.toBlob(blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `schilder-flow-${btn.dataset.name || "resultaat"}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      }, "image/png");
+    btn.addEventListener("click", async () => {
+      const tool = btn.closest(".tab-panel").id.slice(6);       // "panel-value" -> "value"
+      if (!srcData || exportBtn.disabled) return;
+      exportBtn.disabled = true;
+      setExportStatus("Bezig…");
+      await sleep(30);                                          // de melding eerst laten tekenen
+      try {
+        const beeld = renderGroot(tool);
+        downloadBlob(await imageDataToBlob(beeld), `schilder-flow-${btn.dataset.name || "resultaat"}.png`);
+        setExportStatus(`✓ PNG gedownload (${beeld.width} × ${beeld.height} px)`);
+      } catch (e) {
+        setExportStatus("Exporteren mislukt: " + (e && e.message ? e.message : e));
+      } finally {
+        exportBtn.disabled = false;
+      }
     });
   });
 
@@ -1820,7 +2077,15 @@
     },
   };
 
+  // Is in Projecten een ander project geopend, dan hoort dit tabblad bij het oude: niets meer bewaren, opnieuw laden.
+  const projectNu = () => { try { return localStorage.getItem("sf-project-wissel"); } catch (e) { return null; } };
+  const projectBegin = projectNu();
+  ["focus", "visibilitychange"].forEach(ev => window.addEventListener(ev, () => {
+    if (!document.hidden && projectNu() !== projectBegin) location.reload();
+  }));
+
   function saveSettings() {
+    if (projectNu() !== projectBegin) return;
     const s = { schuifjes: {}, keuzes: {}, aanUit: {},
                 focus: { x: focusState.x, y: focusState.y, vast: focusState.pinned } };
     setRanges.forEach(inp => { s.schuifjes[inp.id] = +inp.value; });
@@ -1872,13 +2137,11 @@
 
   /* ====================== Alle stappen exporteren ====================== */
   /* Kies een map; daarin komt een nieuwe map met de bron (00), elke stap met de
-     huidige instellingen als PNG (01-09) en een instellingen.txt. Zonder
+     huidige instellingen als PNG (01-10) en een instellingen.txt. Zonder
      mappen-toegang in de browser (bv. Safari, Firefox) wordt het één ZIP. */
 
   const exportAllBtn = document.getElementById("export-all-btn");
   const exportAllStatus = document.getElementById("export-all-status");
-  const STEPS = ["kleur", "drawing", "notan", "value", "temperature", "saturation", "shape", "edges", "focus"];
-  const paintKey = t => (t === "kleur" ? "kleur-result" : t);
   const sleep = ms => new Promise(res => setTimeout(res, ms));
   const pad2 = v => String(v).padStart(2, "0");
   const safeName = s => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -1908,6 +2171,7 @@
     const lines = [
       "Schilder Flow – alle stappen",
       "Foto: " + (sourceFile ? sourceFile.name : "onbekend") + "  (geanalyseerd op " + W + " × " + H + " px)",
+      "Afbeeldingen: " + exportMaat().join(" × ") + " px",
       "Gemaakt: " + when,
       "",
     ];
@@ -1935,6 +2199,9 @@
         const hex = [...kleurPalette.querySelectorAll(".swatch-hex")].map(e => e.textContent.trim());
         if (hex.length) lines.push("      Kleuren: " + hex.join("  "));
       }
+      if (t === "accent") {
+        accentList.querySelectorAll(".vs-num").forEach(e => lines.push("      Plek " + e.textContent.trim()));
+      }
       if (t === "value") {
         const nums = [...valueSwatches.querySelectorAll(".vs-num")].map(e => e.textContent.trim());
         if (nums.length) lines.push("      Waarden (lichtheid L*, 0 = zwart, 100 = wit): " + nums.join("  "));
@@ -1954,9 +2221,11 @@
       files.push({ name: "00-bron." + ext, blob: sourceFile });
     }
     const names = STEPS.map((t, i) => `${pad2(i + 1)}-${panels[t].querySelector(".download-btn").dataset.name}.png`);
+    const werk = {};
     for (let i = 0; i < STEPS.length; i++) {
       setExportStatus(`Bezig… stap ${i + 1} van ${STEPS.length}`);
-      files.push({ name: names[i], blob: await imageDataToBlob(rendered[paintKey(STEPS[i])]) });
+      await sleep(30);
+      files.push({ name: names[i], blob: await imageDataToBlob(renderGroot(STEPS[i], werk)) });
     }
     files.push({ name: "instellingen.txt", blob: new Blob([settingsText(names, when)], { type: "text/plain;charset=utf-8" }) });
     return files;
@@ -2050,19 +2319,52 @@
     }
   });
 
-  /* Doorgeven vanaf het Verzamelbord of de Uitsnede maker: afbeelding staat even
-     in localStorage; de Uitsnede maker geeft in "sf-handoff-naam" ook een naam mee. */
-  if (/handoff/.test(location.search)) {
+  /* ====================== Stuur naar… ====================== */
+  /* Opent de geladen foto (het bestand zelf, dus op volle grootte) in een ander gereedschap.
+     stuurNaar() staat in het blok "Foto binnenhalen" onderaan de pagina. */
+
+  const sendBtn = document.getElementById("send-btn");
+  const sendMenu = document.getElementById("send-menu");
+  const toonSendMenu = aan => {
+    sendMenu.classList.toggle("hidden", !aan);
+    sendBtn.classList.toggle("active", aan);
+    sendBtn.setAttribute("aria-expanded", aan);
+  };
+  document.querySelectorAll(".tool-tile[data-stuur]").forEach(tegel => {
+    const knop = document.createElement("button"), icoon = document.createElement("span");
+    knop.className = "send-item";
+    icoon.setAttribute("aria-hidden", "true");
+    icoon.textContent = tegel.querySelector(".tool-tile-icon").textContent;
+    knop.append(icoon, tegel.querySelector(".tool-name").textContent);
+    knop.addEventListener("click", () => {
+      toonSendMenu(false);
+      stuurNaar(tegel.getAttribute("href"), [sourceFile]).catch(e => toonMelding(e.message));
+    });
+    document.getElementById("send-list").appendChild(knop);
+  });
+  sendBtn.addEventListener("click", () => { toonSendMenu(sendMenu.classList.contains("hidden")); });
+  document.addEventListener("click", e => { if (!e.target.closest("#send-menu, #send-btn")) toonSendMenu(false); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !sendMenu.classList.contains("hidden")) { toonSendMenu(false); sendBtn.focus(); }
+  });
+
+  // Verder met de vorige foto: met de knop op het startscherm, of meteen vanuit Projecten (?verder=1)
+  document.getElementById("verder-open").addEventListener("click", verderMetFoto);
+  document.getElementById("verder-wis").addEventListener("click", () => {
+    metBewaard("readwrite", werk => { werk.delete("klein"); return werk.delete("foto"); }).then(toonVerder).catch(() => { /* geen opslag */ });
+  });
+  toonVerder();
+  if (new URLSearchParams(location.search).has("verder")) verderMetFoto();
+
+  /* Een foto krijgen met ?handoff=1: als dataURL in localStorage "sf-handoff", met in "sf-handoff-naam"
+     de naam. (Een hoger nummer leest het blok "Foto binnenhalen" onderaan de pagina.) */
+  if (new URLSearchParams(location.search).get("handoff") === "1") {
     let src = null, naam = "";
     try { src = localStorage.getItem("sf-handoff"); localStorage.removeItem("sf-handoff"); } catch (e) { src = null; }
     try { naam = localStorage.getItem("sf-handoff-naam") || ""; localStorage.removeItem("sf-handoff-naam"); } catch (e) { naam = ""; }
     if (src && src.startsWith("data:image/")) {
       try {
-        const [head, b64] = src.split(",");
-        const type = head.slice(5).split(";")[0] || "image/jpeg";
-        const bin = atob(b64), bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        handleFile(new File([bytes], (safeName(naam) || "verzamelbord") + ".jpg", { type }));
+        handleFile(alsBestand(src, (safeName(naam) || "verzamelbord") + ".jpg"));
       } catch (e) {}
     }
     try { history.replaceState(null, "", location.pathname); } catch (e) {}

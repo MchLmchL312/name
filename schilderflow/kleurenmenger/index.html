@@ -12,11 +12,11 @@
         }
 
         body {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
             margin: 0;
             padding: 2.5rem 1.5rem;
-            background: #f5f5f7;
-            color: #111;
+            background: #eceef3;
+            color: #1d1f24;
         }
 
         .page {
@@ -26,6 +26,14 @@
             padding: 2.5rem 2rem 2rem;
             border-radius: 16px;
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        .terug {
+            float: right;
+            margin: 0.6rem 0 0 1rem;
+            font-size: 0.9rem;
+            color: #2f5f8f;
+            white-space: nowrap;
         }
 
         h1 {
@@ -46,7 +54,7 @@
             font-size: 1rem;
             line-height: 1.6;
             padding: 1rem 1.25rem;
-            border-left: 4px solid #000;
+            border-left: 4px solid #2f5f8f;
             background: #fafafa;
             border-radius: 6px;
         }
@@ -132,7 +140,7 @@
         .toggle-row input {
             width: 18px;
             height: 18px;
-            accent-color: #333;
+            accent-color: #2f5f8f;
         }
 
         .gray-row {
@@ -157,7 +165,7 @@
 
         .slider-row input[type="range"] {
             width: 100%;
-            accent-color: #333;
+            accent-color: #2f5f8f;
         }
 
         .ratio-label {
@@ -201,7 +209,7 @@
         .seg { display: inline-flex; background: #e6e6ea; border-radius: 999px; padding: 3px; }
         .seg button { border: none; background: none; border-radius: 999px; padding: 0.45rem 1rem;
                       font: inherit; font-size: 0.9rem; color: #555; cursor: pointer; }
-        .seg button.active { background: #111; color: #fff; }
+        .seg button.active { background: linear-gradient(90deg, #3d9be9, #1565c0); color: #fff; }
         .mode-note { font-size: 0.85rem; color: #666; }
 
         .strip-card { margin-top: 1rem; border: 1px solid #e2e2e2; border-radius: 14px; padding: 0.9rem 1rem 1rem; }
@@ -219,6 +227,14 @@
         .strength small { display: block; margin-top: 0.35rem; color: #777; font-size: 0.8rem; line-height: 1.4; }
         body.mode-licht .strength { opacity: 0.4; pointer-events: none; }
 
+        /* Derde kleur: over de volle breedte onder A, B en de verhouding */
+        .third { grid-column: 1 / -1; display: grid; gap: 0.5rem 2rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+        .third h2 { margin-bottom: 0.25rem; }
+        .third h2 small { font-weight: 400; font-size: 0.85rem; color: #777; }
+        .third p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: #444; }
+        .third .strength { margin-top: 0.6rem; }
+        #stripC div { cursor: pointer; }
+
         .why { margin-top: 2rem; font-size: 0.95rem; line-height: 1.6; color: #333; }
         .why h2 { font-size: 1.1rem; margin: 0 0 0.5rem 0; }
         .why p { margin: 0 0 0.8rem 0; }
@@ -235,8 +251,9 @@
 <body>
 
 <div class="page">
+    <a class="terug" href="../index-v2.html">← Schilder Flow</a>
     <h1>Kleurenmenger: bekijk mengverhoudingen</h1>
-    <p class="subtitle">kies twee kleuren en zie de tussenstappen</p>
+    <p class="subtitle">kies twee kleuren, met wit erbij als je wilt</p>
 
     <p class="intro">
         Selecteer twee kleuren (bijvoorbeeld paars en geel) en schuif de slider om de mengverhouding te bepalen.
@@ -319,6 +336,38 @@
                 <button class="preset-button" data-a="#c48a2c" data-b="#ff595e">Oker + Rood</button>
             </div>
         </div>
+
+        <div class="control-card third">
+            <div>
+                <h2>Wit of een derde kleur erbij</h2>
+                <p>Bijna elke mengkleur op het palet bevat wit. Schuif het erbij en zie hoe de kleur lichter wordt, en vaak ook koeler en minder verzadigd.</p>
+                <div class="preset-list" id="presetsC">
+                    <button class="preset-button" data-c="#ffffff" data-t="1.8">Wit</button>
+                    <button class="preset-button" data-c="#c48a2c" data-t="0.6">Oker</button>
+                    <button class="preset-button" data-c="#8a5a3a" data-t="1">Sienna</button>
+                    <button class="preset-button" data-c="#1c1b1a" data-t="1">Zwart</button>
+                </div>
+            </div>
+            <div>
+                <label for="colorC">Kleur C</label>
+                <input type="color" id="colorC" value="#ffffff" />
+                <label for="ratioC">Aandeel van kleur C</label>
+                <div class="slider-row">
+                    <input type="range" id="ratioC" min="0" max="100" value="0" />
+                    <div class="ratio-label" id="ratioCLabel">0%</div>
+                </div>
+                <div class="strength">
+                    <label>Kleurkracht C</label>
+                    <div class="seg" id="strengthC">
+                        <button data-t="0.6">zwak</button>
+                        <button data-t="1">normaal</button>
+                        <button data-t="1.8" class="active">sterk</button>
+                        <button data-t="3">zeer sterk</button>
+                    </div>
+                    <small id="strengthNoteC">Bijvoorbeeld cadmiumrood of titaanwit.</small>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="result-grid">
@@ -349,6 +398,12 @@
         <span>Mengstrook</span> <small id="stripNote" style="color:#777">— van 100% kleur A naar 100% kleur B, in stappen van 10%</small>
         <div class="strip" id="strip"></div>
         <div class="strip-scale"><span>A</span><span>50 / 50</span><span>B</span></div>
+    </div>
+
+    <div class="strip-card">
+        <span>Met kleur C erbij</span> <small style="color:#777">— jouw mengsel van A en B, met steeds 10% meer van kleur C. Klik op een vakje om die menging te kiezen.</small>
+        <div class="strip" id="stripC"></div>
+        <div class="strip-scale"><span>A + B</span><span>half om half</span><span>C</span></div>
     </div>
 
     <div class="why">
@@ -408,6 +463,10 @@
 <script>
     const colorAInput = document.getElementById('colorA');
     const colorBInput = document.getElementById('colorB');
+    const colorCInput = document.getElementById('colorC');
+    const ratioCInput = document.getElementById('ratioC');
+    const ratioCLabel = document.getElementById('ratioCLabel');
+    const stripC = document.getElementById('stripC');
     const ratioInput = document.getElementById('ratio');
     const ratioLabel = document.getElementById('ratioLabel');
     const ratioText = document.getElementById('ratioText');
@@ -450,39 +509,31 @@
        bovenaan het script). Elke kleur wordt een reflectiecurve; de K/S-waarden worden
        gemengd, gewogen naar mengverhouding en lichtheid, en weer omgerekend. */
     // Kleurkracht (tinting strength): hoe sterk een pigment een mengsel kleurt.
-    const strength = { A: 1, B: 1 };
+    const strength = { A: 1, B: 1, C: 1.8 };
     const STRENGTH_NOTES = {
         '0.6': 'Bijvoorbeeld oker, napelsgeel of ultramarijn: je hebt er relatief veel van nodig.',
         '1': 'Zoals de meeste pigmenten.',
         '1.8': 'Bijvoorbeeld cadmiumrood of titaanwit.',
         '3': 'Bijvoorbeeld Pruisisch blauw of ftalo: een snufje kleurt het hele mengsel.',
     };
-    const mixPigment = (colorA, colorB, ratioA, tA = 1, tB = 1) => {
-        if (ratioA >= 1) return colorA.toLowerCase();
-        if (ratioA <= 0) return colorB.toLowerCase();
-        const a = new spectral.Color(colorA), b = new spectral.Color(colorB);
-        a.tintingStrength = tA;
-        b.tintingStrength = tB;
-        return spectral.mix([a, ratioA], [b, 1 - ratioA]).toString().toLowerCase();
+    // Elk deel is [kleur, aandeel 0-1, kleurkracht]; samen zijn de aandelen 1.
+    const mixPigment = (parts) => {
+        const used = parts.filter(([, share]) => share > 0);
+        if (used.length === 1) return used[0][0].toLowerCase();
+        return spectral.mix(...used.map(([hex, share, tinting = 1]) => {
+            const color = new spectral.Color(hex);
+            color.tintingStrength = tinting;
+            return [color, share];
+        })).toString().toLowerCase();
     };
 
-    const mixLight = (colorA, colorB, ratioA) => {
-        const rgbA = hexToRgb(colorA);
-        const rgbB = hexToRgb(colorB);
-        const ratioB = 1 - ratioA;
-
-        const mixed = {
-            r: Math.round(rgbA.r * ratioA + rgbB.r * ratioB),
-            g: Math.round(rgbA.g * ratioA + rgbB.g * ratioB),
-            b: Math.round(rgbA.b * ratioA + rgbB.b * ratioB),
-        };
-
-        return rgbToHex(mixed);
+    const mixLight = (parts) => {
+        const sum = (channel) => Math.round(parts.reduce((s, [hex, share]) => s + hexToRgb(hex)[channel] * share, 0));
+        return rgbToHex({ r: sum('r'), g: sum('g'), b: sum('b') });
     };
 
-    // tA/tB: kleurkracht, alleen bij verf van belang (licht kent geen kleurkracht)
-    const mixColors = (colorA, colorB, ratioA, how = mode, tA = 1, tB = 1) =>
-        how === 'verf' ? mixPigment(colorA, colorB, ratioA, tA, tB) : mixLight(colorA, colorB, ratioA);
+    // kleurkracht is alleen bij verf van belang (licht kent geen kleurkracht)
+    const mixColors = (parts, how = mode) => how === 'verf' ? mixPigment(parts) : mixLight(parts);
 
     /* Grijswaarde = lichtheid L* (CIE Lab, 0-100), zoals in heel Schilder Flow.
        Het grijs heeft precies dezelfde lichtheid als de kleur. */
@@ -505,9 +556,14 @@
         const ratioA = 100 - ratioB;
         const grayValue = Number(graySlider.value);
         const grayColor = grijsVanL(grayValue);          // grijs met lichtheid L* = schuifwaarde
-        const mixWith = (how) => {
-            const base = mixColors(colorAInput.value, colorBInput.value, ratioA / 100, how, strength.A, strength.B);
-            return grayMixToggle.checked ? mixColors(base, grayColor, 0.5, how) : base;
+        const shareC = Number(ratioCInput.value) / 100;
+        // a: aandeel van A binnen A + B; c: aandeel van C in het hele mengsel
+        const mixWith = (how, a = ratioA / 100, c = shareC) => {
+            const base = mixColors([
+                [colorAInput.value, a * (1 - c), strength.A],
+                [colorBInput.value, (1 - a) * (1 - c), strength.B],
+                [colorCInput.value, c, strength.C]], how);
+            return grayMixToggle.checked ? mixColors([[base, 0.5], [grayColor, 0.5]], how) : base;
         };
         const mixedColor = mixWith(mode);
         const grayscale = toGrayscale(mixedColor);
@@ -521,16 +577,31 @@
         strip.innerHTML = '';
         for (let k = 0; k <= 10; k++) {
             const cell = document.createElement('div');
-            let c = mixColors(colorAInput.value, colorBInput.value, 1 - k / 10, mode, strength.A, strength.B);
-            if (grayMixToggle.checked) c = mixColors(c, grayColor, 0.5);
+            const c = mixWith(mode, 1 - k / 10);
             cell.style.backgroundColor = c;
-            cell.title = `${100 - k * 10}% A · ${k * 10}% B — ${c.toUpperCase()}`;
+            cell.title = `${100 - k * 10}% A · ${k * 10}% B${shareC ? `, met ${ratioCInput.value}% C erbij` : ''} — ${c.toUpperCase()}`;
             if (Math.round(ratioB / 10) === k) cell.classList.add('current');
             strip.appendChild(cell);
         }
 
+        // zelfde A en B, met 0% .. 100% kleur C
+        stripC.innerHTML = '';
+        for (let k = 0; k <= 10; k++) {
+            const cell = document.createElement('div');
+            const c = mixWith(mode, ratioA / 100, k / 10);
+            cell.style.backgroundColor = c;
+            cell.title = `${k * 10}% C — ${c.toUpperCase()}, grijswaarde ${Math.round(lichtheid(c))}%`;
+            cell.dataset.c = k * 10;
+            if (Math.round(shareC * 10) === k) cell.classList.add('current');
+            stripC.appendChild(cell);
+        }
+
         ratioLabel.textContent = `${ratioB}%`;
-        ratioText.textContent = `${ratioA}% kleur A · ${ratioB}% kleur B`;
+        ratioCLabel.textContent = `${ratioCInput.value}%`;
+        const share = (p) => Math.round(p * (1 - shareC));
+        ratioText.textContent = shareC
+            ? `Samen: ${share(ratioA)}% kleur A · ${100 - Math.round(shareC * 100) - share(ratioA)}% kleur B · ${Math.round(shareC * 100)}% kleur C`
+            : `${ratioA}% kleur A · ${ratioB}% kleur B`;
         grayLabel.textContent = `${grayValue}%`;
 
         mixResult.style.backgroundColor = mixedColor;
@@ -545,7 +616,7 @@
         renderMix();
     };
 
-    document.querySelectorAll('.preset-button').forEach((button) => {
+    document.querySelectorAll('.preset-button[data-a]').forEach((button) => {
         button.addEventListener('click', () => {
             colorAInput.value = button.dataset.a;
             colorBInput.value = button.dataset.b;
@@ -555,19 +626,34 @@
 
     colorAInput.addEventListener('input', updateAll);
     colorBInput.addEventListener('input', updateAll);
+    colorCInput.addEventListener('input', updateAll);
+    ratioCInput.addEventListener('input', updateAll);
+    stripC.addEventListener('click', (event) => {
+        if (!event.target.dataset.c) return;
+        ratioCInput.value = event.target.dataset.c;
+        updateAll();
+    });
     ratioInput.addEventListener('input', updateAll);
     graySlider.addEventListener('input', updateAll);
     grayMixToggle.addEventListener('change', updateAll);
-    ['A', 'B'].forEach((L) => {
-        const seg = document.getElementById('strength' + L);
-        seg.querySelectorAll('button').forEach((button) => {
-            button.addEventListener('click', () => {
-                strength[L] = Number(button.dataset.t);
-                seg.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === button));
-                document.getElementById('strengthNote' + L).textContent = STRENGTH_NOTES[button.dataset.t];
-                updateAll();
-            });
+    const setStrength = (L, t) => {
+        strength[L] = Number(t);
+        document.querySelectorAll(`#strength${L} button`).forEach((b) => b.classList.toggle('active', b.dataset.t === t));
+        document.getElementById('strengthNote' + L).textContent = STRENGTH_NOTES[t];
+        updateAll();
+    };
+    ['A', 'B', 'C'].forEach((L) => {
+        document.querySelectorAll(`#strength${L} button`).forEach((button) => {
+            button.addEventListener('click', () => setStrength(L, button.dataset.t));
         });
+    });
+    // Wit, oker … als kleur C: meteen met een passende kleurkracht, en zichtbaar als het aandeel nog 0 is
+    document.getElementById('presetsC').addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        colorCInput.value = button.dataset.c;
+        if (ratioCInput.value === '0') ratioCInput.value = 30;
+        setStrength('C', button.dataset.t);
     });
     modeButtons.forEach((button) => {
         button.addEventListener('click', () => {

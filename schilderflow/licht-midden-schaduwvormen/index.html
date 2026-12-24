@@ -22,8 +22,8 @@
         body {
             margin: 0;
             padding: 0;
-            background: #1a1a1a;
-            color: #fff;
+            background: #eceef3;
+            color: #1d1f24;
             overflow: hidden;
             height: 100vh;
         }
@@ -37,8 +37,8 @@
         /* Sidebar */
         .sidebar {
             width: 100%;
-            background: #2a2a2a;
-            border-right: 1px solid #3a3a3a;
+            background: #fff;
+            border-right: 1px solid #cfd4dd;
             display: flex;
             flex-direction: column;
             overflow-y: auto;
@@ -47,21 +47,26 @@
 
         .sidebar-header {
             padding: 20px;
-            border-bottom: 1px solid #3a3a3a;
-            background: #222;
+            border-bottom: 1px solid #cfd4dd;
+        }
+
+        .sidebar-header a {
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #2f5f8f;
         }
 
         h1 {
             margin: 0 0 4px;
             font-size: 1.3rem;
-            font-weight: 600;
-            color: #fff;
+            font-weight: 400;
         }
 
         .subtitle {
             margin: 0;
             font-size: 0.85rem;
-            color: #999;
+            color: #5d6270;
         }
 
         .controls {
@@ -78,7 +83,7 @@
             display: block;
             font-size: 0.85rem;
             font-weight: 500;
-            color: #aaa;
+            color: #5d6270;
             margin-bottom: 8px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -88,19 +93,21 @@
             width: 100%;
             font-size: 0.9rem;
             padding: 10px 14px;
-            border: 1px solid #444;
-            border-radius: 8px;
-            background: #333;
-            color: #fff;
+            border: 1px solid #cfd4dd;
+            border-radius: 12px;
+            background: #fff;
+            color: #5d6270;
             cursor: pointer;
         }
 
         input[type="file"]::file-selector-button {
-            background: #007aff;
+            background: linear-gradient(90deg, #3d9be9, #1565c0);
             color: #fff;
             border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 600;
             cursor: pointer;
             margin-right: 10px;
         }
@@ -111,7 +118,7 @@
             appearance: none;
             height: 6px;
             border-radius: 3px;
-            background: #444;
+            background: #d7dbe3;
             outline: none;
         }
 
@@ -120,7 +127,7 @@
             width: 18px;
             height: 18px;
             border-radius: 50%;
-            background: #007aff;
+            background: #2f5f8f;
             cursor: pointer;
         }
 
@@ -128,7 +135,7 @@
             width: 18px;
             height: 18px;
             border-radius: 50%;
-            background: #007aff;
+            background: #2f5f8f;
             cursor: pointer;
             border: none;
         }
@@ -136,10 +143,10 @@
         select {
             width: 100%;
             padding: 10px 14px;
-            border-radius: 8px;
-            border: 1px solid #444;
-            background: #333;
-            color: #fff;
+            border-radius: 12px;
+            border: 1px solid #cfd4dd;
+            background: #fff;
+            color: inherit;
             font-size: 0.9rem;
         }
 
@@ -154,16 +161,16 @@
             align-items: center;
             gap: 10px;
             padding: 10px 12px;
-            background: #333;
-            border: 1px solid #444;
-            border-radius: 8px;
+            background: #fff;
+            border: 1px solid #cfd4dd;
+            border-radius: 12px;
             cursor: pointer;
             user-select: none;
             transition: background 0.2s;
         }
 
         .toggle:hover {
-            background: #3a3a3a;
+            background: #eceef3;
         }
 
         .toggle input[type="checkbox"] {
@@ -171,12 +178,12 @@
             cursor: pointer;
             width: 18px;
             height: 18px;
+            accent-color: #2f5f8f;
         }
 
         .toggle-label {
             flex: 1;
             font-size: 0.9rem;
-            color: #ddd;
         }
 
         .slider-container {
@@ -193,20 +200,20 @@
             min-width: 40px;
             text-align: center;
             font-weight: 600;
-            color: #007aff;
+            color: #2f5f8f;
             font-size: 0.95rem;
         }
 
         button {
             width: 100%;
-            background: #007aff;
+            background: linear-gradient(90deg, #3d9be9, #1565c0);
             color: #fff;
             border: none;
-            padding: 14px 20px;
-            border-radius: 10px;
+            padding: 12px 20px;
+            border-radius: 999px;
             cursor: pointer;
-            font-size: 1rem;
-            font-weight: 500;
+            font-size: 0.95rem;
+            font-weight: 600;
             touch-action: manipulation;
             transition: opacity 0.2s;
         }
@@ -220,9 +227,15 @@
         }
 
         button:disabled {
-            background: #444;
             cursor: not-allowed;
-            opacity: 0.5;
+            opacity: 0.45;
+        }
+
+        input:focus-visible,
+        select:focus-visible,
+        button:focus-visible {
+            outline: 3px solid #8fb6e0;
+            outline-offset: 2px;
         }
 
         /* Main content */
@@ -234,13 +247,13 @@
             padding: 16px;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            background: #1a1a1a;
         }
 
         .canvas-container {
             flex: 1;
-            background: #2a2a2a;
-            border-radius: 12px;
+            background: #fff;
+            border: 1px solid #cfd4dd;
+            border-radius: 14px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -249,10 +262,9 @@
 
         .canvas-header {
             padding: 12px 16px;
-            background: #222;
-            border-bottom: 1px solid #3a3a3a;
+            border-bottom: 1px solid #cfd4dd;
             font-size: 0.85rem;
-            color: #999;
+            color: #5d6270;
             font-weight: 500;
         }
 
@@ -273,8 +285,12 @@
             display: block;
             border-radius: 8px;
             object-fit: contain;
-            background: #1a1a1a;
         }
+
+        /* Nog geen foto: een regel uitleg in plaats van twee lege beelden */
+        .leeg canvas { display: none; }
+        .leeg .canvas-wrapper { color: #5d6270; font-size: 0.95rem; text-align: center; }
+        .leeg .canvas-wrapper::before { content: attr(data-leeg); }
 
         /* Telefoon: de pagina scrolt, de beelden staan op volle breedte onder elkaar */
         @media (max-width: 767px) {
@@ -307,19 +323,20 @@
     </style>
 </head>
 
-<body>
+<body class="leeg">
     <div class="app-container">
         <!-- Sidebar -->
         <div class="sidebar">
             <div class="sidebar-header">
                 <h1>Licht & Schaduw</h1>
                 <p class="subtitle">Foto's naar vlakke vormen</p>
+                <a href="../index-v2.html">← Schilder Flow</a>
             </div>
 
             <div class="controls">
                 <div class="control-group">
                     <label class="control-label">📷 Afbeelding</label>
-                    <input type="file" id="fileInput" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" />
+                    <input data-foto type="file" id="fileInput" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" />
                 </div>
 
                 <div class="control-group">
@@ -386,14 +403,14 @@
         <div class="main-content">
             <div class="canvas-container">
                 <div class="canvas-header">Origineel</div>
-                <div class="canvas-wrapper">
+                <div class="canvas-wrapper" data-leeg="Kies een foto, sleep hem hierheen of plak hem met Ctrl+V.">
                     <canvas id="originalCanvas"></canvas>
                 </div>
             </div>
 
             <div class="canvas-container">
                 <div class="canvas-header">Verwerkt (gemiddelde kleuren)</div>
-                <div class="canvas-wrapper">
+                <div class="canvas-wrapper" data-leeg="Hier verschijnen de licht- en schaduwvormen.">
                     <canvas id="processedCanvas"></canvas>
                 </div>
             </div>
@@ -597,6 +614,7 @@
                 img.onload = () => {
                     console.log("Image loaded:", img.width, "x", img.height);
                     try {
+                        document.body.classList.remove("leeg");
                         drawImageToCanvas(img, originalCanvas, originalCtx);
                         originalImageData = originalCtx.getImageData(
                             0,
@@ -750,6 +768,82 @@
             return true;
         }
     </script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
 </body>
 
 </html>

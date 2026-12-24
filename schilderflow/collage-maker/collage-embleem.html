@@ -6,6 +6,7 @@
 <script>/* toegang */(function(){var h=location.hostname;if(h==="127.0.0.1"||h==="localhost")return;var t=0;try{t=Number(localStorage.getItem("sf-toegang"))}catch(e){}if(!(Date.now()-t<432e5))location.replace("../index.html");})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Gecombineerde Editor - Collage & Embleem</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
     <style>
         :root {
             --bg-color: #d7d7d7;
@@ -832,12 +833,123 @@
             }
         }
     </style>
+
+    <!-- Huisstijl van Schilder Flow: licht en blauw. Alleen kleuren en randen, over de stijl hierboven heen.
+         Haal dit ene blok weg en je hebt het oude donkere uiterlijk terug. -->
+    <style>
+        :root {
+            --bg-color: #eceef3;
+            --canvas-preview-bg: #fff;
+            --panel-bg: #fff;
+            --text-color: #1d1f24;
+            --accent-color: #2f5f8f;
+            --accent-hover: #244b72;
+            --border-color: #cfd4dd;
+        }
+
+        #workspace-toolbar h1 { color: #1d1f24; font-size: 1.25rem; font-weight: 400; }
+        .terug-link { margin-right: auto; color: var(--accent-color); font-size: 14px; white-space: nowrap; }
+        .ptp-terug span { color: #5d6270; }
+
+        /* knoppen: wit met een rand, gekozen is lichtblauw */
+        .layout-actions button,
+        .sidebar-tabs button,
+        #controls button,
+        .control-row button,
+        .workspace-actions button,
+        .layer-row button,
+        .emblem-control-panel button,
+        .background-editor-controls button,
+        #object-controls button {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--accent-color);
+        }
+
+        .layout-actions button:hover,
+        .sidebar-tabs button:hover:enabled,
+        #controls button:hover,
+        .control-row button:hover,
+        .workspace-actions button:hover,
+        .layer-row button:hover,
+        .emblem-control-panel button:hover,
+        .background-editor-controls button:hover { background: #e4e7ee; }
+
+        .layout-actions button[aria-expanded="true"],
+        .layout-actions button[aria-pressed="true"],
+        .sidebar-tabs button[aria-pressed="true"],
+        #controls #editBackgroundBtn.active,
+        .background-editor-controls button.active {
+            background: #dfe8f3;
+            border-color: #b9cde3;
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        #confirmEmblemBtn,
+        #confirmEmblemBtn:hover,
+        #backgroundEditorApply,
+        #backgroundEditorApply:hover,
+        #objectRemovalApply,
+        #objectRemovalApply:hover {
+            background: linear-gradient(90deg, #3d9be9, #1565c0);
+            border-color: transparent;
+            border-radius: 999px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        #cancelEmblemBtn,
+        #cancelEmblemBtn:hover,
+        #backgroundEditorCancel,
+        #objectRemovalCancel {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        /* panelen, koppen en teksten */
+        #right-sidebar, #layers-panel, #workspace-panel, #emblem-modal-content, #background-editor, #object-removal-editor { border-radius: 14px; }
+        .panel-title, #workspace-panel h4, #layers-panel h4, #object-controls h4 { color: #5d6270; font-size: 12px; letter-spacing: .06em; }
+        #controls label, #layers-panel label, #object-controls label, .background-editor-controls label,
+        .background-editor-controls p, #workspaceStatus, .asset-empty, .layer-empty { color: #5d6270; }
+        #workspaceStatus.ready { color: #2f7a45; }
+        #workspaceStatus.warning { color: #8a5a00; }
+        #controls input, #controls select, #object-controls input[type="number"], #object-controls select, #object-controls input[type="color"] {
+            background: #fff;
+            border-radius: 9px;
+            color: var(--text-color);
+        }
+        input[type="range"], input[type="checkbox"] { accent-color: var(--accent-color); }
+        #object-controls input[type="range"] { background: #d7dbe3; border-color: #d7dbe3; }
+        .layer-row { background: #f4f5f8; }
+        .layer-row.active { background: #dfe8f3; }
+        .asset-card span { color: #fff; }
+        #objectRemovalStatus { background: #f4f5f8; color: #5d6270; }
+
+        #emblem-modal-overlay, #background-editor-overlay, #object-removal-overlay { background: rgba(20, 25, 35, .5); }
+        #emblem-modal-content, #background-editor, #object-removal-editor { box-shadow: 0 12px 50px rgba(0, 0, 0, .3); }
+        #emblemCanvas { box-shadow: none; }
+        ::-webkit-scrollbar-thumb { background: #b9bfca; }
+        ::-webkit-scrollbar-thumb:hover { background: #9aa1af; }
+
+        @media (max-width: 800px) {
+            .terug-link { margin: 0 4px; }
+            .terug-link span { display: none; }
+        }
+    </style>
 </head>
 
 <body>
 
     <header id="workspace-toolbar">
         <h1>Collage &amp; Embleem</h1>
+        <!-- Op de eigen server (127.0.0.1) staat Schilder Flow er niet naast: daar geen link -->
+        <a class="terug-link" href="../index-v2.html" aria-label="Terug naar Schilder Flow">← <span>Schilder Flow</span></a>
+        <script>if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) document.currentScript.previousElementSibling.hidden = true;</script>
         <div class="layout-actions" role="group" aria-label="Werkruimte indelen">
             <button id="toggleLeftPanelBtn" type="button" aria-controls="left-sidebar" aria-expanded="true">Beelden &amp; lagen</button>
             <button id="toggleRightPanelBtn" type="button" aria-controls="right-sidebar" aria-expanded="true">Gereedschap</button>
@@ -954,7 +1066,7 @@
 
     <!-- Verborgen bestandsinputs -->
     <input type="file" id="backgroundInput" accept="image/*" style="display:none">
-    <input type="file" id="imageInput" accept="image/*" style="display:none">
+    <input data-foto type="file" id="imageInput" accept="image/*" style="display:none">
     <input type="file" id="projectInput" accept="application/json,.json" style="display:none">
 
     <!-- ACHTERGROND VERWIJDEREN BINNEN DEZELFDE APP -->
@@ -3273,6 +3385,82 @@ SOFTWARE.
         confirmEmblemBtn.onclick = function () { const dataURL = emblemCanvas.toDataURL('image/png'); fabric.Image.fromURL(dataURL, function (img) { img.set({ left: canvas.getWidth() / 2, top: canvas.getHeight() / 2, originX: 'center', originY: 'center' }); img.scaleToWidth(Math.min(300, canvas.getWidth() * 0.4)); canvas.add(img); canvas.setActiveObject(img); canvas.renderAll(); }, { crossOrigin: 'anonymous' }); closeEmblemModal(); };
 
     </script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
 </body>
 
 </html>

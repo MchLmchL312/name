@@ -442,21 +442,37 @@
       accent-color: var(--accent);
     }
 
-    .crop-box::before,
-    .crop-box::after {
-      content: "";
+    /* Hulplijnen: licht met een donkere rand, zodat ze op elke foto te zien zijn */
+    .guides {
       position: absolute;
-      inset: 33.333% 0;
-      border-top: 1px solid rgba(255, 255, 255, .58);
-      border-bottom: 1px solid rgba(255, 255, 255, .58);
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
     }
 
-    .crop-box::after {
-      inset: 0 33.333%;
-      border: 0;
-      border-left: 1px solid rgba(255, 255, 255, .58);
-      border-right: 1px solid rgba(255, 255, 255, .58);
+    .guides path {
+      fill: none;
+      stroke: rgba(255, 255, 255, .8);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .guides path:first-child {
+      stroke: rgba(0, 0, 0, .35);
+      stroke-width: 3px;
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .back {
+      color: var(--accent);
+      white-space: nowrap;
     }
 
     .handle {
@@ -554,12 +570,13 @@
       <div class="actions">
         <label class="file-picker">
           Afbeelding laden
-          <input id="fileInput" type="file" accept="image/*" />
+          <input data-foto id="fileInput" type="file" accept="image/*" />
         </label>
         <button id="centerBtn" type="button" class="ghost" disabled>Centreer kader</button>
         <button id="saveAsBtn" type="button" class="ghost" disabled>Opslaan als</button>
         <button id="analyseBtn" type="button" class="ghost" disabled title="Open de uitsnede in de foto-analyse van Schilder Flow">↦ Foto-analyse</button>
         <button id="exportBtn" type="button" class="primary" disabled>Exporteer PNG</button>
+        <a class="back" href="../index-v2.html">← Schilder Flow</a>
       </div>
     </header>
 
@@ -619,6 +636,36 @@
         </div>
 
         <div class="group">
+          <span class="label">Rechtzetten</span>
+          <label class="field">
+            <span>Draaien: <strong id="angleValue">0°</strong></span>
+            <input id="angle" type="range" min="-10" max="10" step="0.1" value="0" list="angleMarks" disabled />
+            <datalist id="angleMarks"><option value="0"></option></datalist>
+          </label>
+          <p class="hint">Voor een scheve horizon. De randen die door het draaien leeg raken, vallen weg. Fijner stellen kan met de pijltjestoetsen.</p>
+        </div>
+
+        <div class="group">
+          <span class="label">Hulplijnen</span>
+          <div class="segment" id="guideButtons">
+            <button type="button" class="active" data-guides="thirds">Derden</button>
+            <button type="button" data-guides="golden">Gulden snede</button>
+            <button type="button" data-guides="diagonals">Diagonalen</button>
+            <button type="button" data-guides="none">Geen</button>
+          </div>
+          <p class="hint">De lijnen helpen bij het kiezen en komen niet in je bestand.</p>
+        </div>
+
+        <div class="group">
+          <span class="label">Bestandstype</span>
+          <div class="segment">
+            <button type="button" class="active" data-type="png">PNG</button>
+            <button type="button" data-type="jpg">JPG</button>
+          </div>
+          <p class="hint">JPG is een kleiner bestand, handig voor mail en afdrukken. Een transparante rand kan alleen als PNG.</p>
+        </div>
+
+        <div class="group">
           <span class="label">Kader</span>
           <div class="tool-row">
             <button id="maxBtn" type="button" disabled>Maximaal</button>
@@ -643,13 +690,14 @@
           <div class="image-shell" id="imageShell">
             <div class="empty-state" id="emptyState">Geen afbeelding</div>
             <div class="paper" id="paper"></div>
-            <img id="sourceImage" alt="" />
+            <canvas id="sourceImage"></canvas>
             <div class="overlay" id="overlay">
               <div class="shade" id="shadeTop"></div>
               <div class="shade" id="shadeRight"></div>
               <div class="shade" id="shadeBottom"></div>
               <div class="shade" id="shadeLeft"></div>
               <div class="crop-box" id="cropBox">
+                <svg class="guides" id="guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path /><path /></svg>
                 <span class="handle" data-handle="nw"></span>
                 <span class="handle" data-handle="n"></span>
                 <span class="handle" data-handle="ne"></span>
@@ -675,6 +723,7 @@
       { id: "30x40", label: "30 x 40 cm", w: 30, h: 40, unit: "cm" },
       { id: "40x50", label: "40 x 50 cm", w: 40, h: 50, unit: "cm" },
       { id: "50x60", label: "50 x 60 cm", w: 50, h: 60, unit: "cm" },
+      { id: "40x60", label: "40 x 60 cm", w: 40, h: 60, unit: "cm" },
       { id: "a4", label: "A4", w: 210, h: 297, unit: "mm" },
       { id: "a3", label: "A3", w: 297, h: 420, unit: "mm" },
       { id: "24x34", label: "24 x 34 cm", w: 24, h: 34, unit: "cm" },
@@ -697,6 +746,10 @@
       imageShell: document.getElementById("imageShell"),
       overlay: document.getElementById("overlay"),
       cropBox: document.getElementById("cropBox"),
+      guides: document.getElementById("guides"),
+      guideButtons: document.getElementById("guideButtons"),
+      angle: document.getElementById("angle"),
+      angleValue: document.getElementById("angleValue"),
       shadeTop: document.getElementById("shadeTop"),
       shadeRight: document.getElementById("shadeRight"),
       shadeBottom: document.getElementById("shadeBottom"),
@@ -718,8 +771,11 @@
     };
 
     const state = {
-      image: null,
-      imageUrl: "",
+      photo: null,        // de foto zelf
+      image: null,        // maten van het bruikbare beeld, kleiner als de foto gedraaid is
+      angle: 0,
+      guides: "thirds",
+      type: "png",
       fileName: "",
       preset: "40x50",
       orientation: "portrait",
@@ -829,6 +885,75 @@
       els.centerBtn.disabled = !enabled;
       els.maxBtn.disabled = !enabled;
       els.resetBtn.disabled = !enabled;
+      els.angle.disabled = !enabled;
+    }
+
+    // Gedraaid blijft het grootste vlak over dat zonder lege hoeken past, in de verhouding van de foto
+    function setAngle(degrees) {
+      const { naturalWidth: w, naturalHeight: h } = state.photo;
+      const sin = Math.sin(Math.abs(degrees) * Math.PI / 180);
+      const cos = Math.cos(degrees * Math.PI / 180);
+      const factor = Math.min(w / (w * cos + h * sin), h / (w * sin + h * cos));
+      const image = {
+        naturalWidth: Math.max(1, Math.floor(w * factor)),
+        naturalHeight: Math.max(1, Math.floor(h * factor))
+      };
+      if (state.image && state.crop && !state.fitCanvas) {
+        // het kader schaalt mee en blijft binnen het beeld
+        const kx = image.naturalWidth / state.image.naturalWidth;
+        const ky = image.naturalHeight / state.image.naturalHeight;
+        const k = Math.min(kx, ky);
+        const cw = state.crop.w * k;
+        const ch = state.crop.h * k;
+        state.crop = {
+          x: clamp(state.crop.x * kx, 0, image.naturalWidth - cw),
+          y: clamp(state.crop.y * ky, 0, image.naturalHeight - ch),
+          w: cw,
+          h: ch
+        };
+      }
+      state.angle = degrees;
+      state.image = image;
+      els.angle.value = degrees;
+      els.angleValue.textContent = `${degrees.toLocaleString("nl-NL", { signDisplay: "exceptZero" })}°`;
+      drawPreview();
+    }
+
+    // Tekent een deel van het (gedraaide) beeld, altijd rechtstreeks uit de foto
+    function drawPhoto(ctx, sx, sy, sw, sh, dx, dy, dw, dh) {
+      ctx.save();
+      ctx.imageSmoothingQuality = "high";
+      if (!state.angle) {
+        ctx.drawImage(state.photo, sx, sy, sw, sh, dx, dy, dw, dh);
+      } else {
+        ctx.beginPath();
+        ctx.rect(dx, dy, dw, dh);
+        ctx.clip();
+        ctx.translate(dx, dy);
+        ctx.scale(dw / sw, dh / sh);
+        ctx.translate(state.image.naturalWidth / 2 - sx, state.image.naturalHeight / 2 - sy);
+        ctx.rotate(state.angle * Math.PI / 180);
+        ctx.drawImage(state.photo, -state.photo.naturalWidth / 2, -state.photo.naturalHeight / 2);
+      }
+      ctx.restore();
+    }
+
+    function drawPreview() {
+      const { naturalWidth: w, naturalHeight: h } = state.image;
+      const scale = Math.min(1, 2400 / Math.max(w, h));
+      els.sourceImage.width = Math.max(1, Math.round(w * scale));
+      els.sourceImage.height = Math.max(1, Math.round(h * scale));
+      drawPhoto(els.sourceImage.getContext("2d"), 0, 0, w, h, 0, 0, els.sourceImage.width, els.sourceImage.height);
+    }
+
+    // Hulplijnen in procenten van het kader
+    const GUIDES = { thirds: [100 / 3, 200 / 3], golden: [38.2, 61.8], grid: [10, 20, 30, 40, 50, 60, 70, 80, 90] };
+
+    function renderGuides(kind) {
+      const d = kind === "diagonals"
+        ? "M0 0L100 100M100 0L0 100"
+        : (GUIDES[kind] || []).map((n) => `M${n} 0V100M0 ${n}H100`).join("");
+      els.guides.querySelectorAll("path").forEach((path) => path.setAttribute("d", d));
     }
 
     function setStatus(text, tone = "") {
@@ -1271,22 +1396,24 @@
         return;
       }
 
-      if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
-      state.imageUrl = URL.createObjectURL(file);
-      state.fileName = file.name;
+      const url = URL.createObjectURL(file);
       const image = new Image();
       image.onload = () => {
-        state.image = image;
-        els.sourceImage.src = state.imageUrl;
+        URL.revokeObjectURL(url);
+        state.photo = image;
+        state.fileName = file.name;
+        state.image = null;
+        setAngle(0);
         els.imageMeta.textContent = `${file.name} - ${image.naturalWidth} x ${image.naturalHeight} px`;
         els.fileReadout.textContent = file.name;
         fitCrop();
         setStatus("Afbeelding geladen", "good");
       };
       image.onerror = () => {
-        setStatus("Afbeelding kon niet worden geladen", "warn");
+        URL.revokeObjectURL(url);
+        setStatus("Dit formaat kan Chrome niet openen, sla de foto op als JPG", "warn");
       };
-      image.src = state.imageUrl;
+      image.src = url;
     }
 
     function makeExportCanvas() {
@@ -1298,15 +1425,15 @@
         canvas.width = fit.canvasW;
         canvas.height = fit.canvasH;
         const ctx = canvas.getContext("2d", { alpha: true });
-        if (state.border === "white") {
+        if (state.border === "white" || state.type === "jpg") {
           ctx.fillStyle = "#fff";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
-        ctx.drawImage(state.image, fit.offsetX, fit.offsetY, fit.drawW, fit.drawH);
+        drawPhoto(ctx, 0, 0, state.image.naturalWidth, state.image.naturalHeight, fit.offsetX, fit.offsetY, fit.drawW, fit.drawH);
         const size = Math.round(state.place.scale * 100);
         return {
           canvas,
-          fileName: `${baseName}-${state.preset}-${state.orientation}-passend${size !== 100 ? `-${size}pct` : ""}-${fit.canvasW}x${fit.canvasH}.png`
+          fileName: `${baseName}-${state.preset}-${state.orientation}-passend${size !== 100 ? `-${size}pct` : ""}-${fit.canvasW}x${fit.canvasH}.${state.type}`
         };
       }
       const sx = clamp(Math.round(state.crop.x), 0, state.image.naturalWidth - 1);
@@ -1317,61 +1444,71 @@
       canvas.width = sw;
       canvas.height = sh;
       const ctx = canvas.getContext("2d", { alpha: true });
-      ctx.drawImage(state.image, sx, sy, sw, sh, 0, 0, sw, sh);
+      if (state.type === "jpg") {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, sw, sh);
+      }
+      drawPhoto(ctx, sx, sy, sw, sh, 0, 0, sw, sh);
       return {
         canvas,
-        fileName: `${baseName}-${state.preset}-${state.orientation}-${sw}x${sh}.png`
+        fileName: `${baseName}-${state.preset}-${state.orientation}-${sw}x${sh}.${state.type}`
       };
     }
 
-    function downloadCanvas(canvas, fileName) {
+    async function downloadCanvas(canvas, fileName) {
+      const url = URL.createObjectURL(await canvasToBlob(canvas));
       const link = document.createElement("a");
       link.download = fileName;
-      link.href = canvas.toDataURL("image/png");
+      link.href = url;
       link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
-    function canvasToBlob(canvas) {
+    function canvasToBlob(canvas, type = state.type) {
       return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
           if (blob) {
             resolve(blob);
           } else {
-            reject(new Error("PNG kon niet worden gemaakt"));
+            reject(new Error("Het bestand kon niet worden gemaakt"));
           }
-        }, "image/png");
+        }, type === "jpg" ? "image/jpeg" : "image/png", 0.92);
       });
     }
 
-    function exportCrop() {
+    async function exportCrop() {
       const exportData = makeExportCanvas();
       if (!exportData) return;
-      downloadCanvas(exportData.canvas, exportData.fileName);
-      setStatus(state.fitCanvas ? "PNG van het vlak geëxporteerd" : "PNG geëxporteerd", "good");
+      const type = state.type.toUpperCase();
+      try {
+        await downloadCanvas(exportData.canvas, exportData.fileName);
+        setStatus(state.fitCanvas ? `${type} van het vlak geëxporteerd` : `${type} geëxporteerd`, "good");
+      } catch (error) {
+        setStatus("Exporteren is mislukt", "warn");
+      }
     }
 
     async function saveAsCrop() {
       const exportData = makeExportCanvas();
       if (!exportData) return;
+      const type = state.type;
 
       if (!window.showSaveFilePicker) {
-        downloadCanvas(exportData.canvas, exportData.fileName);
-        setStatus("Opslaan als niet beschikbaar; PNG gedownload", "warn");
+        await exportCrop();
         return;
       }
 
       try {
         const handle = await window.showSaveFilePicker({
           suggestedName: exportData.fileName,
-          types: [{
-            description: "PNG afbeelding",
-            accept: { "image/png": [".png"] }
-          }]
+          types: [type === "jpg"
+            ? { description: "JPG afbeelding", accept: { "image/jpeg": [".jpg"] } }
+            : { description: "PNG afbeelding", accept: { "image/png": [".png"] } }]
         });
         const writable = await handle.createWritable();
-        await writable.write(await canvasToBlob(exportData.canvas));
+        await writable.write(await canvasToBlob(exportData.canvas, type));
         await writable.close();
-        setStatus("PNG opgeslagen", "good");
+        setStatus(`${type.toUpperCase()} opgeslagen`, "good");
       } catch (error) {
         if (error?.name === "AbortError") {
           setStatus("Opslaan geannuleerd", "warn");
@@ -1381,29 +1518,17 @@
       }
     }
 
-    // Doorgeven aan de foto-analyse (zelfde browser), zoals het Verzamelbord:
-    // via localStorage "sf-handoff", daarna de hoofdapp openen met ?handoff=1.
-    // Verkleind tot max. 1600 px als JPEG, zodat het in localStorage past
-    // (de analyse rekent toch op 640 px). Transparante rand wordt wit.
-    function sendToAnalysis() {
+    // Doorgeven aan de foto-analyse als JPG op volle grootte; een transparante rand wordt daar wit
+    async function sendToAnalysis() {
       const exportData = makeExportCanvas();
       if (!exportData) return;
-      const source = exportData.canvas;
-      const scale = Math.min(1, 1600 / Math.max(source.width, source.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(source.width * scale));
-      canvas.height = Math.max(1, Math.round(source.height * scale));
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
       try {
-        localStorage.setItem("sf-handoff", canvas.toDataURL("image/jpeg", 0.9));
-        localStorage.setItem("sf-handoff-naam", exportData.fileName.replace(/\.[^.]+$/, ""));
-        window.open("../index-v2.html?handoff=1", "_blank");
+        const type = state.border === "transparent" && state.fitCanvas ? state.type : "jpg";
+        const blob = await canvasToBlob(exportData.canvas, type);
+        await stuurNaar("../index-v2.html", [new File([blob], exportData.fileName.replace(/\.[^.]+$/, `.${type}`), { type: blob.type })]);
         setStatus("Uitsnede doorgegeven aan de foto-analyse", "good");
       } catch (error) {
-        setStatus("Doorgeven lukte niet; exporteer de PNG en kies hem in de foto-analyse", "warn");
+        setStatus(error.message, "warn");
       }
     }
 
@@ -1451,6 +1576,32 @@
       });
     });
 
+    document.querySelectorAll("[data-type]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.type = button.dataset.type;
+        document.querySelectorAll("[data-type]").forEach((b) => b.classList.toggle("active", b === button));
+        els.exportBtn.textContent = `Exporteer ${state.type.toUpperCase()}`;
+      });
+    });
+
+    els.guideButtons.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-guides]");
+      if (!button) return;
+      state.guides = button.dataset.guides;
+      els.guideButtons.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === button));
+      renderGuides(state.guides);
+    });
+
+    // Tijdens het draaien staat er een fijn raster over het beeld, om de horizon langs te leggen
+    let gridTimer = 0;
+    els.angle.addEventListener("input", () => {
+      setAngle(Number(els.angle.value));
+      if (state.fitCanvas) fitCrop(); else updateOverlay();
+      renderGuides("grid");
+      clearTimeout(gridTimer);
+      gridTimer = setTimeout(() => renderGuides(state.guides), 1200);
+    });
+
     els.cropBox.addEventListener("pointerdown", beginDrag);
     els.centerBtn.addEventListener("click", centerCrop);
     els.maxBtn.addEventListener("click", () => {
@@ -1460,6 +1611,7 @@
     });
     els.resetBtn.addEventListener("click", () => {
       if (state.fitCanvas) resetPlace();
+      setAngle(0);
       fitCrop();
       setStatus("Kader gereset", "good");
     });
@@ -1501,7 +1653,84 @@
     })();
 
     renderPresets();
+    renderGuides(state.guides);
     updateStatus();
   </script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
 </body>
 </html>

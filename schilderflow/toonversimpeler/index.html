@@ -124,8 +124,11 @@
     .rechts {
       margin-left: auto;
       display: flex;
+      align-items: center;
       gap: 8px;
     }
+
+    .terug { color: var(--accent); font-size: .88rem; white-space: nowrap; }
 
     .btn {
       padding: 8px 14px;
@@ -161,12 +164,6 @@
 
     /* Liggende foto op een smal/hoog scherm: onder elkaar (kiest het script). */
     .viewer.stacked { flex-direction: column; }
-
-    .viewer.drag-over {
-      background: var(--accent-soft);
-      outline: 3px dashed var(--accent);
-      outline-offset: -10px;
-    }
 
     .fig {
       margin: 0;
@@ -309,7 +306,7 @@
     }
 
     /* ---------- Smallere schermen ---------- */
-    @media (max-width: 1180px) {
+    @media (max-width: 1400px) {
       .topbar { gap: 8px 12px; }
       .topbar h1 .sub { display: none; }
       .ctrl input[type="range"] { width: 120px; }
@@ -343,9 +340,15 @@
       In kleur
     </label>
 
+    <label class="toggle" title="Aan: licht en donker blijven zoals in de foto. Uit: de app rekt ze op van bijna zwart tot bijna wit.">
+      <input id="keepContrast" type="checkbox" />
+      Contrast van de foto
+    </label>
+
     <div class="rechts">
       <button id="infoBtn" class="knop" type="button" aria-expanded="false" aria-controls="uitleg">ⓘ Info</button>
       <button id="save" class="btn" type="button" title="Opslaan als PNG" disabled>⬇ Opslaan</button>
+      <a class="terug" href="../index-v2.html">← Schilder Flow</a>
     </div>
   </header>
 
@@ -354,8 +357,10 @@
     <h2>Wat dit doet</h2>
     <p>Vereenvoudigt een foto tot een gladgemaakte grijswaardenkaart van toonwaarden — <em>zoals wanneer je door je
         wimpers kijkt</em> — om je te helpen bij schilderen op toon.</p>
-    <p>De tool zet om naar grijswaarden, zet toonwaarden in een veilige range (zodat schaduwen niet dichtlopen en
-      hooglichten niet uitbijten) en verzacht daarna het beeld.</p>
+    <p>De tool zet om naar grijswaarden, rekt de toonwaarden op van bijna zwart tot bijna wit en verzacht daarna het
+      beeld. Daardoor lopen schaduwen niet dicht en zijn de grote vlakken goed te zien.</p>
+    <p>Bij mist of gedempt licht verdwijnt zo de sfeer. Vink dan <strong>Contrast van de foto</strong> aan: licht
+      en donker blijven dan zoals in je foto.</p>
     <p>Tijdens het schuiven zie je een snel, grof voorbeeld; zodra je loslaat wordt het beeld op volle scherpte
       berekend. Met <strong>In kleur</strong> houd je de tint van de foto, met de vereenvoudigde lichtheid.</p>
   </div>
@@ -365,7 +370,7 @@
       <span class="pill">📂 Foto kiezen</span>
       <p>of sleep een foto hierheen</p>
       <p class="klein">Je foto als gladgestreken toonwaardenkaart — zoals wanneer je door je wimpers kijkt.</p>
-      <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden />
+      <input data-foto id="file" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden />
     </div>
 
     <figure class="fig">
@@ -394,6 +399,7 @@
     const save = document.getElementById('save'), info = document.getElementById('info'), err = document.getElementById('error');
     const strength = document.getElementById('strength');
     const keepColor = document.getElementById('keepColor');
+    const keepContrast = document.getElementById('keepContrast');
     const viewer = document.getElementById('viewer');
     const kies = document.getElementById('kies');
 
@@ -442,21 +448,10 @@
     let busy = false;
     let last = null;
 
-    // Foto kiezen: knop in de balk of klik op de sleepzone. Slepen mag overal op de pagina.
+    // Foto kiezen: knop in de balk of klik op de sleepzone. Slepen en plakken mag overal op de pagina (blok onderaan).
     drop.addEventListener('click', () => file.click());
     drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
     kies.addEventListener('click', () => file.click());
-    let dragDiepte = 0;
-    document.addEventListener('dragenter', e => { e.preventDefault(); dragDiepte++; viewer.classList.add('drag-over'); });
-    document.addEventListener('dragleave', () => { if (--dragDiepte <= 0) { dragDiepte = 0; viewer.classList.remove('drag-over'); } });
-    document.addEventListener('dragover', e => e.preventDefault());
-    document.addEventListener('drop', e => {
-      e.preventDefault();
-      dragDiepte = 0;
-      viewer.classList.remove('drag-over');
-      const f = e.dataTransfer.files[0];
-      if (f) handleFile(f);
-    });
     file.addEventListener('change', e => { const f = e.target.files[0]; if (f) handleFile(f); file.value = ''; });
 
     // Info: uitleg uit- en inklappen
@@ -512,6 +507,7 @@
     });
 
     if (keepColor) keepColor.addEventListener('change', () => { rerunIfLoaded(); });
+    keepContrast.addEventListener('change', () => { rerunIfLoaded(); });
 
 
     async function rerunIfLoaded(mode) {
@@ -531,6 +527,7 @@
         save.disabled = true;
         strength.disabled = true;
         if (keepColor) keepColor.disabled = true;
+        keepContrast.disabled = true;
         showProgress();
         setProgress(0.05, 'Opnieuw verwerken');
       }
@@ -571,6 +568,7 @@
           // Full render klaar
           strength.disabled = false;
           if (keepColor) keepColor.disabled = false;
+          keepContrast.disabled = false;
           pendingFullRender = false;
         }
       }
@@ -615,6 +613,7 @@
       save.disabled = true;
       strength.disabled = true;
       if (keepColor) keepColor.disabled = true;
+      keepContrast.disabled = true;
 
       showProgress();
       setProgress(0.02, 'Foto laden');
@@ -652,6 +651,7 @@
         busy = false;
         strength.disabled = false;
         if (keepColor) keepColor.disabled = false;
+        keepContrast.disabled = false;
       }
     }
 
@@ -713,8 +713,9 @@
         await yieldToUI();
       }
 
+      // Oprekken naar bijna zwart tot bijna wit, of de toonwaarden van de foto laten staan.
       const { lo, hi } = percentileEnds(g, 0.01, 0.99);
-      const mapped = mapToRange(g, lo, hi, 20, 235);
+      const mapped = keepContrast.checked ? g : mapToRange(g, lo, hi, 20, 235);
 
       // Bereken kernel based op slider (0..100) en image dimensie
       // Base logic: ~1.6% van de lange zijde is "Normaal" (50)
@@ -783,7 +784,7 @@
 
       const mb = Math.round(file.size / 1024 / 1024);
       const levelLabel = `${val}%`;
-      const modeText = (keepColor && keepColor.checked) ? 'Kleur' : 'Grijs';
+      const modeText = ((keepColor && keepColor.checked) ? 'Kleur' : 'Grijs') + (keepContrast.checked ? ', contrast van de foto' : ', contrast opgerekt');
       const previewText = isPreview ? ' (VOORBEELD)' : '';
       info.textContent = `Geladen: ${mb}MB • Werkformaat: ${bmp.width}×${bmp.height} (${note}) • Voorbeeld: ${w}×${h} • Mediaan ~ ${k}×${k} • Sterkte: ${levelLabel} • Modus: ${modeText}${previewText}`;
       info.title = info.textContent;
@@ -895,6 +896,82 @@
       return out;
     }
   </script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
 </body>
 
 </html>

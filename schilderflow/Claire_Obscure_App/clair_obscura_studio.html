@@ -6,20 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Lokale Clair-Obscura-editor met slimme onderwerpmaskers, strijklicht en creatieve vignettering." />
   <title>Clair-Obscura Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>" />
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0d0e11;
-      --panel: #191b20;
-      --panel-2: #22252c;
-      --panel-3: #292d35;
-      --text: #f3efe7;
-      --muted: #aaa39a;
-      --line: #373b45;
-      --accent: #e8b15f;
-      --accent-2: #79c8b1;
-      --danger: #d96767;
-      --focus: rgba(232, 177, 95, .25);
+      /* Huisstijl Schilder Flow: licht, blauw accent */
+      color-scheme: light;
+      --bg: #eceef3;
+      --panel: #ffffff;
+      --panel-2: #f4f5f8;
+      --panel-3: #e4e7ee;
+      --text: #1d1f24;
+      --muted: #5d6270;
+      --line: #cfd4dd;
+      --accent: #2f5f8f;
+      --accent-2: #1f7a5a;
+      --danger: #b3261e;
+      --focus: #dfe8f3;
     }
 
     * { box-sizing: border-box; }
@@ -29,7 +31,7 @@
       margin: 0;
       min-height: 100vh;
       overflow: hidden;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: Roboto, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
     }
@@ -45,7 +47,7 @@
       min-height: 0;
       display: grid;
       grid-template-rows: auto minmax(0, 1fr) auto;
-      background: #0d0e11;
+      background: var(--bg);
     }
 
     header, .toolbar {
@@ -55,7 +57,7 @@
       gap: 12px;
       padding: 13px 17px;
       border-bottom: 1px solid var(--line);
-      background: rgba(16, 17, 20, .96);
+      background: var(--panel);
     }
 
     .toolbar {
@@ -75,7 +77,7 @@
       line-height: 1.4;
     }
 
-    .badge.error { color: #f29999; }
+    .badge.error { color: var(--danger); }
     .badge.busy { color: var(--accent); }
     .badge.success { color: var(--accent-2); }
 
@@ -135,8 +137,8 @@
     canvas {
       max-width: 100%;
       max-height: 100%;
-      background: #15161a;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .36);
+      background: #dfe3ea;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
     }
 
     .zoom-layer canvas { grid-area: 1 / 1; }
@@ -164,7 +166,7 @@
       border-left: 1px solid var(--line);
       background: var(--panel);
       padding: 15px;
-      scrollbar-color: #4a4e58 var(--panel);
+      scrollbar-color: #b8bfca var(--panel);
     }
 
     .section {
@@ -205,7 +207,7 @@
     button, .file-btn, select {
       min-height: 35px;
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 10px;
       background: var(--panel-2);
       color: var(--text);
       font: inherit;
@@ -221,23 +223,23 @@
     }
 
     button.primary, .file-btn.primary {
-      background: var(--accent);
-      color: #16120c;
-      border-color: var(--accent);
-      font-weight: 760;
+      background: linear-gradient(90deg, #3d9be9, #1565c0);
+      color: #fff;
+      border-color: transparent;
+      font-weight: 600;
     }
 
     button.good {
-      background: var(--accent-2);
-      color: #0b1815;
-      border-color: var(--accent-2);
-      font-weight: 760;
+      background: linear-gradient(90deg, #3d9be9, #1565c0);
+      color: #fff;
+      border-color: transparent;
+      font-weight: 600;
     }
 
     button.active {
       border-color: var(--accent);
       background: var(--focus);
-      color: #ffd899;
+      color: var(--accent);
     }
 
     button.slim {
@@ -245,7 +247,7 @@
       padding: 4px 9px;
     }
 
-    button.danger { color: #f39a9a; }
+    button.danger { color: var(--danger); }
     button:disabled, select:disabled, input:disabled {
       opacity: .46;
       cursor: not-allowed;
@@ -311,7 +313,7 @@
       margin-top: 10px;
       border: 1px solid var(--line);
       border-radius: 7px;
-      background: rgba(255, 255, 255, .018);
+      background: rgba(0, 0, 0, .015);
     }
 
     summary {
@@ -350,7 +352,7 @@
       max-height: none;
       border: 1px solid var(--line);
       border-radius: 6px;
-      background: #101216;
+      background: var(--panel-2);
       box-shadow: none;
     }
 
@@ -373,8 +375,10 @@
         </div>
         <div class="row">
           <label class="file-btn primary" for="fileInput">Open afbeelding</label>
-          <input id="fileInput" type="file" accept="image/*" />
+          <input data-foto id="fileInput" type="file" accept="image/*" />
           <button id="exportBtn" class="good" disabled>Exporteer PNG</button>
+          <button id="sendAnalysisBtn" title="Open dit resultaat in de foto-analyse van Schilder Flow" disabled>↦ Foto-analyse</button>
+          <a href="../index-v2.html" style="margin-left:8px;color:var(--accent);white-space:nowrap;font-size:14px">← Schilder Flow</a>
         </div>
       </header>
 
@@ -697,6 +701,7 @@
     const exportBtn = byId('exportBtn');
     const exportHint = byId('exportHint');
     const fullResExport = byId('fullResExport');
+    const sendAnalysisBtn = byId('sendAnalysisBtn');
     const undoMaskBtn = byId('undoMaskBtn');
     const redoMaskBtn = byId('redoMaskBtn');
     const invertMaskBtn = byId('invertMaskBtn');
@@ -1644,7 +1649,7 @@
       for (let value = 1; value < 255; value += 1) if (bins[value] > peak) peak = bins[value];
       peak = Math.max(peak, dark * .25, bright * .25, 1);
 
-      histogramCtx.fillStyle = 'rgba(232, 177, 95, .55)';
+      histogramCtx.fillStyle = 'rgba(47, 95, 143, .55)';
       for (let x = 0; x < width; x += 1) {
         const from = Math.floor(x / width * 256);
         const to = Math.max(from + 1, Math.floor((x + 1) / width * 256));
@@ -1654,7 +1659,7 @@
         const barHeight = Math.min(height, Math.round(average / peak * (height - 2)));
         if (barHeight > 0) histogramCtx.fillRect(x, height - barHeight, 1, barHeight);
       }
-      histogramCtx.strokeStyle = 'rgba(255,255,255,.12)';
+      histogramCtx.strokeStyle = 'rgba(0,0,0,.15)';
       histogramCtx.lineWidth = 1;
       [.25, .5, .75].forEach(fraction => {
         const x = Math.round(width * fraction) + .5;
@@ -1667,7 +1672,7 @@
       const darkPercent = dark / Math.max(1, counted) * 100;
       const brightPercent = bright / Math.max(1, counted) * 100;
       clipHint.textContent = `Zwart dichtgelopen ${darkPercent.toFixed(1)} % · wit uitgebeten ${brightPercent.toFixed(1)} %`;
-      clipHint.style.color = (darkPercent > 8 || brightPercent > 3) ? '#f2b199' : '';
+      clipHint.style.color = (darkPercent > 8 || brightPercent > 3) ? '#b3261e' : '';
     }
 
     /* ---------- hulplijnen ---------- */
@@ -2067,6 +2072,7 @@
         currentName = name.replace(/\.[^.]+$/, '') || 'clair-obscura';
         emptyState.style.display = 'none';
         exportBtn.disabled = false;
+        sendAnalysisBtn.disabled = false;
         document.querySelectorAll('#maskToolGrid button').forEach(button => button.disabled = false);
         vignetteCenterBtn.disabled = false;
         updateSecondCenterUI();
@@ -2321,6 +2327,18 @@
       }
     }
 
+    async function sendToAnalysis() {
+      if (!imageLoaded) return;
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Geen PNG gemaakt.');
+        await stuurNaar('../index-v2.html', [new File([blob], `${currentName}-clair-obscura.png`, { type: 'image/png' })]);
+        setStatus('Foto-analyse geopend met dit resultaat.', 'success');
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
     /* ---------- recepten ---------- */
 
     function readOwnPresets() {
@@ -2508,6 +2526,7 @@
     clearMaskBtn.addEventListener('click', clearMask);
     resetBtn.addEventListener('click', () => resetAll());
     exportBtn.addEventListener('click', exportPNG);
+    sendAnalysisBtn.addEventListener('click', sendToAnalysis);
     fullResExport.addEventListener('change', updateExportHint);
     presetSelect.addEventListener('change', applySelectedPreset);
     savePresetBtn.addEventListener('click', saveCurrentPreset);
@@ -2802,5 +2821,81 @@
     updateExportHint();
     loadHandoff();
   </script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
+})();
+</script>
 </body>
 </html>

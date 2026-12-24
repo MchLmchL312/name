@@ -80,10 +80,11 @@
     <h1>Verzamelbord</h1>
     <p>Model 1 · laag 1: verzamel wat in je opkomt — foto's, objecten, materialen, herinneringen, knipsels — zonder te filteren.</p>
   </div>
+  <a href="../index-v2.html" style="margin-left:auto;color:var(--accent);white-space:nowrap">← Schilder Flow</a>
 </header>
 <div class="bar">
   <label class="btn" for="file">＋ Afbeeldingen</label>
-  <input type="file" id="file" accept="image/*" multiple hidden>
+  <input data-foto type="file" id="file" accept="image/*" multiple hidden>
   <button class="btn ghost" id="add-note">＋ Notitie</button>
   <span class="sep"></span>
   <span class="seg" id="view">
@@ -94,6 +95,7 @@
   <label class="check"><input type="checkbox" id="only-fav"> alleen ★</label>
   <span class="zoom">Zoom <input type="range" id="zoom" min="30" max="100" value="80"></span>
   <button class="btn ghost" id="tidy">Netjes leggen</button>
+  <button class="btn ghost" id="rank" title="Vergelijk je foto's twee aan twee. Met ★ kies je welke meegaan; zonder ★ gaan alle foto's van het bord mee.">↦ Rangschikken</button>
   <span class="sep"></span>
   <button class="btn ghost" id="save">Bord opslaan</button>
   <label class="btn ghost" for="open">Bord openen</label>
@@ -245,7 +247,7 @@
     if (!im) { toast("Deze foto kan de browser niet openen. Kies een JPG of PNG, en sla een iPhone-foto (HEIC) eerst op als JPG."); return; }
     const w = im.w >= im.h ? 260 : Math.round(260 * im.w / im.h), h = Math.round(w * im.h / im.w);
     const [x, y] = spot(w, h);
-    const c = { id: uid(), type: "img", x, y, w, h, src: im.src, kind: "foto", star: false };
+    const c = { id: uid(), type: "img", x, y, w, h, src: im.src, name: file.name, kind: "foto", star: false };
     cards.push(c); await analyse(c); render(); autosave();
   }
   function addNote(text = "") {
@@ -272,7 +274,8 @@
       if (c.type === "img") {
         const a = analysis.get(c.id);
         if (view === "notan" && a?.ok) el.appendChild(a.notan.cloneNode ? cloneCanvas(a.notan) : a.notan);
-        else { const im = document.createElement("img"); im.src = c.src; im.alt = ""; el.appendChild(im); }
+        else { const im = document.createElement("img"); im.src = c.src; im.alt = c.name || ""; el.appendChild(im); }
+        if (c.name) el.title = c.name;
         if (view === "pal") {
           if (a?.ok) { const p = document.createElement("div"); p.className = "pal"; p.innerHTML = a.pal.map(h => `<i style="background:${h}"></i>`).join(""); el.appendChild(p); }
         }
@@ -348,14 +351,26 @@
     $("toast").classList.add("hidden");
   });
 
-  // Doorgeven aan de foto-analyse (zelfde browser): via localStorage, dan de hoofdapp openen
-  function openInAnalysis(c) {
-    if (!c.src.startsWith("data:")) { toast("Deze afbeelding staat nog op een website. Sla hem eerst op je pc op en zet hem dan op het bord."); return; }
-    try {
-      localStorage.setItem("sf-handoff", c.src);
-      window.open("../index-v2.html?handoff=1", "_blank");
-    } catch (e) { toast("Doorgeven lukte niet (te groot of geen opslag). Sla de afbeelding op en kies hem in de foto-analyse."); }
+  // Doorsturen met de bestandsnaam erbij; stuurNaar() staat in het blok "Foto binnenhalen" onderaan
+  const eigenBeeld = c => c.type === "img" && c.src.startsWith("data:");
+  async function alsBestand(c) {
+    const blob = await (await fetch(c.src)).blob();
+    return new File([blob], (c.name || "bordfoto").replace(/\.[^.]+$/, "") + ".jpg", { type: blob.type });
   }
+  async function openInAnalysis(c) {
+    if (!eigenBeeld(c)) { toast("Deze afbeelding staat nog op een website. Sla hem eerst op je pc op en zet hem dan op het bord."); return; }
+    try { await stuurNaar("../index-v2.html", [await alsBestand(c)]); } catch (e) { toast(e.message); }
+  }
+  $("rank").addEventListener("click", async () => {
+    const fotos = cards.filter(eigenBeeld), sterren = fotos.filter(c => c.star), keuze = sterren.length ? sterren : fotos;
+    if (keuze.length < 2) { toast(sterren.length ? "Geef nog minstens één foto een ★, dan kun je ze vergelijken." : "Zet eerst minstens twee foto's op het bord."); return; }
+    try {
+      const bestanden = [];
+      for (const c of keuze) bestanden.push(await alsBestand(c));
+      await stuurNaar("../referentiekeuze/index.html", bestanden);
+      toast(sterren.length ? `${keuze.length} foto's met een ★ gaan mee naar Referentiefoto's rangschikken.` : `Alle ${keuze.length} foto's gaan mee. Met ★ kies je er een paar uit.`);
+    } catch (e) { toast(e.message); }
+  });
 
   /* ---------------- toevoegen: bestanden, slepen, plakken ---------------- */
   $("file").addEventListener("change", async e => { for (const f of e.target.files) await addImage(f); e.target.value = ""; });
@@ -435,6 +450,13 @@
     render();
   }
 
+  // Is in Projecten een ander project geopend, dan hoort dit tabblad bij het oude: opnieuw laden.
+  const projectNu = () => { try { return localStorage.getItem("sf-project-wissel"); } catch (e) { return null; } };
+  const projectBegin = projectNu();
+  ["focus", "visibilitychange"].forEach(ev => window.addEventListener(ev, () => {
+    if (!document.hidden && projectNu() !== projectBegin) location.reload();
+  }));
+
   (async () => {
     applyZoom();
     db = await openDB();
@@ -443,6 +465,82 @@
     else render();
     if (!db) $("status").textContent = "Automatisch bewaren werkt hier niet — gebruik Bord opslaan.";
   })();
+})();
+</script>
+<!-- Foto binnenhalen: slepen, plakken of vanuit een ander gereedschap. Dit blok is in elke app gelijk.
+     Het bestandsvak met data-foto krijgt de foto en doet daarna wat het altijd doet.
+     Doorsturen kan met stuurNaar("../tekenraster/index.html", [bestand]). -->
+<script>
+(() => {
+  "use strict";
+  const geef = bestanden => {
+    const vak = document.querySelector("input[data-foto]");
+    if (!vak || vak.disabled || !bestanden.length) return;
+    const d = new DataTransfer();
+    [...bestanden].slice(0, vak.multiple ? bestanden.length : 1).forEach(f => d.items.add(f));
+    vak.files = d.files;
+    vak.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Slepen: overal op de pagina. Zonder preventDefault opent de browser de foto zelf en is je werk weg.
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const rand = document.createElement("div");
+  rand.style.cssText = "display:none;position:fixed;inset:6px;z-index:9999;pointer-events:none;" +
+    "border:4px dashed #2f5f8f;border-radius:14px;background:rgba(47,95,143,.08)";
+  document.body.appendChild(rand);
+  let klok = 0;
+  addEventListener("dragover", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    rand.style.display = "block";
+    clearTimeout(klok); klok = setTimeout(() => { rand.style.display = "none"; }, 400);
+  });
+  addEventListener("drop", e => {
+    rand.style.display = "none";
+    if (!metBestand(e) || e.defaultPrevented) return;            // een eigen sleepvak gaat voor
+    e.preventDefault();
+    geef(e.dataTransfer.files);
+  });
+  addEventListener("paste", e => {
+    const fotos = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith("image/"));
+    if (!fotos.length || e.defaultPrevented) return;
+    e.preventDefault();
+    geef(fotos);
+  });
+
+  // Doorsturen: de foto's staan even in IndexedDB "schilderflow-overdracht" (store "fotos"), onder een
+  // nummer dat in het adres meegaat (?handoff=<nummer>). Het andere gereedschap leest ze en wist ze.
+  const opslag = werk => new Promise((klaar, fout) => {
+    const open = indexedDB.open("schilderflow-overdracht", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+    open.onerror = () => fout(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction("fotos", "readwrite"), vraag = werk(tx.objectStore("fotos"));
+        tx.oncomplete = () => { db.close(); klaar(vraag.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fout(tx.error); };
+      } catch (e) { db.close(); fout(e); }
+    };
+  });
+  window.stuurNaar = async (adres, bestanden) => {
+    const nummer = Date.now(), lijst = [];
+    try {
+      for (const f of bestanden) lijst.push({ naam: f.name, type: f.type, data: await f.arrayBuffer() });
+      await opslag(fotos => {
+        fotos.delete(IDBKeyRange.upperBound(nummer - 600000));   // nooit opgehaald, ouder dan 10 minuten
+        return fotos.put(lijst, nummer);
+      });
+    } catch (e) { throw new Error("Doorsturen lukte niet. Sla de foto op en sleep hem in het andere gereedschap."); }
+    if (!window.open(adres + "?handoff=" + nummer, "_blank")) throw new Error("De browser hield het nieuwe tabblad tegen. Sta pop-ups toe en probeer het nog eens.");
+  };
+  const nummer = +new URLSearchParams(location.search).get("handoff");
+  if (nummer > 1) {
+    opslag(fotos => { const vraag = fotos.get(nummer); fotos.delete(nummer); return vraag; })
+      .then(lijst => { if (lijst) geef(lijst.map(f => new File([f.data], f.naam, { type: f.type }))); })
+      .catch(() => { /* geen opslag */ });
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* kan niet via file:// */ }
+  }
 })();
 </script>
 </body>
