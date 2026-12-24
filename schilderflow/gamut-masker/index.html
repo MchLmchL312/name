@@ -104,6 +104,8 @@
       <div class="swatches" id="mix"></div>
       <p class="hint" style="text-align:left">De hoekpunten: meng deze eerst, en maak alle andere kleuren alleen daaruit.
         Het midden is de neutrale kleur van dit masker.</p>
+      <p class="hint" style="text-align:left"><strong>Let op:</strong> dit is een kleurencirkel van licht. Tussen rood en
+        groen ligt hier geel, maar in verf wordt die menging bruin. Reken een menging na in de Kleurenmenger.</p>
 
       <h2 style="margin-top:18px">Palet binnen het masker</h2>
       <div class="palette" id="palette"></div>
@@ -151,7 +153,8 @@
         </p>
         <h4>De vormen</h4>
         <p>
-          Een <strong>driehoek</strong> geeft drie hoofdkleuren met hun mengingen. Een <strong>verschoven driehoek</strong>
+          De <strong>driehoek</strong> begint met geel, cyaan en magenta: daaruit mengt verf ook oranjerood, groen en
+          blauwpaars. Een <strong>verschoven driehoek</strong>
           ligt uit het midden, zodat één kleurfamilie overheerst. De <strong>atmosferische driehoek</strong> heeft één
           verzadigde punt en twee punten dicht bij grijs: denk aan mist, schemer of een kaarslichtscène. Een smalle
           <strong>complementaire</strong> vorm geeft twee tegenkleuren die elkaar in het midden neutraliseren. Het idee is
@@ -201,7 +204,7 @@
 
   /* ---------- Maskers (hoekpunten als [tint, verzadiging]) ---------- */
   const PRESETS = {
-    driehoek:      [[0, .85], [120, .85], [240, .85]],
+    driehoek:      [[60, .85], [180, .85], [300, .85]],   // geel, cyaan, magenta: daaruit mengt verf rood, groen en blauw
     verschoven:    [[20, .9], [85, .55], [250, .38]],
     atmosferisch:  [[215, .82], [40, .22], [330, .2]],
     complementair: [[30, .85], [120, .16], [210, .85], [300, .16]],
@@ -319,15 +322,33 @@
   const photo = document.getElementById("photo"), pctx = photo.getContext("2d", { willReadFrequently: true });
   let src = null, W = 0, H = 0, mode = "gamut";
 
+  const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
+  let meldTimer = 0;
+  function meldFout(tekst) {                  // korte melding onderin, zoals in de Foto-analyse
+    let el = document.getElementById("melding");
+    if (!el) {
+      if (!tekst) return;
+      el = document.createElement("p"); el.id = "melding"; el.setAttribute("role", "alert");
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;" +
+        "max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:12px 18px;background:#2b3340;color:#fff;" +
+        "border-radius:12px;font-size:.92rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.22)";
+      document.body.appendChild(el);
+    }
+    el.textContent = tekst; el.style.display = tekst ? "" : "none";
+    clearTimeout(meldTimer); meldTimer = setTimeout(() => { el.style.display = "none"; }, 9000);
+  }
   function loadFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { meldFout(FOTO_FOUT); return; }
     const fr = new FileReader();
     fr.onload = e => {
       const img = new Image();
       img.onload = () => {
+        meldFout("");
         const sc = Math.min(1, 640 / Math.max(img.width, img.height));
         W = Math.round(img.width * sc); H = Math.round(img.height * sc);
         photo.width = W; photo.height = H;
+        pctx.fillStyle = "#fff"; pctx.fillRect(0, 0, W, H);   // doorzichtige delen tellen als wit
         pctx.drawImage(img, 0, 0, W, H);
         src = pctx.getImageData(0, 0, W, H).data.slice();
         // steekproef voor de stipjes
@@ -343,10 +364,15 @@
         ["stat", "dots-lbl", "export"].forEach(id => document.getElementById(id).classList.remove("hidden"));
         update();
       };
+      img.onerror = () => meldFout(FOTO_FOUT);
       img.src = e.target.result;
     };
     fr.readAsDataURL(file);
   }
+
+  // grijs met dezelfde lichtheid (L*) als de kleur, zoals in heel Schilder Flow
+  const LIN = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  const grijs = (r, g, b) => { const Y = 0.2126 * LIN[r] + 0.7152 * LIN[g] + 0.0722 * LIN[b]; return 255 * (Y <= 0.0031308 ? 12.92 * Y : 1.055 * Math.pow(Y, 1 / 2.4) - 0.055); };
 
   function renderPhoto() {
     if (!src) return;
@@ -368,7 +394,7 @@
         const c = hsvToRgb(h2 + rot, v > 0 ? Math.min(1, c2 / v) : 0, v);
         d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
       } else {                                  // "buiten": binnen wordt grijs, buiten blijft kleur
-        if (inn) { const l = 0.299 * r + 0.587 * g + 0.114 * b; d[i] = d[i + 1] = d[i + 2] = l * .55 + 110; }
+        if (inn) { const l = grijs(r, g, b); d[i] = d[i + 1] = d[i + 2] = l * .55 + 110; }
         else { d[i] = r; d[i + 1] = g; d[i + 2] = b; }
       }
       d[i + 3] = 255;
@@ -401,7 +427,7 @@
     document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("active", x === b));
     mode = b.dataset.m; update();
   });
-  document.getElementById("file").addEventListener("change", e => loadFile(e.target.files[0]));
+  document.getElementById("file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; loadFile(f); });
   const drop = document.getElementById("drop");
   ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => e.preventDefault()));
   drop.addEventListener("drop", e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });

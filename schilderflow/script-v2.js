@@ -195,12 +195,20 @@
 
   function kMeansRGB(samples, k, iterations = 8) {
     k = Math.min(k, samples.length);
+    // vaste startwaarde: dezelfde foto en instellingen geven altijd hetzelfde resultaat
+    let zaad = 20261224;
+    const willekeurig = () => {
+      zaad = (zaad + 0x6D2B79F5) | 0;
+      let t = Math.imul(zaad ^ (zaad >>> 15), 1 | zaad);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
     const centroids = [samples[Math.floor(samples.length / 2)].slice()];
     while (centroids.length < k) {
       let bestIdx = 0, bestDist = -1;
       const tries = Math.min(samples.length, 500);
       for (let t = 0; t < tries; t++) {
-        const idx = Math.floor(Math.random() * samples.length);
+        const idx = Math.floor(willekeurig() * samples.length);
         let minD = Infinity;
         for (const c of centroids) { const d = dist2(samples[idx], c); if (d < minD) minD = d; }
         if (minD > bestDist) { bestDist = minD; bestIdx = idx; }
@@ -276,17 +284,33 @@
 
   /* ---------------------- Foto laden ---------------------- */
 
+  const melding = document.getElementById("melding");
+  let meldingTimer = 0;
+  function toonMelding(tekst) {
+    melding.textContent = tekst;
+    melding.classList.remove("hidden");
+    clearTimeout(meldingTimer);
+    meldingTimer = setTimeout(() => melding.classList.add("hidden"), 9000);
+  }
+  const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
+
   function handleFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    photoInput.value = "";                    // zo kun je hetzelfde bestand opnieuw kiezen
+    if (!file.type.startsWith("image/")) { toonMelding(FOTO_FOUT); return; }
     const reader = new FileReader();
     reader.onload = e => {
       const img = new Image();
+      img.onerror = () => toonMelding(FOTO_FOUT);
       img.onload = () => {
+        melding.classList.add("hidden");
         const scale = Math.min(1, MAX_DIM / Math.max(img.width, img.height));
         W = Math.max(1, Math.round(img.width * scale));
         H = Math.max(1, Math.round(img.height * scale));
         sourceCanvas.width = W;
         sourceCanvas.height = H;
+        sourceCtx.fillStyle = "#fff";         // doorzichtige delen (PNG) tellen als wit, niet als zwart
+        sourceCtx.fillRect(0, 0, W, H);
         sourceCtx.drawImage(img, 0, 0, W, H);
         srcData = sourceCtx.getImageData(0, 0, W, H).data;
         sourceFile = file;
@@ -295,6 +319,7 @@
         Object.keys(labCache).forEach(k => delete labCache[k]);
         valueState.dirty = true;
         selectedLevels.clear();
+        satSelected.clear();
 
         thumb.src = sourceCanvas.toDataURL("image/jpeg", 0.85);
         uploadSection.classList.add("hidden");
@@ -440,6 +465,15 @@
     dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove("drag-over"); }));
   dropzone.addEventListener("drop", e => {
     if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  /* Buiten het vak (bijvoorbeeld als er al een foto open staat): ook laden.
+     Zonder preventDefault opent Chrome de foto zelf en is de app weg. */
+  const metBestand = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  document.addEventListener("dragover", e => { if (metBestand(e)) e.preventDefault(); });
+  document.addEventListener("drop", e => {
+    if (!metBestand(e)) return;
+    e.preventDefault();
+    if (!dropzone.contains(e.target)) handleFile(e.dataTransfer.files[0]);
   });
 
   /* ---------------------- Tabs ---------------------- */

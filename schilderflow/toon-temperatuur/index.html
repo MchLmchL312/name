@@ -544,19 +544,38 @@
       img.src = VOORBEELD_FOTO;
     }
 
+    const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
+    let meldTimer = 0;
+    function meldFout(tekst) {                  // korte melding onderin, zoals in de Foto-analyse
+      let el = document.getElementById("melding");
+      if (!el) {
+        if (!tekst) return;
+        el = document.createElement("p"); el.id = "melding"; el.setAttribute("role", "alert");
+        el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;" +
+          "max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:12px 18px;background:#2b3340;color:#fff;" +
+          "border-radius:12px;font-size:.92rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.22)";
+        document.body.appendChild(el);
+      }
+      el.textContent = tekst; el.style.display = tekst ? "" : "none";
+      clearTimeout(meldTimer); meldTimer = setTimeout(() => { el.style.display = "none"; }, 9000);
+    }
+
     function loadImage(file) {
       const reader = new FileReader();
       reader.onload = event => {
         const img = new Image();
         img.onload = () => {
+          meldFout("");
           canvasMaatVoor(img);
           originalCanvas.width = canvas.width;
           originalCanvas.height = canvas.height;
-          originalCtx.clearRect(0, 0, canvas.width, canvas.height);
+          originalCtx.fillStyle = "#fff";   // doorzichtige delen tellen als wit
+          originalCtx.fillRect(0, 0, canvas.width, canvas.height);
           originalCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
           berekenFotoSchaal();
           renderCanvas();
         };
+        img.onerror = () => meldFout(FOTO_FOUT);
         img.src = event.target.result;
       };
       reader.readAsDataURL(file);
@@ -649,6 +668,7 @@
 
     fileInput.addEventListener("change", event => {
       const [file] = event.target.files;
+      event.target.value = "";
       if (file) {
         loadImage(file);
       }

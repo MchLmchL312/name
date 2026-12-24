@@ -247,14 +247,13 @@
                 row.innerHTML = `
                 <input type="color" id="c${i}" value="${item.c}">
                 <input type="range" id="w${i}" min="0" max="100" value="${item.w}">
-                <span class="pct" id="p${i}">${item.w}%</span>
+                <span class="pct" id="p${i}"></span>
             `;
                 colorList.appendChild(row);
 
                 // Events
                 const cInput = row.querySelector(`#c${i}`);
                 const wInput = row.querySelector(`#w${i}`);
-                const pSpan = row.querySelector(`#p${i}`);
 
                 cInput.addEventListener('input', (e) => {
                     colors[i].c = e.target.value;
@@ -263,10 +262,12 @@
                 wInput.addEventListener('input', (e) => {
                     const val = parseInt(e.target.value);
                     colors[i].w = val;
-                    pSpan.textContent = val + '%';
+                    toonAandelen();
                     scheduleDraw();
                 });
             });
+
+            toonAandelen();
 
             // Global Settings Events
             document.getElementById('pixelSize').addEventListener('input', scheduleDraw);
@@ -283,6 +284,14 @@
             // Initial
             fitCanvas();
             draw(true);
+        }
+
+        // Het echte aandeel in het patroon: schuif gedeeld door de som van alle schuiven
+        function toonAandelen() {
+            const som = colors.reduce((s, c) => s + c.w, 0);
+            colors.forEach((c, i) => {
+                document.getElementById(`p${i}`).textContent = (som ? Math.round(c.w / som * 100) : 0) + '%';
+            });
         }
 
         function fitCanvas() {

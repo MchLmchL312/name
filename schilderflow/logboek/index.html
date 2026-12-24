@@ -489,6 +489,17 @@
     renderList();
   });
 
+  /* Wat je typt in het invulvak van het dagboek blijft per werk staan tot je op
+     "Toevoegen" klikt, ook als je naar een ander tabblad of ander werk gaat. */
+  const concepten = new Map();                // werk-id -> { datum, soort, stap, tekst, fotos }
+  function concept(w) {
+    if (!concepten.has(w.id)) concepten.set(w.id, { datum: "", soort: "stadium", stap: "", tekst: "", fotos: [] });
+    return concepten.get(w.id);
+  }
+  window.addEventListener("beforeunload", e => {
+    if ([...concepten.values()].some(c => c.tekst.trim() || c.fotos.length)) { e.preventDefault(); e.returnValue = ""; }
+  });
+
   function select(id) {
     current = id; picked = []; pending = [];
     remember(); renderList(); renderDetail();
@@ -919,13 +930,14 @@
 
   /* ---------------- dagboek ---------------- */
   function renderDiary() {
-    const w = cur();
+    const w = cur(), c = concept(w);
+    pending = c.fotos;
     const stepOpts = w.plan.stappen.filter(s => s.tekst.trim()).map((s, i) => `<option value="${s.id}">${i + 1}. ${esc(s.tekst)}</option>`).join("");
     $("pane").innerHTML = `
       <div class="new-entry" id="ne">
         <div class="ne-row">
-          <input type="date" id="ne-datum" value="${today()}">
-          <span class="seg" id="ne-soort">${Object.keys(SOORT).map((k, i) => `<button data-s="${k}" class="${i === 0 ? "active" : ""}">${SOORT[k][0]}</button>`).join("")}</span>
+          <input type="date" id="ne-datum" value="${c.datum || today()}">
+          <span class="seg" id="ne-soort">${Object.keys(SOORT).map(k => `<button data-s="${k}" class="${k === c.soort ? "active" : ""}">${SOORT[k][0]}</button>`).join("")}</span>
           ${stepOpts ? `<select id="ne-stap"><option value="">bij stap… (optioneel)</option>${stepOpts}</select>` : ""}
         </div>
         <textarea id="ne-tekst" placeholder="Wat heb je vandaag gedaan? Welke kleuren, welk medium, wat werkte en wat niet — en wat is de volgende stap?"></textarea>
@@ -938,10 +950,15 @@
         </div>
       </div>
       <div class="timeline" id="tl"></div>`;
-    let soort = "stadium";
+    $("ne-tekst").value = c.tekst;
+    if ($("ne-stap")) $("ne-stap").value = c.stap;
+    $("ne").addEventListener("input", () => {
+      c.tekst = $("ne-tekst").value; c.datum = $("ne-datum").value;
+      if ($("ne-stap")) c.stap = $("ne-stap").value;
+    });
     $("ne-soort").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      soort = b.dataset.s;
+      c.soort = b.dataset.s;
       $("ne-soort").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
     });
     $("ne-file").addEventListener("change", async e => { await addPending(e.target.files); e.target.value = ""; });
@@ -953,9 +970,9 @@
       const tekst = $("ne-tekst").value.trim();
       if (!tekst && !pending.length) { $("ne-tekst").focus(); return; }
       const st = $("ne-stap");
-      w.entries.push({ id: uid(), datum: $("ne-datum").value || today(), soort, stapId: st ? st.value : "", tekst, fotos: pending });
-      if (w.status === "idee" && soort === "stadium") w.status = "bezig";
-      pending = []; touch(w, true);
+      w.entries.push({ id: uid(), datum: $("ne-datum").value || today(), soort: c.soort, stapId: st ? st.value : "", tekst, fotos: pending });
+      if (w.status === "idee" && c.soort === "stadium") w.status = "bezig";
+      concepten.delete(w.id); pending = []; touch(w, true);
       renderDetail();
     });
     renderPending();
@@ -965,7 +982,8 @@
     const imgs = [...files].filter(f => f.type.startsWith("image/"));
     if (!imgs.length) return;
     setStatus("Foto's verkleinen…");
-    for (const f of imgs) { const r = await readImage(f); if (r) pending.push(r); }
+    const doel = pending;                     // ook goed als je intussen een ander werk opent
+    for (const f of imgs) { const r = await readImage(f); if (r) doel.push(r); }
     setStatus("");
     renderPending();
   }

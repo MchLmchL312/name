@@ -276,6 +276,14 @@
             background: #1a1a1a;
         }
 
+        /* Telefoon: de pagina scrolt, de beelden staan op volle breedte onder elkaar */
+        @media (max-width: 767px) {
+            body { overflow: auto; height: auto; }
+            .app-container { height: auto; min-height: 100vh; }
+            .canvas-container { flex: none; }
+            canvas { max-height: none; height: auto; }
+        }
+
         /* Desktop layout */
         @media (min-width: 768px) {
             .app-container {
@@ -407,6 +415,7 @@
         const midWidthSlider = document.getElementById("midWidth");
         const midWidthValue = document.getElementById("midWidthValue");
         const midWidthGroup = document.getElementById("midWidthGroup");
+        const WERKMAAT = 900;       // langste zijde in pixels
         const MIN_VORM = 0.005;
         /* Grijswaarde = lichtheid L* (0-100), zoals in de andere onderdelen van
            Schilder Flow. */
@@ -458,25 +467,14 @@
         }
 
         function drawImageToCanvas(image, canvas, ctx) {
-            // Safari fix: use window dimensions instead of container dimensions
-            const isMobile = window.innerWidth < 768;
-            let maxWidth, maxHeight;
-
-            if (isMobile) {
-                // Mobile: full width, half height
-                maxWidth = window.innerWidth - 64;
-                maxHeight = (window.innerHeight - 200) / 2;
-            } else {
-                // Desktop: half width (sidebar takes 320px), full height minus header
-                maxWidth = (window.innerWidth - 320 - 64) / 2;
-                maxHeight = window.innerHeight - 120;
-            }
-
-            const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
+            // Vaste werkmaat: de uitkomst en de download hangen niet af van het venster.
+            // De CSS schaalt het beeld passend op het scherm.
+            const scale = Math.min(WERKMAAT / Math.max(image.width, image.height), 1);
             const width = Math.round(image.width * scale);
             const height = Math.round(image.height * scale);
             setCanvasSize(canvas, width, height);
-            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "#fff";   // doorzichtige delen tellen als wit
+            ctx.fillRect(0, 0, width, height);
             ctx.drawImage(image, 0, 0, width, height);
         }
 
@@ -616,7 +614,7 @@
                 };
                 img.onerror = (err) => {
                     console.error("Image load error:", err);
-                    alert("Fout bij laden van afbeelding");
+                    alert("Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.");
                 };
                 img.src = e.target.result;
             };

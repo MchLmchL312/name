@@ -172,6 +172,21 @@
   const MAX = 640;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const $ = id => document.getElementById(id);
+  const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
+  let meldTimer = 0;
+  function meldFout(tekst) {                  // korte melding onderin, zoals in de Foto-analyse
+    let el = document.getElementById("melding");
+    if (!el) {
+      if (!tekst) return;
+      el = document.createElement("p"); el.id = "melding"; el.setAttribute("role", "alert");
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;" +
+        "max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:12px 18px;background:#2b3340;color:#fff;" +
+        "border-radius:12px;font-size:.92rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.22)";
+      document.body.appendChild(el);
+    }
+    el.textContent = tekst; el.style.display = tekst ? "" : "none";
+    clearTimeout(meldTimer); meldTimer = setTimeout(() => { el.style.display = "none"; }, 9000);
+  }
 
   /* ---------------- kleurrekenwerk ---------------- */
   const LIN = new Float32Array(256);
@@ -218,6 +233,9 @@
   let levelIdx = null, levelL = [];           // tooniveau per pixel en de L* per niveau
   let clusters = null, clusterK = 0;
   const undoStack = [];
+  let vuil = false;                           // true: regio's gewijzigd sinds laden of opslaan
+  const magWeg = () => !vuil || confirm("Je regio's zijn nog niet als project opgeslagen. Toch doorgaan?");
+  window.addEventListener("beforeunload", e => { if (vuil) { e.preventDefault(); e.returnValue = ""; } });
 
   const edit = $("edit"), res = $("result"), ectx = edit.getContext("2d"), rctx = res.getContext("2d");
 
@@ -225,20 +243,24 @@
   function loadURL(url, then) {
     const img = new Image();
     img.onload = () => {
+      meldFout("");
       const sc = Math.min(1, MAX / Math.max(img.width, img.height));
       W = Math.round(img.width * sc); H = Math.round(img.height * sc);
       edit.width = res.width = W; edit.height = res.height = H;
       const c = document.createElement("canvas"); c.width = W; c.height = H;
       const cx = c.getContext("2d", { willReadFrequently: true });
+      cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H);   // doorzichtige delen tellen als wit
       cx.drawImage(img, 0, 0, W, H);
       src = cx.getImageData(0, 0, W, H).data.slice();
       photoURL = url;
       prepare();
       label = new Int8Array(W * H).fill(-1);
       undoStack.length = 0;
+      vuil = false;
       if (then) then();
       computeLevels(); clusters = null; ensureClusters(); renderAll();
     };
+    img.onerror = () => meldFout(FOTO_FOUT);
     img.src = url;
   }
   function prepare() {
@@ -309,7 +331,7 @@
   }
 
   /* ---------------- selecteren ---------------- */
-  function pushUndo() { undoStack.push(label.slice()); if (undoStack.length > 25) undoStack.shift(); }
+  function pushUndo() { vuil = true; undoStack.push(label.slice()); if (undoStack.length > 25) undoStack.shift(); }
   function floodFill(seed, test) {             // 4-verbonden, geeft lijst pixels
     const n = W * H, seen = new Uint8Array(n), stack = [seed], out = [];
     seen[seed] = 1;
@@ -433,10 +455,11 @@
       const el = document.createElement("div");
       el.className = "region" + (j === active ? " active" : "");
       el.innerHTML = `<input type="radio" name="reg" ${j === active ? "checked" : ""}>
-        <input type="color" value="${r.color}" title="Kleur">
-        <input type="text" value="${r.name}" title="Naam">
-        <input type="range" min="0" max="6" value="${r.k}" title="Kleurkracht">`;
+        <input type="color" title="Kleur">
+        <input type="text" title="Naam">
+        <input type="range" min="0" max="6" title="Kleurkracht">`;
       const [radio, col, txt, rng] = el.querySelectorAll("input");
+      col.value = r.color; txt.value = r.name; rng.value = r.k;   // als waarde: een naam met " of < blijft heel
       const pick = () => { active = j; buildRegions(); renderAll(); };
       el.addEventListener("click", e => { if (e.target === el || e.target === radio) pick(); });
       radio.addEventListener("change", pick);
@@ -449,9 +472,9 @@
         });
         renderAll();
       });
-      col.addEventListener("input", () => { r.color = col.value; renderAll(); });
-      txt.addEventListener("input", () => { r.name = txt.value; renderAll(); });
-      rng.addEventListener("input", () => { r.k = +rng.value; renderAll(); });
+      col.addEventListener("input", () => { r.color = col.value; vuil = true; renderAll(); });
+      txt.addEventListener("input", () => { r.name = txt.value; vuil = true; renderAll(); });
+      rng.addEventListener("input", () => { r.k = +rng.value; vuil = true; renderAll(); });
       box.appendChild(el);
     });
   }
@@ -459,7 +482,7 @@
     if (regions.length >= 12) return;
     const pal = ["#3f6fb5", "#6a8f3a", "#c98a1a", "#7b4aa0", "#2f8f86", "#a0522d"];
     regions.push({ name: "Regio " + (regions.length + 1), color: pal[regions.length % pal.length], k: 3 });
-    active = regions.length - 1; buildRegions(); renderAll();
+    vuil = true; active = regions.length - 1; buildRegions(); renderAll();
   });
   $("clear-region").addEventListener("click", () => { if (!label) return; pushUndo(); for (let p = 0; p < label.length; p++) if (label[p] === active) label[p] = -1; renderAll(); });
   $("clear-all").addEventListener("click", () => { if (!label) return; pushUndo(); label.fill(-1); renderAll(); });
@@ -508,8 +531,8 @@
   edit.addEventListener("pointerup", endDrag); edit.addEventListener("pointercancel", endDrag);
 
   // foto, project, export
-  $("file").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = ev => loadURL(ev.target.result); fr.readAsDataURL(f); });
-  $("demo").addEventListener("click", () => loadURL(DEMO));
+  $("file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f || !magWeg()) return; const fr = new FileReader(); fr.onload = ev => loadURL(ev.target.result); fr.readAsDataURL(f); });
+  $("demo").addEventListener("click", () => { if (magWeg()) loadURL(DEMO); });
   $("export").addEventListener("click", () => res.toBlob(b => download(b, "glacis-per-regio.png"), "image/png"));
   function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href); }
   function rle(arr) { const out = []; let v = arr[0], c = 0; for (const x of arr) { if (x === v) c++; else { out.push(v, c); v = x; c = 1; } } out.push(v, c); return out; }
@@ -518,19 +541,40 @@
     if (!src) return;
     const data = { app: "glacis-per-regio", versie: 1, W, H, photo: photoURL, regions, levels: +$("levels").value, lift: +$("lift").value, method, label: rle(label) };
     download(new Blob([JSON.stringify(data)], { type: "application/json" }), "glacis-per-regio-project.json");
+    vuil = false;
   });
+  // Eerst alles controleren, dan pas vervangen: een vreemd bestand laat je werk met rust.
+  function geldigProject(d) {
+    const heel = v => Number.isInteger(v);
+    if (!d || typeof d !== "object" || (d.app && d.app !== "glacis-per-regio")) return false;
+    if (!Array.isArray(d.regions) || d.regions.length < 1 || d.regions.length > 12) return false;
+    if (!d.regions.every(r => r && typeof r.name === "string" && /^#[0-9a-f]{6}$/i.test(r.color) && heel(r.k) && r.k >= 0 && r.k <= 6)) return false;
+    if (typeof d.photo !== "string" || !/^data:image\//.test(d.photo)) return false;
+    if (!heel(d.W) || !heel(d.H) || !Array.isArray(d.label) || d.label.length % 2) return false;
+    let som = 0;
+    for (let i = 0; i < d.label.length; i += 2) {
+      if (!heel(d.label[i]) || d.label[i] < -1 || d.label[i] >= d.regions.length || !heel(d.label[i + 1]) || d.label[i + 1] < 0) return false;
+      som += d.label[i + 1];
+    }
+    return som === d.W * d.H;
+  }
   $("load").addEventListener("change", e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     const fr = new FileReader();
     fr.onload = ev => {
-      try {
-        const d = JSON.parse(ev.target.result);
-        regions = d.regions; active = 0; method = d.method || "tint";
-        $("levels").value = d.levels; $("levels-val").textContent = d.levels; $("lift").value = d.lift; $("lift-val").textContent = d.lift;
+      let d = null;
+      try { d = JSON.parse(ev.target.result); } catch (err) {}
+      if (!geldigProject(d)) { meldFout("Dit is geen project van Glacis per regio. Er is niets veranderd."); return; }
+      if (!magWeg()) return;
+      loadURL(d.photo, () => {
+        regions = d.regions; active = 0; method = d.method === "glacis" ? "glacis" : "tint";
+        if (d.levels) $("levels").value = d.levels; if (Number.isFinite(d.lift)) $("lift").value = d.lift;
+        $("levels-val").textContent = $("levels").value; $("lift-val").textContent = $("lift").value;
         $("method").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.m === method));
         buildRegions();
-        loadURL(d.photo, () => { if (d.W === W && d.H === H) label = unrle(d.label, W * H); });
-      } catch (err) { $("status").textContent = "Dit projectbestand kon niet worden gelezen."; }
+        if (d.W === W && d.H === H) label = unrle(d.label, W * H);
+        else meldFout("De foto is geopend, maar de regio's passen er niet op.");
+      });
     };
     fr.readAsText(f);
   });

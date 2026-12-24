@@ -65,6 +65,8 @@
   .empty { padding: 40px 20px; text-align: center; color: var(--ink-soft); }
   .hidden { display: none !important; }
   .print-only { display: none; }
+  .uitslag { grid-column: 1 / -1; }
+  .uitslag h2, .uitslag h3 { margin: 0 0 6px; } .uitslag h3 { margin-top: 14px; font-size: 1rem; } .uitslag p { margin: 0 0 8px; line-height: 1.5; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
   @media print {
     body { background: #fff; }
@@ -73,6 +75,7 @@
     .card { border: none; padding: 0; }
     #step-card { display: none; }
     .print-only { display: block; }
+    .uitslag-kop { display: none; }
   }
 </style>
 </head>
@@ -94,7 +97,7 @@
       <label class="up" for="f-mine"><img id="t-mine" alt=""><div><b>Mijn schilderij</b><span>foto van je doek, recht van voren</span></div></label>
       <input type="file" id="f-mine" accept="image/*" hidden>
     </div>
-    <div class="btns"><button class="btn ghost" id="demo">Voorbeeld laden</button></div>
+    <div class="btns"><button class="btn ghost" id="demo">Voorbeeld laden</button><button class="btn ghost" id="reset">Opnieuw beginnen</button></div>
 
     <h2 style="margin-top:16px">Schilderspiramide</h2>
     <svg id="pyr" viewBox="0 0 280 230" aria-label="Schilderspiramide"></svg>
@@ -137,6 +140,21 @@
   const MAX = 480;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const $ = id => document.getElementById(id);
+  const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
+  let meldTimer = 0;
+  function meldFout(tekst) {                  // korte melding onderin, zoals in de Foto-analyse
+    let el = document.getElementById("melding");
+    if (!el) {
+      if (!tekst) return;
+      el = document.createElement("p"); el.id = "melding"; el.setAttribute("role", "alert");
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;" +
+        "max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:12px 18px;background:#2b3340;color:#fff;" +
+        "border-radius:12px;font-size:.92rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.22)";
+      document.body.appendChild(el);
+    }
+    el.textContent = tekst; el.style.display = tekst ? "" : "none";
+    clearTimeout(meldTimer); meldTimer = setTimeout(() => { el.style.display = "none"; }, 9000);
+  }
 
   /* ---------------- kleurrekenwerk ---------------- */
   const LIN = new Float32Array(256);
@@ -193,12 +211,15 @@
     const cv = document.createElement("canvas");
     if (w) { cv.width = w; cv.height = h; }
     else { const s = Math.min(1, maxSide / Math.max(source.width, source.height)); cv.width = Math.round(source.width * s); cv.height = Math.round(source.height * s); }
-    cv.getContext("2d").drawImage(source, 0, 0, cv.width, cv.height);
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);   // doorzichtige delen tellen als wit
+    ctx.drawImage(source, 0, 0, cv.width, cv.height);
     return cv;
   }
   function loadInto(which, url, done) {
     const im = new Image();
     im.onload = () => {
+      meldFout("");
       img[which] = fromCanvas(scaled(im, MAX));
       img[which].el = im;
       $("t-" + which).src = url;
@@ -206,6 +227,7 @@
       if (done) done();
       update();
     };
+    im.onerror = () => meldFout(FOTO_FOUT);
     im.src = url;
   }
   function rebuildPair() {
@@ -252,13 +274,14 @@
       "zodat een verschil in belichting niet meetelt.";
   }
   ["ref", "mine"].forEach(w => $("f-" + w).addEventListener("change", e => {
-    const f = e.target.files[0]; if (!f) return;
-    const fr = new FileReader(); fr.onload = ev => loadInto(w, ev.target.result); fr.readAsDataURL(f);
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const fr = new FileReader(); fr.onload = ev => loadInto(w, ev.target.result, bewaarFotos); fr.readAsDataURL(f);
   }));
 
   // Voorbeeld: de Vermeer, en een nagemaakte "cursistversie" met typische fouten:
   // schaduwen te licht, randen te zacht, kleur te warm en te fel, gezicht iets verschoven.
   $("demo").addEventListener("click", () => {
+    if ((img.ref || img.mine) && !confirm("Het voorbeeld komt in de plaats van je foto's. Doorgaan?")) return;
     loadInto("ref", DEMO, () => {
       const r = img.ref, cv = document.createElement("canvas"); cv.width = r.W; cv.height = r.H;
       const ctx = cv.getContext("2d");
@@ -272,7 +295,7 @@
         d[i] = clamp(d[i] * 1.08 + 6, 0, 255); d[i + 2] = clamp(d[i + 2] * 0.9, 0, 255);                               // warmer
       }
       ctx.putImageData(id, 0, 0);
-      loadInto("mine", cv.toDataURL("image/jpeg", 0.9));
+      loadInto("mine", cv.toDataURL("image/jpeg", 0.9), bewaarFotos);
     });
   });
 
@@ -447,12 +470,15 @@
   }
 
   function update() {
+    bewaar();
     const has = !!img.mine;
     $("no-img").classList.toggle("hidden", has);
     $("step").classList.toggle("hidden", !has);
     drawPyramid();
     if (!has) return;
-    const L = LAYERS[state.layer], view = state.view[L.key], tog = {};
+    const L = LAYERS[state.layer], tog = {};
+    // zonder referentie bestaat de verschilkaart niet; de keuze blijft bewaard voor als er een referentie komt
+    const view = state.view[L.key] === "diff" && !img.ref ? "notan" : state.view[L.key];
     L.toggles.forEach(([k]) => tog[k] = !!state.tog[k]);
     $("s-title").textContent = `${L.nr} · ${L.title}`;
     $("s-sub").textContent = L.sub;
@@ -522,7 +548,41 @@
     $("explain").innerHTML = ex;
   }
 
+  /* ---------------- bewaren in deze browser ---------------- */
+  const OPSLAG = "sf-piramide-check", OPSLAG_FOTO = "sf-piramide-fotos";
+  function bewaar() {
+    try { localStorage.setItem(OPSLAG, JSON.stringify(state)); } catch (e) { /* geheugen vol of geblokkeerd */ }
+  }
+  function bewaarFotos() {                     // op werkformaat: klein genoeg, en genoeg voor de analyse
+    const f = {};
+    ["ref", "mine"].forEach(w => { if (img[w]) f[w] = scaled(img[w].el, MAX).toDataURL("image/jpeg", 0.92); });
+    try { localStorage.setItem(OPSLAG_FOTO, JSON.stringify(f)); }
+    catch (e) { try { localStorage.removeItem(OPSLAG_FOTO); } catch (x) {} }
+  }
+  function herstel() {
+    let d = null, f = null;
+    try { d = JSON.parse(localStorage.getItem(OPSLAG)); f = JSON.parse(localStorage.getItem(OPSLAG_FOTO)); } catch (e) {}
+    if (d && typeof d === "object") {
+      const view = d.view || {}, verdict = d.verdict || {}, note = d.note || {}, tog = d.tog || {};
+      if (LAYERS[d.layer]) state.layer = d.layer;
+      LAYERS.forEach(L => {
+        if (L.views.some(v => v[0] === view[L.key])) state.view[L.key] = view[L.key];
+        if (COLORS[verdict[L.key]]) state.verdict[L.key] = verdict[L.key];
+        if (typeof note[L.key] === "string") state.note[L.key] = note[L.key];
+        L.toggles.forEach(([k]) => { if (typeof tog[k] === "boolean") state.tog[k] = tog[k]; });
+      });
+    }
+    ["ref", "mine"].forEach(w => { if (f && /^data:image\//.test(f[w] || "")) loadInto(w, f[w]); });
+  }
+  $("reset").addEventListener("click", () => {
+    if (!confirm("Foto's, oordelen en notities wissen en opnieuw beginnen?")) return;
+    ["ref", "mine"].forEach(w => { img[w] = null; $("t-" + w).removeAttribute("src"); });
+    state.layer = 0; state.verdict = {}; state.note = {}; uitslag = false;
+    bewaarFotos(); rebuildPair(); update();
+  });
+
   /* ---------------- piramide en diagnose ---------------- */
+  let uitslag = false;                         // true na "Klaar" op de bovenste laag
   const COLORS = { ok: "#3f8f5a", maybe: "#e0a13a", bad: "#c8414b" };
   function drawPyramid() {
     const svg = $("pyr"), H = 42, gap = 4, top = 6, Wb = 272, Wt = 110;
@@ -537,7 +597,7 @@
             <text x="140" y="${y + H / 2 + 4.5}" text-anchor="middle" ${v ? 'style="fill:#fff"' : ""}>${L.nr} · ${L.title}</text></g>`;
     });
     svg.innerHTML = s;
-    svg.querySelectorAll(".layer").forEach(g => g.addEventListener("click", () => { state.layer = +g.dataset.i; update(); }));
+    svg.querySelectorAll(".layer").forEach(g => g.addEventListener("click", () => { state.layer = +g.dataset.i; uitslag = false; update(); }));
     // diagnose: de laagste laag die niet overtuigt
     const firstNotOk = LAYERS.find(L => state.verdict[L.key] && state.verdict[L.key] !== "ok");
     const done = LAYERS.filter(L => state.verdict[L.key]).length;
@@ -551,8 +611,12 @@
     } else if (done < LAYERS.length) msg = `Tot nu toe overtuigen alle beoordeelde lagen (${done} van ${LAYERS.length}). Ga verder naar boven.`;
     else msg = "<b>Alle lagen overtuigen.</b> Tijd voor de laatste accenten — of om op tijd te stoppen.";
     $("diag").innerHTML = msg;
-    // printversie
-    $("print-notes").innerHTML = "<h3>Notities per laag</h3>" + LAYERS.map(L => {
+    // uitslag na "Klaar", en altijd in de printversie
+    const open = LAYERS.filter(L => !state.verdict[L.key]).map(L => L.nr);
+    $("print-notes").className = uitslag ? "card uitslag" : "print-only";
+    $("print-notes").innerHTML = `<div class="uitslag-kop"><h2>Uitslag</h2><p>${msg}</p>` +
+      (done && open.length ? `<p>Nog niet beoordeeld: laag ${open.join(", ")}.</p>` : "") + "</div>" +
+      "<h3>Notities per laag</h3>" + LAYERS.map(L => {
       const v = state.verdict[L.key], lbl = v === "ok" ? "overtuigt" : v === "maybe" ? "twijfel" : v === "bad" ? "werkt niet" : "niet beoordeeld";
       return `<p><b>${L.nr} · ${L.title}</b> — ${lbl}${state.note[L.key] ? "<br>" + state.note[L.key].replace(/</g, "&lt;") : ""}</p>`;
     }).join("");
@@ -563,11 +627,15 @@
     state.verdict[k] = state.verdict[k] === b.dataset.v ? undefined : b.dataset.v;
     update();
   }));
-  $("note").addEventListener("input", () => { state.note[LAYERS[state.layer].key] = $("note").value; drawPyramid(); });
-  $("prev").addEventListener("click", () => { if (state.layer > 0) { state.layer--; update(); } });
-  $("next").addEventListener("click", () => { if (state.layer < LAYERS.length - 1) { state.layer++; update(); } else drawPyramid(); });
+  $("note").addEventListener("input", () => { state.note[LAYERS[state.layer].key] = $("note").value; bewaar(); drawPyramid(); });
+  $("prev").addEventListener("click", () => { if (state.layer > 0) { state.layer--; uitslag = false; update(); } });
+  $("next").addEventListener("click", () => {
+    if (state.layer < LAYERS.length - 1) { state.layer++; update(); }
+    else { uitslag = true; drawPyramid(); $("print-notes").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  });
   $("print").addEventListener("click", () => window.print());
 
+  herstel();
   update();
 })();
 </script>

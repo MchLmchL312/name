@@ -278,6 +278,20 @@
     transform-origin: 0 50%;
   }
 
+  .probe.vast {
+    border-color: #ffd166;
+  }
+
+  .pinNote {
+    font-weight: 400;
+  }
+
+  @media (hover: none) {
+    .pinNote {
+      display: none;
+    }
+  }
+
   .touchPoint {
     position: absolute;
     z-index: 2;
@@ -625,7 +639,7 @@
       <aside>
         <div class="readout">
           <div class="panel primary">
-            <div class="label">Grijswaarde</div>
+            <div class="label">Grijswaarde <span class="pinNote" id="pinNote"></span></div>
             <div class="percent"><span id="grayPercent">--</span><small>%</small></div>
           </div>
 
@@ -672,6 +686,7 @@
   const probeStick = document.getElementById("probeStick");
   const touchPoint = document.getElementById("touchPoint");
   const probe = document.getElementById("probe");
+  const pinNote = document.getElementById("pinNote");
   const grayPercent = document.getElementById("grayPercent");
   const toneMarker = document.getElementById("toneMarker");
   const swatch = document.getElementById("swatch");
@@ -682,6 +697,7 @@
   const compactControls = window.matchMedia("(max-width: 480px)");
   const TOUCH_SAMPLE_OFFSET = 76;
   const LIVE_MAX_SIDE = 720;
+  const PHOTO_ERROR = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
 
   let hasImage = false;
   let isMonochrome = false;
@@ -690,6 +706,8 @@
   let liveFrameId = null;
   let lastPoint = null;
   let activePointerId = null;
+  let isPinned = false;       // muis: een klik zet de meting vast, nog een klik laat hem los
+  let dragStart = null;
 
   /* Grijswaarde = lichtheid L* (CIE Lab, 0-100), zoals in heel Schilder Flow. */
   const LIN = new Float32Array(256);
@@ -718,7 +736,13 @@
       sampleAtCenter();
       return;
     }
-    if (lastPoint) sampleAt(lastPoint.clientX, lastPoint.clientY, lastPoint.guidePoint);
+    sampleAgain();
+  }
+
+  function setPinned(pinned) {
+    isPinned = pinned;
+    probe.classList.toggle("vast", pinned);
+    pinNote.textContent = !hasImage || isLive ? "" : pinned ? "· vast, klik om los te laten" : "· klik om vast te zetten";
   }
 
   function updateLiveButton() {
@@ -762,6 +786,7 @@
     probe.style.display = "none";
     hideProbeGuide();
     lastPoint = null;
+    setPinned(false);
   }
 
   function stopLiveCamera() {
@@ -873,7 +898,7 @@
     ctx.drawImage(originalCanvas, 0, 0);
     if (isMonochrome) applyMonochrome();
 
-    if (lastPoint) sampleAt(lastPoint.clientX, lastPoint.clientY, lastPoint.guidePoint);
+    sampleAgain();
   }
 
   function drawLiveFrame() {
@@ -949,7 +974,7 @@
       cameraVideo.pause();
       cameraVideo.srcObject = null;
       isLive = false;
-      setError("Live camera kon niet starten. Controleer cameratoegang in Safari.");
+      setError("Live camera kon niet starten. Geef deze pagina in je browser toegang tot de camera.");
       updateControlLabels();
     }
   }
@@ -957,7 +982,7 @@
   function drawImage(file) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setError("Kies een geldig afbeeldingsbestand.");
+      setError(PHOTO_ERROR);
       return;
     }
 
@@ -995,7 +1020,7 @@
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      setError("Deze afbeelding kon niet worden geladen.");
+      setError(PHOTO_ERROR);
     };
 
     img.src = objectUrl;
@@ -1105,7 +1130,13 @@
     probe.style.display = "block";
     updateProbeGuide(rect, displayX, displayY, guidePoint);
 
-    lastPoint = { clientX, clientY, guidePoint };
+    lastPoint = { x: cx / canvas.width, y: cy / canvas.height, guidePoint };
+  }
+
+  function sampleAgain() {     // zelfde plek in het beeld, ook na scrollen of een ander vensterformaat
+    if (!lastPoint) return;
+    const rect = canvas.getBoundingClientRect();
+    sampleAt(rect.left + lastPoint.x * rect.width, rect.top + lastPoint.y * rect.height, lastPoint.guidePoint);
   }
 
   function sampleAtCenter() {
@@ -1125,7 +1156,9 @@
   }
 
   function handleFileInput(event) {
-    drawImage(event.target.files[0]);
+    const file = event.target.files[0];
+    event.target.value = "";
+    drawImage(file);
   }
 
   photoInput.addEventListener("change", handleFileInput);
@@ -1144,16 +1177,23 @@
   canvas.addEventListener("pointerdown", (event) => {
     activePointerId = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
+    dragStart = { x: event.clientX, y: event.clientY, wasPinned: isPinned };
+    if (isPinned) setPinned(false);
     sampleFromPointer(event);
   });
 
   canvas.addEventListener("pointermove", (event) => {
+    if (isPinned && activePointerId === null) return;
     if (event.pointerType === "mouse" || event.pointerId === activePointerId) {
       sampleFromPointer(event);
     }
   });
 
   canvas.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse" && event.pointerId === activePointerId && dragStart) {
+      const dragged = Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) > 4;
+      if (!isLive && (!dragStart.wasPinned || dragged)) setPinned(true);
+    }
     if (event.pointerId === activePointerId) activePointerId = null;
     setLastPointGuide(null);
     hideProbeGuide();
@@ -1166,7 +1206,7 @@
   });
 
   canvas.addEventListener("pointerleave", (event) => {
-    if (event.pointerType === "mouse" && activePointerId === null) {
+    if (event.pointerType === "mouse" && activePointerId === null && !isPinned) {
       probe.style.display = "none";
     }
   });
@@ -1191,6 +1231,7 @@
     compactControls.addListener(updateControlLabels);
   }
 
+  window.addEventListener("resize", () => { if (isPinned) sampleAgain(); });
   window.addEventListener("pagehide", stopLiveCamera);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && isLive) stopLiveCamera();

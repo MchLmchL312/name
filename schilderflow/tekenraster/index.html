@@ -162,7 +162,7 @@ function artwork(s,source,blank=false) {
 }
 // Einde pure kern. De bron blijft origineel; alleen het voorbeeld wordt verkleind.
 const $=id=>document.getElementById(id);
-let settings={...DEFAULTS},source=null,previewSource=null,valid=true,busy=false,printReady=false;
+let settings={...DEFAULTS},source=null,previewSource=null,valid=true,busy=false,printReady=false,dirty=false;
 function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error);}
 function controlsToSettings(){const raw={};for(const k of Object.keys(DEFAULTS)){const el=$(k);raw[k]=typeof DEFAULTS[k]==="boolean"?el.checked:NUMBER_RULES[k]?(el.value.trim()===""?NaN:Number(el.value)):el.value;}return validateSettings(raw);}
 function applyControls(){for(const k of Object.keys(DEFAULTS)){const el=$(k);if(typeof DEFAULTS[k]==="boolean")el.checked=settings[k];else el.value=settings[k];}updateFormat();}
@@ -175,7 +175,7 @@ function updateButtons(){
 }
 function invalidatePrint(){printReady=false;$("print-section").hidden=true;$("sheets").replaceChildren();if(printImageUrl){URL.revokeObjectURL(printImageUrl);printImageUrl=null;}}
 function render(){
-  invalidatePrint();
+  invalidatePrint();dirty=!!source;
   try{settings=controlsToSettings();valid=true;}catch(e){valid=false;status(e.message,true);updateButtons();return;}
   $("square-fields").hidden=settings.gridMode!=="square";$("count-fields").hidden=settings.gridMode!=="count";
   $("placement").hidden=!source||!settings.fit;$("fit-note").hidden=!source||!!settings.fit;
@@ -212,7 +212,7 @@ async function loadPhoto(file){
   const ready=await prepareSource({id:crypto.randomUUID(),name:file.name,dataUrl:await readData(file)});
   source=ready.source;previewSource=ready.preview;
   settings={...settings,fit:"",posX:50,posY:50,exportPx:Math.min(16000,Math.max(100,source.width,source.height))};
-  applyControls();render();status("Foto geladen. Kies bij ‘Foto passend maken’ eerst bijsnijden of ruimte rondom. GIF gebruikt het eerste gedecodeerde beeld.");
+  applyControls();render();dirty=false;status("Foto geladen. Kies bij ‘Foto passend maken’ eerst bijsnijden of ruimte rondom. GIF gebruikt het eerste gedecodeerde beeld.");
 }
 function snapshot(){if(!valid || (source&&!settings.fit))throw Error("Controleer eerst de instellingen en kies hoe de foto past.");return {schemaVersion:1,toolId:"tekenraster",toolVersion:"1.0.0",sourceImageId:source?source.id:null,source:source?{...source}:null,settings:{...settings},updatedAt:new Date().toISOString()};}
 async function restoreProject(raw){
@@ -220,7 +220,7 @@ async function restoreProject(raw){
   if(p.source)ready=await prepareSource(p.source);
   // Pas na volledige validatie vervangen: een kapot bestand laat het huidige werk intact.
   settings=p.settings;source=ready?ready.source:null;previewSource=ready?ready.preview:null;
-  applyControls();render();status("Raster heropend, inclusief bronbeeld en instellingen.");
+  applyControls();render();dirty=false;status("Raster heropend, inclusief bronbeeld en instellingen.");
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function baseName(){return (source?source.name.replace(/\.[^.]+$/,""):"leeg-raster").replace(/[<>:"/\\|?*\u0000-\u001f]/g,"").slice(0,80)||"tekenraster";}
@@ -268,16 +268,18 @@ $("photo-file").addEventListener("change",e=>{const file=e.target.files[0];e.tar
 $("pick-photo").addEventListener("click",()=>$("photo-file").click());
 $("pick-project").addEventListener("click",()=>$("project-file").click());
 $("project-file").addEventListener("change",e=>{const file=e.target.files[0];e.target.value="";if(file)run(async()=>{if(file.size>75000000)throw Error("Dit rasterbestand is te groot (maximaal 75 MB).");let p;try{p=JSON.parse(await file.text());}catch(e){throw Error("Dit is geen leesbaar JSON-rasterbestand. Het huidige raster blijft behouden.");}await restoreProject(p);});});
-$("save-file").addEventListener("click",()=>run(async()=>{download(new Blob([JSON.stringify(snapshot())],{type:"application/json"}),baseName()+".tekenraster.json");status("Rasterbestand opgeslagen met bronbeeld en instellingen.");}));
-$("save-local").addEventListener("click",()=>run(async()=>{await localCopy(true,snapshot());status("Browserkopie bewaard. Gebruik ook een rasterbestand als reservekopie.");}));
+$("save-file").addEventListener("click",()=>run(async()=>{download(new Blob([JSON.stringify(snapshot())],{type:"application/json"}),baseName()+".tekenraster.json");dirty=false;status("Rasterbestand opgeslagen met bronbeeld en instellingen.");}));
+$("save-local").addEventListener("click",()=>run(async()=>{await localCopy(true,snapshot());dirty=false;status("Browserkopie bewaard. Gebruik ook een rasterbestand als reservekopie.");}));
 $("open-local").addEventListener("click",()=>run(async()=>{const p=await localCopy(false);if(!p)throw Error("Nog geen browserkopie. Open een rasterbestand of bewaar eerst je raster.");await restoreProject(p);}));
 $("export-png").addEventListener("click",()=>run(exportPng));
-$("reset").addEventListener("click",()=>{settings={...DEFAULTS,exportPx:source?Math.min(16000,Math.max(100,source.width,source.height)):DEFAULTS.exportPx};applyControls();render();status("Instellingen hersteld. De bronfoto is behouden; kies opnieuw hoe de foto past.");});
+$("reset").addEventListener("click",()=>{settings={...DEFAULTS,exportPx:source?Math.min(16000,Math.max(100,source.width,source.height)):DEFAULTS.exportPx};applyControls();render();dirty=false;status("Instellingen hersteld. De bronfoto is behouden; kies opnieuw hoe de foto past.");});
 $("clear-photo").addEventListener("click",()=>{source=previewSource=null;render();status("Foto uit dit raster verwijderd. Opgeslagen bestanden en browserkopie blijven beschikbaar.");});
 $("print-photo").addEventListener("click",()=>run(()=>buildPrint(false)));
 $("print-blank").addEventListener("click",()=>run(()=>buildPrint(true)));
 $("close-print").addEventListener("click",()=>{invalidatePrint();$("editor").scrollIntoView({behavior:"smooth"});});
 $("print-now").addEventListener("click",()=>{if(printReady)window.print();});
+// Weggaan of herladen met werk dat nog niet bewaard is: eerst vragen.
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
 // Ctrl+P krijgt ook eerst een geldig, exact bemeten raster.
 window.addEventListener("beforeprint",()=>{if(!printReady){$("sheets").replaceChildren();status("Gebruik eerst een knop ‘Afdrukvoorbeeld’ en daarna ‘Afdrukken / PDF’.",true);}});
 applyControls();render();

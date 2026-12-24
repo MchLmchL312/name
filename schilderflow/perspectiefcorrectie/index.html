@@ -24,7 +24,7 @@
 <button id="pick-project">Bewerking openen</button><input id="project-file" type="file" accept=".json,application/json" hidden>
 <button id="save-file" title="Kies zelf een bestandsnaam en map" disabled>Bewerking opslaan als…</button><button id="save-local" disabled>Bewaar in browser</button><button id="open-local">Heropen browserkopie</button>
 </div>
-<p id="status" class="status" role="status" aria-live="polite">Laad een foto. Kies daarna de vier hoeken en de verhouding van het echte schilderij. Alles blijft op je apparaat.</p>
+<p id="status" class="status" role="status" aria-live="polite">Laad een foto en wijs de vier hoeken van het schilderij aan. Alles blijft op je apparaat.</p>
 <div id="progress-row" class="progress-row" hidden><progress id="progress" max="100" value="0" aria-label="Voortgang"></progress><span id="progress-text">0%</span><button id="cancel">Annuleren</button></div>
 <div class="layout">
 <aside class="settings" aria-label="Instellingen perspectiefcorrectie">
@@ -45,12 +45,12 @@
 </details>
 </section>
 <section class="card"><h2>2 · Verhouding vastleggen</h2>
-<label class="field"><span>Doelverhouding</span><select id="ratio-preset"><option value="">Kies de verhouding…</option><option value="3,4">3:4 · bijvoorbeeld 30 × 40 cm</option><option value="4,3">4:3 · bijvoorbeeld 40 × 30 cm</option><option value="4,5">4:5 · bijvoorbeeld 40 × 50 cm</option><option value="2,3">2:3 · bijvoorbeeld 40 × 60 cm</option><option value="1,1">1:1 · vierkant</option><option value="custom">Eigen doekmaten of verhouding</option></select></label>
+<label class="field"><span>Doelverhouding</span><select id="ratio-preset"><option value="">Automatisch uit de vier hoeken</option><option value="3,4">3:4 · bijvoorbeeld 30 × 40 cm</option><option value="4,3">4:3 · bijvoorbeeld 40 × 30 cm</option><option value="4,5">4:5 · bijvoorbeeld 40 × 50 cm</option><option value="2,3">2:3 · bijvoorbeeld 40 × 60 cm</option><option value="1,1">1:1 · vierkant</option><option value="custom">Eigen doekmaten of verhouding</option></select></label>
 <div class="pair"><label class="field"><span>Breedte (cm of deel)</span><input id="target-width" type="number" min="0.1" max="10000" step="0.1" placeholder="bijv. 30"></label><label class="field"><span>Hoogte (cm of deel)</span><input id="target-height" type="number" min="0.1" max="10000" step="0.1" placeholder="bijv. 40"></label></div>
 <button id="swap-ratio">↔ Verhouding omkeren</button>
-<p class="hint">Gebruik de echte doekmaten of een bekende verhouding. Deze wordt niet uit de schuine foto geraden.</p>
+<p class="hint">Automatisch gebruikt de langste van de boven- en onderzijde als breedte en de langste van de linker- en rechterzijde als hoogte. Bekende doekmaten kun je zelf invullen.</p>
 <label class="field"><span>Langste zijde afbeelding (pixels)</span><input id="export-px" type="number" min="100" max="16000" step="1" value="3000"></label>
-<p id="output-info" class="hint">Kies eerst een doelverhouding.</p>
+<p id="output-info" class="hint">Wijs vier hoeken aan voor de automatische verhouding.</p>
 <p class="hint">Bij Opslaan als… kies je zelf de naam en map. PNG behoudt transparantie; JPG maakt transparante delen wit. De schermvoorvertoning is maximaal 1200 pixels. JPG/PNG-export gebruikt de originele bron, maximaal 40 miljoen uitvoerpixels. Groter exporteren voegt geen echte details toe.</p>
 </section>
 </aside>
@@ -61,7 +61,7 @@
 <div class="photo-stage"><div id="selection" class="selection" hidden><canvas id="source-canvas" width="600" height="400" aria-label="Bronfoto met hoekselectie"></canvas><svg id="overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div id="handles"></div></div><p id="source-empty" class="empty">Laad een foto van je schilderij.</p></div>
 </section>
 <section class="card"><h2>Rechtgezet resultaat</h2>
-<div class="result-stage"><canvas id="result-canvas" hidden aria-label="Rechtgezette foto"></canvas><p id="result-empty" class="empty">Kies vier hoeken en de doelverhouding.</p></div>
+<div class="result-stage"><canvas id="result-canvas" hidden aria-label="Rechtgezette foto"></canvas><p id="result-empty" class="empty">Kies vier hoeken en klik op Rechtzetten.</p></div>
 </section>
 </div>
 <details class="image-info"><summary>Beeldgegevens</summary><p id="source-info" class="hint">Nog geen foto geladen.</p><p id="result-info" class="hint">Het resultaat verschijnt na ‘Rechtzetten’.</p></details>
@@ -101,10 +101,23 @@ function validateSettings(raw){
   if(!Number.isInteger(raw.exportPx)||raw.exportPx<100||raw.exportPx>16000)throw Error("Gebruik een langste afbeeldingszijde van 100 tot 16000 pixels.");
   return {rotation:raw.rotation,points,targetWidth:raw.targetWidth,targetHeight:raw.targetHeight,exportPx:raw.exportPx};
 }
-function outputSize(s,maxSide=s.exportPx){
-  if(!(s.targetWidth>0&&s.targetHeight>0))throw Error("Vul de breedte en hoogte van het schilderij of een bekende verhouding in.");
-  const ratio=s.targetWidth/s.targetHeight;if(ratio<1/100||ratio>100)throw Error("Deze verhouding is te extreem. Controleer de breedte en hoogte (maximaal 1:100 of 100:1).");
-  return ratio>=1?{width:maxSide,height:Math.max(1,Math.round(maxSide/ratio))}:{width:Math.max(1,Math.round(maxSide*ratio)),height:maxSide};
+function automaticRatio(s){return s.targetWidth===null&&s.targetHeight===null;}
+function outputSize(s,maxSide=s.exportPx,source){
+  let ratio;
+  if(automaticRatio(s)){
+    if(!source||!s.points.every(Boolean))throw Error("Wijs vier hoeken aan voor de automatische verhouding.");
+    const [topLeft,topRight,bottomRight,bottomLeft]=validateQuad(s.points);
+    const {width,height}=orientedDimensions(source,s.rotation);
+    const length=(a,b)=>Math.hypot((b.x-a.x)*width,(b.y-a.y)*height);
+    const longestHorizontal=Math.max(length(topLeft,topRight),length(bottomLeft,bottomRight));
+    const longestVertical=Math.max(length(topLeft,bottomLeft),length(topRight,bottomRight));
+    ratio=longestHorizontal/longestVertical;
+  }else{
+    if(!(s.targetWidth>0&&s.targetHeight>0))throw Error("Vul zowel de breedte als de hoogte in of kies Automatisch.");
+    ratio=s.targetWidth/s.targetHeight;
+  }
+  if(ratio<1/100||ratio>100)throw Error("Deze verhouding is te extreem. Controleer de hoeken of doelmaten (maximaal 1:100 of 100:1).");
+  return ratio>=1?{width:maxSide,height:Math.max(1,Math.round(maxSide/ratio)),ratio}:{width:Math.max(1,Math.round(maxSide*ratio)),height:maxSide,ratio};
 }
 function solveLinear(a){
   const n=a.length,m=a.map(row=>row.slice());
@@ -146,16 +159,24 @@ function validateProject(p){
 }
 // Einde pure kern.
 const $=id=>document.getElementById(id);
-let source=null,sourceImage=null,sourcePixels=null,settings=freshSettings(),activeCorner=0,busy=false,token=0,resultReady=false,controlsValid=true,drag=null;
+let source=null,sourceImage=null,sourcePixels=null,settings=freshSettings(),activeCorner=0,busy=false,token=0,resultReady=false,controlsValid=true,drag=null,dirty=false;
 function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error);}
 function readData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error("Het bestand kon niet worden gelezen."));r.readAsDataURL(file);});}
 function decode(url){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error("Dit beeld kon niet worden geopend. Kies een geldige JPEG, PNG, WebP, GIF, BMP of AVIF."));image.src=url;});}
 async function prepareSource(a){const image=await decode(a.dataUrl);if(image.naturalWidth*image.naturalHeight>40000000)throw Error("Dit bronbeeld is groter dan 40 miljoen pixels. Verklein een kopie en probeer opnieuw.");if(a.width&&(a.width!==image.naturalWidth||a.height!==image.naturalHeight))throw Error("De beeldmaten in het bewerkingsbestand kloppen niet met de foto.");return {source:{...a,width:image.naturalWidth,height:image.naturalHeight},image};}
 function applyControls(){ $("target-width").value=settings.targetWidth??"";$("target-height").value=settings.targetHeight??"";$("export-px").value=settings.exportPx;syncPreset(); }
-function syncPreset(){const v=settings.targetWidth+","+settings.targetHeight;$("ratio-preset").value=!settings.targetWidth||!settings.targetHeight?"":([...$("ratio-preset").options].some(o=>o.value===v)?v:"custom");}
-function readControls(){const read=id=>$(id).value.trim()===""?null:Number($(id).value);return validateSettings({...settings,targetWidth:read("target-width"),targetHeight:read("target-height"),exportPx:read("export-px")});}
+function syncPreset(){const v=settings.targetWidth+","+settings.targetHeight;$("ratio-preset").value=automaticRatio(settings)?"":([...$("ratio-preset").options].some(o=>o.value===v)?v:"custom");}
+function readControls(){
+  const read=id=>{
+    const input=$(id);
+    if(input.validity.badInput)throw Error("Gebruik een geldig getal voor de maat.");
+    return input.value.trim()===""?null:Number(input.value);
+  };
+  return validateSettings({...settings,targetWidth:read("target-width"),targetHeight:read("target-height"),exportPx:read("export-px")});
+}
 function invalidateResult(){resultReady=false;$("result-canvas").hidden=true;$("result-empty").hidden=false;$("result-empty").textContent="Kies of wijzig de hoeken en klik op Rechtzetten.";$("result-info").textContent="Nog geen actueel resultaat. De bronfoto blijft ongewijzigd.";updateButtons();}
-function selectionError(){try{if(!source)throw Error("Laad eerst een foto.");if(!controlsValid)throw Error("Controleer de ingevulde maten.");validateQuad(settings.points);outputSize(settings);return "";}catch(e){return e.message;}}
+function currentOutputSize(maxSide=settings.exportPx){return outputSize(settings,maxSide,source);}
+function selectionError(){try{if(!source)throw Error("Laad eerst een foto.");if(!controlsValid)throw Error("Controleer de ingevulde maten.");validateQuad(settings.points);currentOutputSize();return "";}catch(e){return e.message;}}
 function updateButtons(){
   $("export-format").disabled=busy;
   const has=!!source,ready=!busy&&!selectionError();
@@ -169,7 +190,12 @@ function updateButtons(){
   $("progress-row").hidden=!busy;
 }
 function quadError(){try{validateQuad(settings.points);return "";}catch(e){return e.message;}}
-function updateOutputInfo(){try{const o=outputSize(settings);$("output-info").textContent=`Afbeelding: ${o.width} × ${o.height} pixels · verhouding ${settings.targetWidth}:${settings.targetHeight}`+(o.width*o.height>40000000?" · te groot: kies minder pixels.":"");}catch(e){$("output-info").textContent=e.message;}}
+function ratioDescription(ratio){
+  if(!automaticRatio(settings))return `doelverhouding ${settings.targetWidth}:${settings.targetHeight}`;
+  const longer=Math.max(ratio,1/ratio).toLocaleString("nl-NL",{maximumFractionDigits:3});
+  return "automatische verhouding "+(ratio>=1?`${longer}:1`:`1:${longer}`);
+}
+function updateOutputInfo(){try{const o=currentOutputSize();$("output-info").textContent=`Afbeelding: ${o.width} × ${o.height} pixels · ${ratioDescription(o.ratio)}`+(o.width*o.height>40000000?" · te groot: kies minder pixels.":"");}catch(e){$("output-info").textContent=e.message;}}
 function drawSource(){
   const canvas=$("source-canvas"),ctx=canvas.getContext("2d");$("selection").hidden=!source;$("source-empty").hidden=!!source;
   if(!source)return;
@@ -202,7 +228,7 @@ function drawSelection(){
     button.style.left=p.x*100+"%";button.style.top=p.y*100+"%";button.classList.toggle("active",i===activeCorner);button.disabled=busy;
   }
   $("corner-info").textContent=source?`${points.filter(Boolean).length}/4 hoeken · actief: ${activeCorner+1} ${CORNERS[activeCorner]}`:"Nog geen foto.";
-  $("selection-note").textContent=err||(!complete?`Volgende hoek: ${activeCorner+1} ${CORNERS[activeCorner]}. Klik op de foto om dit punt te plaatsen.`:"Selectie geldig. Controleer de echte doelverhouding en klik op Rechtzetten.");
+  $("selection-note").textContent=err||(!complete?`Volgende hoek: ${activeCorner+1} ${CORNERS[activeCorner]}. Klik op de foto om dit punt te plaatsen.`:"Selectie geldig. Klik op Rechtzetten.");
   $("selection-note").style.borderColor=err?"#b83a21":"#88acd0";
   updateCorner();updateButtons();
 }
@@ -224,20 +250,20 @@ function updateCorner(){
   if(d){$("point-x").max=d.width;$("point-y").max=d.height;}
   $("detail-title").textContent=`Hoekdetail · ${activeCorner+1} ${CORNERS[activeCorner]}`;drawMagnifier();
 }
-function changed(){invalidateResult();drawSelection();updateOutputInfo();}
+function changed(){dirty=true;invalidateResult();drawSelection();updateOutputInfo();}
 function setPoint(index,p){settings.points[index]={x:clamp(p.x,0,1),y:clamp(p.y,0,1)};activeCorner=index;changed();}
 function nudge(dx,dy,step=Number($("nudge-step").value)){if(!source||!settings.points[activeCorner]||busy)return;const d=orientedDimensions(source,settings.rotation),p=settings.points[activeCorner];setPoint(activeCorner,{x:p.x+dx*step/d.width,y:p.y+dy*step/d.height});}
 function eventPoint(e){const rect=$("selection").getBoundingClientRect();return {x:clamp((e.clientX-rect.left)/rect.width,0,1),y:clamp((e.clientY-rect.top)/rect.height,0,1)};}
 async function loadPhoto(file){
   if(!file)return;if(file.size>50000000)throw Error("De foto is groter dan 50 MB. Kies een kleinere kopie.");if(!/^image\/(jpeg|png|webp|gif|bmp|avif)$/.test(file.type))throw Error("Kies een JPEG, PNG, WebP, GIF, BMP of AVIF. SVG wordt niet geladen.");
   status("Foto openen…");const prepared=await prepareSource({id:crypto.randomUUID(),name:file.name,dataUrl:await readData(file)});
-  source=prepared.source;sourceImage=prepared.image;sourcePixels=null;settings=freshSettings();settings.exportPx=Math.min(16000,Math.max(100,source.width,source.height));activeCorner=0;controlsValid=true;applyControls();invalidateResult();drawSource();updateOutputInfo();status("Foto geladen. Wijs 1 Linksboven, 2 Rechtsboven, 3 Rechtsonder en 4 Linksonder aan.");
+  source=prepared.source;sourceImage=prepared.image;sourcePixels=null;settings=freshSettings();settings.exportPx=Math.min(16000,Math.max(100,source.width,source.height));activeCorner=0;controlsValid=true;applyControls();invalidateResult();drawSource();updateOutputInfo();dirty=false;status("Foto geladen. Wijs 1 Linksboven, 2 Rechtsboven, 3 Rechtsonder en 4 Linksonder aan.");
 }
 function snapshot(){if(!source||!controlsValid)throw Error("Laad een foto en controleer de ingevulde maten.");const p={schemaVersion:1,toolId:"perspectiefcorrectie",toolVersion:"1.0.0",sourceImageId:source.id,source:{...source},settings:structuredClone(settings),updatedAt:new Date().toISOString()};return validateProject(p);}
 async function restoreProject(raw){
   const p=validateProject(raw),prepared=await prepareSource(p.source);
   // Huidige werk pas vervangen wanneer bron, maten en instellingen volledig zijn gevalideerd.
-  source=prepared.source;sourceImage=prepared.image;sourcePixels=null;settings=p.settings;activeCorner=Math.max(0,settings.points.findIndex(p=>!p));controlsValid=true;applyControls();invalidateResult();drawSource();updateOutputInfo();status("Bewerking heropend. De bron en instellingen zijn terug; klik op Rechtzetten om het resultaat opnieuw te berekenen.");
+  source=prepared.source;sourceImage=prepared.image;sourcePixels=null;settings=p.settings;activeCorner=Math.max(0,settings.points.findIndex(p=>!p));controlsValid=true;applyControls();invalidateResult();drawSource();updateOutputInfo();dirty=false;status("Bewerking heropend. De bron en instellingen zijn terug; klik op Rechtzetten om het resultaat opnieuw te berekenen.");
 }
 function database(){return new Promise((resolve,reject)=>{try{const req=indexedDB.open("schilderflow-perspectiefcorrectie",1);req.onupgradeneeded=()=>req.result.createObjectStore("werk");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(Error("Browseropslag is niet beschikbaar. Gebruik ‘Bewerking opslaan’."));req.onblocked=()=>reject(Error("Browseropslag is geblokkeerd. Sluit andere tabbladen of gebruik ‘Bewerking opslaan’."));}catch(e){reject(Error("Browseropslag is niet beschikbaar. Gebruik ‘Bewerking opslaan’."));}});}
 async function localCopy(write,payload){const db=await database();try{return await new Promise((resolve,reject)=>{let value;const tx=db.transaction("werk",write?"readwrite":"readonly"),store=tx.objectStore("werk"),req=write?store.put(payload,"laatste"):store.get("laatste");req.onsuccess=()=>{value=req.result;};tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>reject(Error("Browseropslag mislukt of vol. Het huidige werk blijft open; gebruik ‘Bewerking opslaan’."));});}finally{db.close();}}
@@ -259,8 +285,9 @@ async function warp(size,label){
 }
 async function applyCorrection(){
   const error=selectionError();if(error)throw Error(error);
-  const canvas=await warp(outputSize(settings,Math.min(1200,settings.exportPx)),"Perspectief rechtzetten…"),target=$("result-canvas");target.width=canvas.width;target.height=canvas.height;target.getContext("2d").drawImage(canvas,0,0);target.hidden=false;$("result-empty").hidden=true;resultReady=true;
-  $("result-info").textContent=`Voorvertoning ${canvas.width} × ${canvas.height} pixels · doelverhouding ${settings.targetWidth}:${settings.targetHeight}`;status("Rechtgezet. Vergelijk het resultaat met je foto. Je kunt de hoeken blijven aanpassen.");updateButtons();fitComparison();
+  const size=currentOutputSize(Math.min(1200,settings.exportPx));
+  const canvas=await warp(size,"Perspectief rechtzetten…"),target=$("result-canvas");target.width=canvas.width;target.height=canvas.height;target.getContext("2d").drawImage(canvas,0,0);target.hidden=false;$("result-empty").hidden=true;resultReady=true;
+  $("result-info").textContent=`Voorvertoning ${canvas.width} × ${canvas.height} pixels · ${ratioDescription(size.ratio)}`;status("Rechtgezet. Vergelijk het resultaat met je foto. Je kunt de hoeken blijven aanpassen.");updateButtons();fitComparison();
 }
 function baseName(){return (source?source.name.replace(/\.[^.]+$/,""):"schilderij").replace(/[<>:"/\\|?*\u0000-\u001f]/g,"").slice(0,80)||"schilderij";}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
@@ -281,21 +308,21 @@ async function saveImageBlob(blob,target){
   if(!target?.handle){download(blob,target.name);return false;}
   let writer;try{writer=await target.handle.createWritable();await writer.write(blob);await writer.close();return true;}catch(e){if(writer)try{await writer.abort();}catch(ignore){}throw Error("Opslaan is mislukt. Je bewerking blijft open. Probeer opnieuw met een andere bestandsnaam of map.");}
 }
-async function exportImage(format="png",target=null){if(!resultReady)throw Error("Klik eerst op Rechtzetten.");const canvas=await warp(outputSize(settings),format.toUpperCase()+" maken op de gekozen uitvoerresolutie…"),blob=await imageBlob(canvas,format),destination=target||{format,name:baseName()+"-rechtgezet."+format,handle:null};const native=await saveImageBlob(blob,destination);status(`${format.toUpperCase()} ${native?"opgeslagen":"als browserdownload aangeboden"}: ${canvas.width} × ${canvas.height} pixels, uit het originele bronbeeld.`+(native?"":downloadFolderHint()));}
+async function exportImage(format="png",target=null){if(!resultReady)throw Error("Klik eerst op Rechtzetten.");const canvas=await warp(currentOutputSize(),format.toUpperCase()+" maken op de gekozen uitvoerresolutie…"),blob=await imageBlob(canvas,format),destination=target||{format,name:baseName()+"-rechtgezet."+format,handle:null};const native=await saveImageBlob(blob,destination);status(`${format.toUpperCase()} ${native?"opgeslagen":"als browserdownload aangeboden"}: ${canvas.width} × ${canvas.height} pixels, uit het originele bronbeeld.`+(native?"":downloadFolderHint()));}
 async function saveAs(){const target=await chooseSaveTarget($("export-format").value);$("export-format").value=target.format;await exportImage(target.format,target);}
-async function saveProjectAs(){const project=snapshot(),target=await chooseSaveTarget("json"),native=await saveImageBlob(new Blob([JSON.stringify(project)],{type:"application/json"}),target);status(`Bewerking ${native?"opgeslagen in de gekozen map":"als browserdownload aangeboden"}: ${target.name}. Bron en instellingen zijn inbegrepen.`+(native?"":downloadFolderHint()));}
+async function saveProjectAs(){const project=snapshot(),target=await chooseSaveTarget("json"),native=await saveImageBlob(new Blob([JSON.stringify(project)],{type:"application/json"}),target);dirty=false;status(`Bewerking ${native?"opgeslagen in de gekozen map":"als browserdownload aangeboden"}: ${target.name}. Bron en instellingen zijn inbegrepen.`+(native?"":downloadFolderHint()));}
 function downloadFolderHint(){return " Zelf de map kiezen? Zet in Chrome bij Instellingen → Downloads de optie ‘Voorafgaand aan een download vragen waar een bestand moet worden opgeslagen’ aan.";}
 function writeHandoff(data,name){
   // Alleen deze tijdelijke route gebruikt localStorage, nooit de ingebedde projectbron.
   try{localStorage.removeItem("sf-handoff");localStorage.removeItem("sf-handoff-naam");localStorage.setItem("sf-handoff-naam",name);localStorage.setItem("sf-handoff",data);}catch(e){try{localStorage.removeItem("sf-handoff");localStorage.removeItem("sf-handoff-naam");}catch(ignore){}throw Error("Doorgeven is niet beschikbaar of de browseropslag is vol. Sla de PNG op en laad die in Foto-analyse.");}
 }
 function openAnalysis(){const link=document.createElement("a");link.href="../index-v2.html?handoff=1";link.target="_blank";link.rel="noopener";document.body.append(link);link.click();link.remove();}
-async function sendAnalysis(){if(!resultReady)throw Error("Klik eerst op Rechtzetten.");const canvas=await warp(outputSize(settings,Math.min(1600,settings.exportPx)),"Foto voorbereiden voor Foto-analyse…"),data=canvas.toDataURL("image/png");if(data.length>4000000)throw Error("Dit beeld is te groot voor de tijdelijke browseroverdracht. Sla de PNG op en laad die in Foto-analyse.");writeHandoff(data,baseName()+"-rechtgezet");openAnalysis();status("Foto-analyse geopend met een werkbeeld van maximaal 1600 pixels. Verschijnt de foto daar niet? Sla de PNG op en laad die in Foto-analyse.");}
+async function sendAnalysis(){if(!resultReady)throw Error("Klik eerst op Rechtzetten.");const canvas=await warp(currentOutputSize(Math.min(1600,settings.exportPx)),"Foto voorbereiden voor Foto-analyse…"),data=canvas.toDataURL("image/png");if(data.length>4000000)throw Error("Dit beeld is te groot voor de tijdelijke browseroverdracht. Sla de PNG op en laad die in Foto-analyse.");writeHandoff(data,baseName()+"-rechtgezet");openAnalysis();status("Foto-analyse geopend met een werkbeeld van maximaal 1600 pixels. Verschijnt de foto daar niet? Sla de PNG op en laad die in Foto-analyse.");}
 $("pick-photo").addEventListener("click",()=>$("photo-file").click());$("pick-project").addEventListener("click",()=>$("project-file").click());
 $("photo-file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)run(()=>loadPhoto(f));});
 $("project-file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)run(async()=>{if(f.size>75000000)throw Error("Dit bewerkingsbestand is groter dan 75 MB.");let p;try{p=JSON.parse(await f.text());}catch(e){throw Error("Dit is geen leesbaar JSON-bewerkingsbestand. Het huidige werk blijft behouden.");}await restoreProject(p);});});
 $("save-file").addEventListener("click",()=>run(saveProjectAs));
-$("save-local").addEventListener("click",()=>run(async()=>{await localCopy(true,snapshot());status("Browserkopie bewaard. Bewaar ook een bewerkingsbestand als reservekopie.");}));
+$("save-local").addEventListener("click",()=>run(async()=>{await localCopy(true,snapshot());dirty=false;status("Browserkopie bewaard. Bewaar ook een bewerkingsbestand als reservekopie.");}));
 $("open-local").addEventListener("click",()=>run(async()=>{const p=await localCopy(false);if(!p)throw Error("Nog geen browserkopie. Open een bewerkingsbestand of bewaar eerst je werk.");await restoreProject(p);}));
 document.querySelectorAll("[data-corner]").forEach(b=>b.addEventListener("click",()=>{activeCorner=Number(b.dataset.corner);drawSelection();}));
 document.querySelectorAll("[data-dx]").forEach(b=>b.addEventListener("click",()=>nudge(Number(b.dataset.dx),Number(b.dataset.dy))));
@@ -307,16 +334,33 @@ $("selection").addEventListener("pointerdown",e=>{if(!source||busy||e.button!==0
 $("selection").addEventListener("pointermove",e=>{if(drag&&!busy)setPoint(drag.index,eventPoint(e));});
 function finishDrag(e){if(!drag)return;const old=drag;drag=null;if($("selection").hasPointerCapture(e.pointerId))$("selection").releasePointerCapture(e.pointerId);if(old.wasMissing){const next=settings.points.findIndex(p=>!p);if(next>=0)activeCorner=next;}drawSelection();}
 $("selection").addEventListener("pointerup",finishDrag);$("selection").addEventListener("pointercancel",finishDrag);
-for(const id of ["target-width","target-height","export-px"])$(id).addEventListener("input",()=>{try{settings=readControls();controlsValid=true;syncPreset();invalidateResult();updateOutputInfo();drawSelection();}catch(e){controlsValid=false;invalidateResult();status(e.message,true);}});
-$("ratio-preset").addEventListener("change",()=>{const value=$("ratio-preset").value;if(value&&value!=="custom"){const [w,h]=value.split(",");$("target-width").value=w;$("target-height").value=h;$("target-width").dispatchEvent(new Event("input"));}else if(!value){$("target-width").value=$("target-height").value="";$("target-width").dispatchEvent(new Event("input"));}});
-$("swap-ratio").addEventListener("click",()=>{const w=$("target-width").value;$("target-width").value=$("target-height").value;$("target-height").value=w;$("target-width").dispatchEvent(new Event("input"));});
+for(const id of ["target-width","target-height","export-px"])$(id).addEventListener("input",()=>{try{settings=readControls();controlsValid=true;dirty=!!source;syncPreset();invalidateResult();updateOutputInfo();drawSelection();}catch(e){controlsValid=false;invalidateResult();status(e.message,true);}});
+$("ratio-preset").addEventListener("change",()=>{
+  const value=$("ratio-preset").value;
+  if(value==="custom"){$("target-width").focus();return;}
+  const [w,h]=value?value.split(","):["",""];
+  $("target-width").value=w;$("target-height").value=h;$("target-width").dispatchEvent(new Event("input"));
+});
+$("swap-ratio").addEventListener("click",()=>{
+  let w=$("target-width").value,h=$("target-height").value;
+  if(!w&&!h){
+    try{
+      const {ratio}=currentOutputSize();
+      w=ratio>=1?Number(ratio.toFixed(6)):1;
+      h=ratio>=1?1:Number((1/ratio).toFixed(6));
+    }catch(e){status(e.message,true);return;}
+  }
+  $("target-width").value=h;$("target-height").value=w;$("target-width").dispatchEvent(new Event("input"));
+});
 $("select-all").addEventListener("click",()=>{settings.points=[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];activeCorner=0;changed();});
-$("rotate").addEventListener("click",()=>{settings.rotation=(settings.rotation+1)%4;settings.points=[null,null,null,null];activeCorner=0;invalidateResult();drawSource();status("Foto 90° rechtsom gedraaid. Wijs de vier hoeken opnieuw aan; de doelverhouding is behouden.");});
-$("reset").addEventListener("click",()=>{settings=freshSettings();if(source)settings.exportPx=Math.min(16000,Math.max(100,source.width,source.height));activeCorner=0;controlsValid=true;applyControls();invalidateResult();drawSource();updateOutputInfo();status("Opnieuw beginnen: foto behouden, draaiing, hoeken en doelverhouding gewist.");});
+$("rotate").addEventListener("click",()=>{settings.rotation=(settings.rotation+1)%4;settings.points=[null,null,null,null];activeCorner=0;invalidateResult();drawSource();updateOutputInfo();dirty=true;status("Foto 90° rechtsom gedraaid. Wijs de vier hoeken opnieuw aan.");});
+$("reset").addEventListener("click",()=>{settings=freshSettings();if(source)settings.exportPx=Math.min(16000,Math.max(100,source.width,source.height));activeCorner=0;controlsValid=true;applyControls();invalidateResult();drawSource();updateOutputInfo();dirty=false;status("Opnieuw beginnen: foto behouden, draaiing, hoeken en doelverhouding gewist.");});
 $("large-source").addEventListener("click",()=>{const large=$("compare").classList.toggle("large");$("large-source").textContent=large?"Beelden naast elkaar":"Foto groter tonen";fitComparison();});
 $("apply").addEventListener("click",()=>run(applyCorrection));$("export-png").addEventListener("click",()=>run(saveAs));$("send-analysis").addEventListener("click",()=>run(sendAnalysis));
 $("cancel").addEventListener("click",()=>{token++;});
 applyControls();updateOutputInfo();drawSelection();
+// Weggaan of herladen met werk dat nog niet bewaard is: eerst vragen.
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
 </script>
 </body>
 </html>

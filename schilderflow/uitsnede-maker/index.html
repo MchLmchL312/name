@@ -754,6 +754,7 @@
     function activeRatio() {
       const dims = rawDimensions();
       if (state.preset === "square") return 1;
+      if (state.preset === "custom") return Math.max(1, dims.w) / Math.max(1, dims.h);
       const shortSide = Math.max(1, Math.min(dims.w, dims.h));
       const longSide = Math.max(1, Math.max(dims.w, dims.h));
       return state.orientation === "portrait" ? shortSide / longSide : longSide / shortSide;
@@ -793,16 +794,30 @@
 
     function setPreset(id) {
       state.preset = id;
+      if (id === "custom") followCustomSize();
       renderPresets();
       fitCrop();
       updateStatus();
     }
 
-    function setOrientation(orientation) {
+    function markOrientation(orientation) {
       state.orientation = orientation;
       document.querySelectorAll("[data-orientation]").forEach((button) => {
         button.classList.toggle("active", button.dataset.orientation === orientation);
       });
+    }
+
+    // Bij Eigen formaat bepalen de ingevulde breedte en hoogte of het staand of liggend is
+    function followCustomSize() {
+      const { w, h } = rawDimensions();
+      if (w !== h) markOrientation(w > h ? "landscape" : "portrait");
+    }
+
+    function setOrientation(orientation) {
+      if (state.preset === "custom" && orientation !== state.orientation) {
+        [els.customWidth.value, els.customHeight.value] = [els.customHeight.value, els.customWidth.value];
+      }
+      markOrientation(orientation);
       fitCrop();
       updateStatus();
     }
@@ -1332,7 +1347,7 @@
       const exportData = makeExportCanvas();
       if (!exportData) return;
       downloadCanvas(exportData.canvas, exportData.fileName);
-      setStatus(state.fitCanvas ? "PNG van het vlak geexporteerd" : "PNG geexporteerd", "good");
+      setStatus(state.fitCanvas ? "PNG van het vlak geëxporteerd" : "PNG geëxporteerd", "good");
     }
 
     async function saveAsCrop() {
@@ -1410,7 +1425,9 @@
     [els.customWidth, els.customHeight].forEach((input) => {
       input.addEventListener("input", () => {
         if (state.preset !== "custom") setPreset("custom");
+        followCustomSize();
         fitCrop();
+        updateStatus();
       });
     });
 

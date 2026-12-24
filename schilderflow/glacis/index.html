@@ -222,13 +222,30 @@
 
   /* ---------- Foto laden ---------- */
   const cOrig = document.getElementById("c-orig"), cGround = document.getElementById("c-ground"), cRes = document.getElementById("c-result");
+  const FOTO_FOUT = "Deze foto kan de browser niet openen. Kies een JPG of PNG. Is het een iPhone-foto (HEIC)? Sla die eerst op als JPG.";
+  let meldTimer = 0;
+  function meldFout(tekst) {                  // korte melding onderin, zoals in de Foto-analyse
+    let el = document.getElementById("melding");
+    if (!el) {
+      if (!tekst) return;
+      el = document.createElement("p"); el.id = "melding"; el.setAttribute("role", "alert");
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;" +
+        "max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:12px 18px;background:#2b3340;color:#fff;" +
+        "border-radius:12px;font-size:.92rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.22)";
+      document.body.appendChild(el);
+    }
+    el.textContent = tekst; el.style.display = tekst ? "" : "none";
+    clearTimeout(meldTimer); meldTimer = setTimeout(() => { el.style.display = "none"; }, 9000);
+  }
   function loadURL(url) {
     const img = new Image();
     img.onload = () => {
+      meldFout("");
       const sc = Math.min(1, MAX / Math.max(img.width, img.height));
       W = Math.round(img.width * sc); H = Math.round(img.height * sc);
       [cOrig, cGround, cRes].forEach(c => { c.width = W; c.height = H; });
       const ctx = cOrig.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);   // doorzichtige delen tellen als wit
       ctx.drawImage(img, 0, 0, W, H);
       src = ctx.getImageData(0, 0, W, H).data.slice();
       lumS = new Float32Array(W * H);
@@ -238,10 +255,11 @@
       }
       render();
     };
+    img.onerror = () => meldFout(FOTO_FOUT);
     img.src = url;
   }
   document.getElementById("file").addEventListener("change", e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     const fr = new FileReader(); fr.onload = ev => loadURL(ev.target.result); fr.readAsDataURL(f);
   });
   document.getElementById("demo").addEventListener("click", () => loadURL(DEMO));
@@ -342,6 +360,7 @@
     if (id === "gmode") {
       document.getElementById("one-color").classList.toggle("hidden", st.mode !== "kleur");
       document.getElementById("foto-note").classList.toggle("hidden", st.mode !== "foto");
+      document.querySelector(".strip-wrap").classList.toggle("hidden", st.mode !== "kleur");   // de strook toont één kleur
     }
     render();
   });
