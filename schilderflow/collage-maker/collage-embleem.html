@@ -1203,7 +1203,7 @@ SOFTWARE.
         let artboardWidth = cmToPx(artboardWidthCm);
         let artboardHeight = cmToPx(artboardHeightCm);
         let layerIdCounter = 1;
-        const filePickerId = 'collage-embleem-afbeeldingen';
+        const filePickerId = 'collage'; // Chrome weigert een venster-id van meer dan 32 tekens
         const recentHandleStore = 'settings';
         const recentImageOpenKey = 'recent-image-open-handle';
         const recentImageSaveKey = 'recent-image-save-handle';
@@ -1886,7 +1886,7 @@ SOFTWARE.
 
             try {
                 const pickerOptions = {
-                    id: `${filePickerId}-${handleKey}`,
+                    id: `${filePickerId}-${handleKey.replace(/^recent-|-handle$/g, '')}`,
                     types: imagePickerTypes,
                     excludeAcceptAllOption: false,
                     multiple: false
