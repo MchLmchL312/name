@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'">
+  <title>Series beheren | Machiel van Soest</title>
+  <link rel="icon" href="../../favicon.ico?v=3" sizes="any">
+  <link rel="icon" href="../../favicon_MchL.png?v=3" type="image/png">
+  <link rel="stylesheet" href="beheer.css?v=1">
+  <script src="beheer.js?v=1" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../../series/">Machiel van Soest <span>Series beheren</span></a>
+    <p id="status" role="status"></p>
+    <a class="button secondary" id="previewLink" href="../../series/?concept" target="machiel-concept">Bekijk concept</a>
+    <button id="publish" type="button" disabled>Publiceren</button>
+  </header>
+
+  <div class="notice" id="notice" role="alert" hidden>
+    <p id="noticeText"></p>
+    <span id="noticeActions"></span>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <h2>Series</h2>
+      <ol id="seriesList"></ol>
+      <button class="secondary" id="addSeries" type="button">+ Nieuwe serie</button>
+
+      <details id="github">
+        <summary>GitHub koppelen</summary>
+        <p>Deze pagina gebruikt dezelfde koppeling als Actueel beheren. De sleutel heeft alleen <strong>Contents: read and write</strong> nodig en blijft in deze browser.</p>
+        <label>Account <input id="owner" autocomplete="off"></label>
+        <label>Repository <input id="repo" autocomplete="off"></label>
+        <label>Branch <input id="branch" autocomplete="off"></label>
+        <label>Toegangssleutel <input id="token" type="password" autocomplete="off"></label>
+        <button class="secondary" id="saveGithub" type="button">Koppeling opslaan</button>
+      </details>
+      <button class="text" id="discard" type="button" hidden>Concept weggooien</button>
+    </aside>
+
+    <main id="main"><p>Series laden…</p></main>
+  </div>
+</body>
+</html>

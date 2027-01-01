@@ -228,6 +228,10 @@
     .archive-frame { display:block; width:100%; height:100%; border:0; }
     .contact-card { right:0; left:auto; }
     a:focus-visible, summary:focus-visible { outline:2px solid #ffe45c; outline-offset:3px; }
+    @media (max-width: 480px){
+      nav{ gap: 2px; }
+      nav a, nav summary, nav a.plus-link, nav .icon-link{ padding-inline: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -242,6 +246,7 @@
         <nav aria-label="Navigatie">
           <a href="index.html">Boards</a>
           <a href="../PTP/index.html">PTP</a>
+          <a href="../series/">Series</a>
           <a class="active" href="archive.html" aria-current="page">Archive</a>
           <a class="plus-link" href="index-links.html" aria-label="Links">+</a>
           <details class="contact-popover">

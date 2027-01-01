@@ -191,6 +191,10 @@
     .tile small{ display:block; margin-top:6px; color:var(--muted); font-weight:500; }
     .tile:hover{ transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.12); border-color: rgba(96,165,250,.35); }
     .tile:focus-visible{ outline:3px solid rgba(96,165,250,.6); outline-offset:2px; }
+    @media (max-width: 480px){
+      nav{ gap: 2px; }
+      nav a, nav summary, nav a.plus-link, nav .icon-link{ padding-inline: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -205,6 +209,7 @@
         <nav aria-label="Navigatie">
           <a href="index.html">Boards</a>
           <a href="../PTP/index.html">PTP</a>
+          <a href="../series/">Series</a>
           <a href="archive.html">Archive</a>
           <a class="active plus-link" href="index-links.html" aria-label="Links" aria-current="page">+</a>
           <details class="contact-popover">

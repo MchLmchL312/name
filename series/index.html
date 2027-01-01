@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Series | Machiel van Soest</title>
+  <meta name="description" content="Overzicht van de series van Machiel van Soest, met per werk beeld en documentatie: Symbol, Flag, Text, Visceral, Skin, Noise, PTP, Object, Outside, Neuropa en Keten.">
+  <meta name="author" content="Machiel van Soest">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.machielvansoest.nl/series/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="nl_NL">
+  <meta property="og:site_name" content="Machiel van Soest">
+  <meta property="og:title" content="Series | Machiel van Soest">
+  <meta property="og:description" content="Overzicht van de series van Machiel van Soest, met per werk beeld en documentatie.">
+  <meta property="og:url" content="https://www.machielvansoest.nl/series/">
+  <meta property="og:image" content="https://www.machielvansoest.nl/PTP/5/image_1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.ico?v=3" sizes="any">
+  <link rel="icon" href="../favicon_MchL.png?v=3" type="image/png">
+  <link rel="stylesheet" href="series.css?v=1">
+  <script src="series.js?v=1" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap topbar">
+      <a class="brand" href="../" aria-label="Machiel van Soest homepage">
+        <span class="name">Machiel van Soest</span>
+        <span class="sub">Series</span>
+      </a>
+
+      <nav aria-label="Navigatie">
+        <a href="../boards/index.html">Boards</a>
+        <a href="../PTP/index.html">PTP</a>
+        <a class="active" href="./" aria-current="page">Series</a>
+        <a href="../boards/archive.html">Archive</a>
+        <a class="plus-link" href="../boards/index-links.html" aria-label="Links">+</a>
+        <details class="contact-popover">
+          <summary class="icon-link" aria-label="Contact">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+          </summary>
+          <div class="contact-card">
+            <p>Machiel van Soest is beeldend kunstenaar. Deze website is een open archief van beelden, onderzoek en werk in ontwikkeling.</p>
+            <a href="mailto:machielvansoest@outlook.com">machielvansoest@outlook.com</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <p class="draft-bar" id="draftBar" hidden>Dit is je concept. Bezoekers zien dit pas nadat je publiceert.</p>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <p class="message" id="message">Series laden…</p>
+    <noscript><p class="message">Deze pagina heeft JavaScript nodig. De series staan ook op de <a href="../PTP/index.html">PTP-pagina</a>.</p></noscript>
+  </main>
+
+  <dialog class="work" id="work" aria-label="Werk">
+    <div class="work-bar">
+      <span class="work-count" id="workCount"></span>
+      <button type="button" id="workPrev" aria-label="Vorig werk">←</button>
+      <button type="button" id="workNext" aria-label="Volgend werk">→</button>
+      <button type="button" id="workClose" aria-label="Sluiten">×</button>
+    </div>
+    <div class="work-body">
+      <div class="work-stage" tabindex="-1" autofocus><img id="workImage" alt=""></div>
+      <div class="work-doc" id="workDoc" aria-live="polite"></div>
+    </div>
+  </dialog>
+</body>
+</html>

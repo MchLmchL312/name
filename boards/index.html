@@ -290,6 +290,10 @@
       pointer-events: none;
     }
 
+    @media (max-width: 480px){
+      nav{ gap: 2px; }
+      nav a, nav summary, nav a.plus-link, nav .icon-link{ padding-inline: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -304,6 +308,7 @@
         <nav aria-label="Navigatie">
           <a class="active" href="index.html" aria-current="page">Boards</a>
           <a href="../PTP/index.html">PTP</a>
+          <a href="../series/">Series</a>
           <a href="archive.html">Archive</a>
           <a class="plus-link" href="index-links.html" aria-label="Links">+</a>
           <details class="contact-popover">
