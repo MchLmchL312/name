@@ -7,7 +7,7 @@
   const DEFAULT_GITHUB = { owner: 'mchlmchl312', repo: 'name', branch: 'main' };
   const ROOT = '../../';
   const DOC = [['year', 'Jaar'], ['technique', 'Techniek'], ['size', 'Formaat']];
-  const EXAMPLE = { year: 'bijv. 2026', technique: 'bijv. Olieverf op doek', size: 'bijv. 50 × 50 cm' };
+  const EXAMPLE = { year: 'jjjj', technique: 'bijv. Olieverf op doek', size: 'bijv. 50 × 50 cm' };
   const $ = (id) => document.getElementById(id);
 
   let data = { version: 1, series: [] };
