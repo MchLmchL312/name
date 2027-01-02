@@ -266,7 +266,20 @@
         {"id":"skin-124","images":[{"src":"series/werken/skin/124.jpg","thumb":"series/thumbs/skin/124.jpg","r":1}]},
         {"id":"skin-125","images":[{"src":"series/werken/skin/125.jpg","thumb":"series/thumbs/skin/125.jpg","r":1}]},
         {"id":"skin-126","technique":"Olieverf op doek","size":"40 x 30 cm","note":"Gemaakt in 2008","images":[{"src":"series/werken/skin/126.jpg","thumb":"series/thumbs/skin/126.jpg","r":1}]},
-        {"id":"skin-127","images":[{"src":"series/werken/skin/127.jpg","thumb":"series/thumbs/skin/127.jpg","r":1}]}
+        {"id":"skin-127","images":[{"src":"series/werken/skin/127.jpg","thumb":"series/thumbs/skin/127.jpg","r":1}]},
+        {"id":"skin-128","title":"Overzicht 1","images":[{"src":"series/werken/skin/overzicht-01.jpg","thumb":"series/thumbs/skin/overzicht-01.jpg","r":1.33}]},
+        {"id":"skin-129","title":"Overzicht 2","images":[{"src":"series/werken/skin/overzicht-02.jpg","thumb":"series/thumbs/skin/overzicht-02.jpg","r":1.5}]},
+        {"id":"skin-130","title":"Overzicht 3","images":[{"src":"series/werken/skin/overzicht-03.jpg","thumb":"series/thumbs/skin/overzicht-03.jpg","r":1.5}]},
+        {"id":"skin-131","title":"Overzicht 4","images":[{"src":"series/werken/skin/overzicht-04.jpg","thumb":"series/thumbs/skin/overzicht-04.jpg","r":1.33}]},
+        {"id":"skin-132","title":"Overzicht 5","images":[{"src":"series/werken/skin/overzicht-05.jpg","thumb":"series/thumbs/skin/overzicht-05.jpg","r":1.33}]},
+        {"id":"skin-133","title":"Overzicht 6","images":[{"src":"series/werken/skin/overzicht-06.jpg","thumb":"series/thumbs/skin/overzicht-06.jpg","r":1.49}]},
+        {"id":"skin-134","title":"Overzicht 7","images":[{"src":"series/werken/skin/overzicht-07.jpg","thumb":"series/thumbs/skin/overzicht-07.jpg","r":1.49}]},
+        {"id":"skin-135","title":"Overzicht 8","images":[{"src":"series/werken/skin/overzicht-08.jpg","thumb":"series/thumbs/skin/overzicht-08.jpg","r":1.49}]},
+        {"id":"skin-136","title":"Overzicht 9","images":[{"src":"series/werken/skin/overzicht-09.jpg","thumb":"series/thumbs/skin/overzicht-09.jpg","r":1.58}]},
+        {"id":"skin-137","title":"Overzicht 10","images":[{"src":"series/werken/skin/overzicht-10.jpg","thumb":"series/thumbs/skin/overzicht-10.jpg","r":1.33}]},
+        {"id":"skin-138","title":"Overzicht 11","images":[{"src":"series/werken/skin/overzicht-11.jpg","thumb":"series/thumbs/skin/overzicht-11.jpg","r":0.75}]},
+        {"id":"skin-139","title":"Overzicht 12","images":[{"src":"series/werken/skin/overzicht-12.jpg","thumb":"series/thumbs/skin/overzicht-12.jpg","r":0.75}]},
+        {"id":"skin-140","title":"Overzicht 13","images":[{"src":"series/werken/skin/overzicht-13.jpg","thumb":"series/thumbs/skin/overzicht-13.jpg","r":1.51}]}
       ]
     },
     {
