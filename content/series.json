@@ -142,10 +142,10 @@
       "works": [
         {"id":"skin-01","images":[{"src":"PTP/5/image_1.jpg","thumb":"series/thumbs/skin/01.jpg","r":1}]},
         {"id":"skin-02","images":[{"src":"PTP/5/image_2.jpg","thumb":"series/thumbs/skin/02.jpg","r":1}]},
-        {"id":"skin-03","images":[{"src":"PTP/5/image_3.jpg","thumb":"series/thumbs/skin/03.jpg","r":0.95},{"src":"series/werken/skin/03-heel.jpg","thumb":"series/thumbs/skin/03-heel.jpg","r":1,"caption":"hele huid"}]},
+        {"id":"skin-03","images":[{"src":"series/werken/skin/03-heel.jpg","thumb":"series/thumbs/skin/03-heel.jpg","r":1}]},
         {"id":"skin-04","images":[{"src":"PTP/5/image_4.jpg","thumb":"series/thumbs/skin/04.jpg","r":1}]},
         {"id":"skin-05","images":[{"src":"PTP/5/image_5.jpg","thumb":"series/thumbs/skin/05.jpg","r":1}]},
-        {"id":"skin-06","images":[{"src":"PTP/5/image_6.jpg","thumb":"series/thumbs/skin/06.jpg","r":1.01},{"src":"series/werken/skin/06-heel.jpg","thumb":"series/thumbs/skin/06-heel.jpg","r":1,"caption":"hele huid"}]},
+        {"id":"skin-06","images":[{"src":"series/werken/skin/06-heel.jpg","thumb":"series/thumbs/skin/06-heel.jpg","r":1}]},
         {"id":"skin-07","images":[{"src":"PTP/5/image_7.jpg","thumb":"series/thumbs/skin/07.jpg","r":1}]},
         {"id":"skin-08","images":[{"src":"PTP/5/image_8.jpg","thumb":"series/thumbs/skin/08.jpg","r":1}]},
         {"id":"skin-09","images":[{"src":"PTP/5/image_9.jpg","thumb":"series/thumbs/skin/09.jpg","r":1}]},
